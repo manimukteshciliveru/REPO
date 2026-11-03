@@ -291,6 +291,7 @@ app.use('/api/edusync', require('./routes/edusync'));
 app.use('/api/ecosync', require('./routes/ecosync'));
 app.use('/api/teacher-depth', require('./routes/teacherDepth'));
 app.use('/api/student-intelligence', require('./routes/studentIntelligence'));
+app.use('/api/me', require('./routes/userDataRights'));
 
 // Global Express Error Middleware Isolation
 app.use(errorMiddleware);

@@ -241,16 +241,29 @@ class EcoSyncStorage {
 
     // -------------------------------------------------------------
     // DATASET LOGGING (Alpaca / ShareGPT format for LLaMA fine-tuning)
+    // Mandatory privacy guard: OFF unless explicit consent recorded.
+    // Always scrubs all PII before writing.
     // -------------------------------------------------------------
-    static appendFineTuningRecord(record) {
+    static appendFineTuningRecord(record, consent = false) {
+        if (!consent && process.env.ENABLE_DATASET_LOGGING !== 'true') {
+            return false;
+        }
         ensureDirs();
         try {
+            const { scrubPii } = require('./privacy/scrub');
+            const cleanInstruction = scrubPii(record.instruction || '').scrubbedText;
+            const cleanInput = scrubPii(record.input || '').scrubbedText;
+            const cleanOutput = typeof record.output === 'object'
+                ? JSON.stringify(record.output)
+                : scrubPii(String(record.output || '')).scrubbedText;
+
             const formatted = {
                 id: `ecosync_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
                 timestamp: new Date().toISOString(),
-                instruction: record.instruction || 'Explain the following computer science concept with rigorous pedagogical stages.',
-                input: record.input || '',
-                output: typeof record.output === 'object' ? JSON.stringify(record.output) : String(record.output || ''),
+                consent_recorded: true,
+                instruction: cleanInstruction,
+                input: cleanInput,
+                output: cleanOutput,
                 system: 'You are EduSync/EcoSync, an elite multimodal technical teaching faculty combining W3Schools syntax blueprints, GeeksforGeeks algorithmic traces, and Feynman physical analogies.'
             };
             const line = JSON.stringify(formatted) + '\n';

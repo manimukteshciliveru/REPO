@@ -39,9 +39,32 @@ function optionalAuth(req, res, next) {
         }
     } catch (_) {}
 
-    // Fallback: Guest User based on IP or fingerprint
-    const ip = req.ip || req.connection?.remoteAddress || 'local';
-    const guestId = `guest_${crypto.createHash('md5').update(ip).digest('hex').substring(0, 8)}`;
+    // Fallback: Cryptographically signed random anonymous guest identity (not IP hash)
+    let guestId = null;
+    const guestSecret = process.env.JWT_SECRET || 'ecosync_guest_signature_secret';
+    const existingGuestToken = req.cookies?.guest_token;
+
+    if (existingGuestToken) {
+        try {
+            const decodedGuest = jwt.verify(existingGuestToken, guestSecret);
+            if (decodedGuest?.guestId) {
+                guestId = decodedGuest.guestId;
+            }
+        } catch (_) {}
+    }
+
+    if (!guestId) {
+        guestId = `guest_${crypto.randomUUID()}`;
+        try {
+            const signedGuest = jwt.sign({ guestId, role: 'guest' }, guestSecret, { expiresIn: '90d' });
+            res.cookie('guest_token', signedGuest, {
+                httpOnly: true,
+                sameSite: 'lax',
+                maxAge: 90 * 24 * 60 * 60 * 1000
+            });
+        } catch (_) {}
+    }
+
     req.user = {
         id: guestId,
         role: 'guest',

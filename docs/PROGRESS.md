@@ -7,4 +7,5 @@
 | 1.2 | DONE | 3895630 | 9-state knowledge lifecycle state machine with priority matching, property tests, and gap separation |
 | 1.3 | DONE | 8a05000 | Teacher depth map-reduce, fuzzy evidence checking, word timestamp delivery, formative disclaimer, dispute route, and fairness audit |
 | 1.4 | DONE | 68ee3d5 | Zod schema validation for all 6 core generation targets with repair-retry and recovery metrics |
-| 1.5 | DONE | [pending commit] | Enforced 80/20 bucketing in code, item validation, option shuffle, and seeded-ledger integration test |
+| 1.5 | DONE | 88d513b | Enforced 80/20 bucketing in code, item validation, option shuffle, and seeded-ledger integration test |
+| 1.6 | DONE | [pending commit] | Prompt injection defense with delimited data, PII scrubbing (Indian names/IDs), signed guest token, token budget rate limiter, and GDPR endpoints |

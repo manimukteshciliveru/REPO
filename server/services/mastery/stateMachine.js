@@ -149,3 +149,4 @@ module.exports = {
     KNOWLEDGE_STATES,
     deriveKnowledgeState
 };
+

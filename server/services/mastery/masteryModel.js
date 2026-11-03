@@ -200,3 +200,4 @@ module.exports = {
     BASE_WEIGHTS,
     DIFFICULTY_MULTIPLIERS
 };
+
