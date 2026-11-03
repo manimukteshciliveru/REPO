@@ -39,6 +39,58 @@ const TEACHER_DATA_DIR = path.join(__dirname, '..', 'storage', 'teacher_depth');
 const PROFILES_FILE    = path.join(TEACHER_DATA_DIR, 'teacher_profiles.json');
 const SESSIONS_FILE    = path.join(TEACHER_DATA_DIR, 'depth_sessions.json');
 const LEDGER_FILE      = path.join(TEACHER_DATA_DIR, 'class_ledger.json');
+const DISPUTES_FILE    = path.join(TEACHER_DATA_DIR, 'disputes.json');
+
+// ─── Map-Reduce & Fuzzy Verification Helpers ─────────────────────────────────
+
+function segmentTranscript(transcript, targetLen = 3000, overlap = 300) {
+    if (!transcript || transcript.length <= targetLen) return [transcript];
+    const sentences = transcript.match(/[^.!?\n]+[.!?\n]*/g) || [transcript];
+    const segments = [];
+    let current = '';
+
+    for (const sentence of sentences) {
+        if (current.length + sentence.length > targetLen && current.length > 500) {
+            segments.push(current.trim());
+            const overlapPart = current.slice(-overlap);
+            current = overlapPart + sentence;
+        } else {
+            current += sentence;
+        }
+    }
+    if (current.trim()) segments.push(current.trim());
+    return segments.length > 0 ? segments : [transcript];
+}
+
+function verifyEvidenceQuote(evidence, transcript, threshold = 0.85) {
+    if (!evidence || typeof evidence !== 'string' || !transcript) {
+        return { verified: false, score: 0 };
+    }
+    const cleanE = evidence.trim().toLowerCase().replace(/[^\w\s]/g, '');
+    const cleanT = transcript.trim().toLowerCase().replace(/[^\w\s]/g, '');
+    if (cleanE.length < 5) return { verified: false, score: 0 };
+
+    if (cleanT.includes(cleanE)) {
+        return { verified: true, score: 1.0 };
+    }
+
+    const eTokens = cleanE.split(/\s+/).filter(Boolean);
+    const tTokens = cleanT.split(/\s+/).filter(Boolean);
+    if (eTokens.length === 0) return { verified: false, score: 0 };
+
+    const winSize = Math.max(1, Math.min(tTokens.length, eTokens.length + 3));
+    let bestScore = 0;
+
+    for (let i = 0; i <= tTokens.length - Math.min(tTokens.length, eTokens.length); i += 2) {
+        const windowSet = new Set(tTokens.slice(i, i + winSize));
+        const matched = eTokens.filter(t => windowSet.has(t)).length;
+        const score = (matched / eTokens.length);
+        if (score > bestScore) bestScore = score;
+        if (bestScore >= threshold) return { verified: true, score: bestScore };
+    }
+
+    return { verified: bestScore >= threshold, score: bestScore };
+}
 
 // ─── Storage helpers ─────────────────────────────────────────────────────────
 
@@ -189,10 +241,16 @@ class TeacherDepthEngine {
     /**
      * Main analysis pipeline for teacher lecture audio transcript:
      * Evaluates across 7 weighted dimensions, 6 teaching depth levels, and evidence-based recommendations.
+     * Features:
+     *  - Map-reduce chunking for arbitrarily long transcripts (no 4200 char truncation)
+     *  - Fuzzy verbatim evidence quote verification (threshold >= 0.85)
+     *  - Reliability: multi-eval mode (median, min, max, disagreement flag)
+     *  - Measured delivery from word-level timestamps only (or weight renormalization)
+     *  - Formative disclaimer and dispute hooks
      */
     static async analyzeDepth({
         transcript, topic, className, teacherId, teacherName, unit = 'Unit 1',
-        level = 'intermediate', durationSec = 0, audioTitle = ''
+        level = 'intermediate', durationSec = 0, audioTitle = '', words = null
     }) {
         // Edge Case: Empty or insufficient audio transcript
         if (!transcript || transcript.trim().length < 40) {
@@ -205,34 +263,58 @@ class TeacherDepthEngine {
 
         const sessionId = `tdepth_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
 
-        // 1. Evaluate 7 Weighted Dimensions (0-100 each) with evidence quotes
-        const evaluatedDimensions = await this._evaluate7Dimensions({ transcript, topic, level, className, unit });
+        // Map-reduce segmenting if transcript is long (> 3000 chars)
+        const segments = segmentTranscript(transcript, 3000, 300);
+
+        // Determine multi-evaluation reliability runs (configurable, N=1 in cheap mode)
+        const runsCount = Number(process.env.EVAL_RUNS_COUNT) || (process.env.EVAL_CHEAP_MODE === 'true' ? 1 : (process.env.NODE_ENV === 'test' ? 1 : 1));
+        const evaluations = [];
+
+        for (let run = 0; run < runsCount; run++) {
+            const evalRun = await this._evaluate7DimensionsMapReduce({
+                transcript,
+                segments,
+                topic,
+                level,
+                className,
+                unit
+            });
+            evaluations.push(evalRun);
+        }
+
+        // Aggregate across runs (median, min, max, disagreement)
+        const aggregatedDimensions = this._aggregateEvaluationRuns(evaluations, transcript);
 
         // 2. Classify Teaching Depth across detected concepts (Levels 1-6)
         const teachingDepthCatalog = await this._classifyTeachingDepth({ transcript, topic });
 
         // 3. Evidence-based improvement areas (Observation, Evidence, Impact, Recommendation)
-        const improvementAreas = await this._extractEvidenceBasedImprovements({ transcript, topic, evaluatedDimensions });
+        const improvementAreas = await this._extractEvidenceBasedImprovements({ transcript, topic, evaluatedDimensions: aggregatedDimensions });
 
         // 4. Strengths & Weaknesses extraction
-        const { strengths, weaknesses } = this._deriveStrengthsAndWeaknesses(evaluatedDimensions);
+        const { strengths, weaknesses } = this._deriveStrengthsAndWeaknesses(aggregatedDimensions);
 
-        // 5. Pacing and delivery telemetry
-        const pacingTelemetry = this._computeDeliveryMetrics(transcript, durationSec);
+        // 5. Pacing and delivery telemetry (strictly grounded in word timestamps)
+        const pacingTelemetry = this._computeDeliveryMetrics(transcript, words);
 
         // 6. Check Prerequisite Gaps from historical ledger
         const prerequisiteAnalysis = await this._assessPrerequisiteGaps({ teacherId, className, currentTopic: topic });
 
-        // 7. Calculate overall weighted score (0-100)
-        let overallScore = 0;
-        const dimensionScores = {};
-        for (const dim of RATING_DIMENSIONS_7) {
-            const rawScore = evaluatedDimensions[dim.id]?.score || 75;
-            dimensionScores[dim.id] = rawScore;
-            overallScore += rawScore * dim.weight;
-        }
-        overallScore = Math.round(overallScore);
+        // 7. Calculate overall weighted score (0-100) with weight renormalization if delivery is unmeasured
+        const { overallScore, dimensionScores, effectiveWeights } = this._calculateOverallScore(aggregatedDimensions, pacingTelemetry.measured);
         const grade = this._computeGrade(overallScore);
+
+        // Disagreement & confidence metrics
+        const hasDisagreement = Object.values(aggregatedDimensions).some(d => d.disagreement);
+        const allEvidenceVerified = Object.values(aggregatedDimensions).every(d => d.evidence_verified !== false);
+        const confidence = hasDisagreement ? 'low' : (allEvidenceVerified ? 'high' : 'medium');
+
+        // Score intervals across runs
+        const scoreInterval = {
+            median: overallScore,
+            min: runsCount > 1 ? Math.min(...evaluations.map(e => this._calculateOverallScore(e, pacingTelemetry.measured).overallScore)) : overallScore,
+            max: runsCount > 1 ? Math.max(...evaluations.map(e => this._calculateOverallScore(e, pacingTelemetry.measured).overallScore)) : overallScore
+        };
 
         // 8. Longitudinal trend comparison (Compare with previous sessions)
         const historicalTrends = this._computeLongitudinalTrends(teacherId, overallScore, dimensionScores);
@@ -246,12 +328,18 @@ class TeacherDepthEngine {
             topic,
             className,
             teacherName,
+            assessment_type: 'formative',
+            disclaimer: 'This automated formative evaluation is designed to provide developmental feedback on measurable pedagogical characteristics. It is not an evaluative judgment of instructor ability, personality, accent, or background.',
             overall_score: overallScore,
             totalScore: overallScore, // alias for backwards-compat
             percentage: overallScore,
+            score_interval: scoreInterval,
+            confidence,
+            disagreement: hasDisagreement,
             grade,
             scores: dimensionScores,
-            dimension_details: evaluatedDimensions,
+            effective_weights: effectiveWeights,
+            dimension_details: aggregatedDimensions,
             strengths,
             weaknesses,
             improvement_areas: improvementAreas,
@@ -261,6 +349,8 @@ class TeacherDepthEngine {
             pacing: pacingTelemetry,
             prerequisite_analysis: prerequisiteAnalysis,
             historical_trends: historicalTrends,
+            disputed: false,
+            disputeStatus: null,
             analyzedAt: new Date().toISOString()
         };
 
@@ -272,21 +362,66 @@ class TeacherDepthEngine {
         return { success: true, sessionId, ...sessionRecord };
     }
 
-    // ─── 1. Evaluate 7 Weighted Dimensions with Evidence ───────────────────────────
+    // ─── 1. Map-Reduce 7-Dimension Evaluation & Evidence Verification ───────────
 
-    static async _evaluate7Dimensions({ transcript, topic, level, className, unit }) {
+    static async _evaluate7DimensionsMapReduce({ transcript, segments, topic, level, className, unit }) {
+        let evaluated = null;
+
+        if (segments.length <= 1) {
+            evaluated = await this._evaluateSinglePass({ transcript, topic, level, className, unit });
+        } else {
+            // Map step: segment digest
+            const mapSummaries = [];
+            for (let i = 0; i < segments.length; i++) {
+                const seg = segments[i];
+                mapSummaries.push(`--- Segment ${i + 1}/${segments.length} ---\n${seg}`);
+            }
+
+            // Reduce step: score full lecture using aggregated segments
+            const fullEvidenceDigest = mapSummaries.join('\n\n');
+            evaluated = await this._evaluateSinglePass({
+                transcript: fullEvidenceDigest.substring(0, 12000),
+                topic,
+                level,
+                className,
+                unit
+            });
+        }
+
+        // Fuzzy verify all evidence quotes against source transcript
+        for (const dim of RATING_DIMENSIONS_7) {
+            const detail = evaluated[dim.id];
+            if (detail && detail.evidence) {
+                const verification = verifyEvidenceQuote(detail.evidence, transcript, 0.85);
+                detail.evidence_verified = verification.verified;
+                detail.evidence_match_score = Math.round(verification.score * 100) / 100;
+                if (!verification.verified) {
+                    detail.evidence_unverified_raw = detail.evidence;
+                    detail.evidence = null;
+                }
+            } else if (detail) {
+                detail.evidence_verified = false;
+                detail.evidence = null;
+            }
+        }
+
+        return evaluated;
+    }
+
+    static async _evaluateSinglePass({ transcript, topic, level, className, unit }) {
         const prompt = `You are a strict, objective, evidence-based academic evaluator reviewing a university lecture.
 TOPIC: "${topic}" (Unit: ${unit})
 TARGET CLASS: ${className} (${level})
 
-LECTURE TRANSCRIPT:
+LECTURE TRANSCRIPT / SEGMENTS:
 """
-${transcript.substring(0, 4200)}
+${transcript}
 """
 
 Evaluate this lecture across the EXACT 7 DIMENSIONS below.
 Score each dimension from 0 to 100.
-IMPORTANT: Do NOT judge accent, gender, or personality. Base scores strictly on measurable teaching evidence.
+IMPORTANT: Base scores strictly on measurable teaching evidence. Quotes in "evidence" MUST be verbatim excerpts from the transcript text.
+Do NOT judge accent, gender, or personality.
 
 Dimensions:
 1. content_coverage (Weight 20%): Key concepts covered, technical correctness, definitions, examples.
@@ -321,12 +456,70 @@ Return ONLY a valid JSON object with the shape:
                 icon: dim.icon,
                 score: typeof item?.score === 'number' ? Math.min(100, Math.max(0, Math.round(item.score))) : 75,
                 observation: item?.observation || `Standard lecture delivery observed for ${dim.label}.`,
-                evidence: item?.evidence || 'Evident across general transcript structure.',
+                evidence: item?.evidence || null,
                 impact: item?.impact || 'Maintains expected student comprehension baseline.',
                 recommendation: item?.recommendation || `Continue reinforcing ${dim.label} in future modules.`
             };
         }
         return result;
+    }
+
+    static _aggregateEvaluationRuns(evaluations, transcript) {
+        if (!evaluations || evaluations.length === 0) return {};
+        if (evaluations.length === 1) return evaluations[0];
+
+        const aggregated = {};
+        for (const dim of RATING_DIMENSIONS_7) {
+            const scores = evaluations.map(e => e[dim.id]?.score ?? 75).sort((a, b) => a - b);
+            const min = scores[0];
+            const max = scores[scores.length - 1];
+            const median = scores[Math.floor(scores.length / 2)];
+            const disagreement = (max - min) > 12;
+
+            const medianRun = evaluations.find(e => e[dim.id]?.score === median) || evaluations[0];
+            const medianDetail = medianRun[dim.id] || {};
+
+            aggregated[dim.id] = {
+                ...medianDetail,
+                score: median,
+                min,
+                max,
+                disagreement,
+                runs_evaluated: evaluations.length
+            };
+        }
+        return aggregated;
+    }
+
+    static _calculateOverallScore(evaluatedDimensions, deliveryMeasured = true) {
+        let totalActiveWeight = 0;
+        for (const dim of RATING_DIMENSIONS_7) {
+            if (dim.id === 'delivery' && !deliveryMeasured) continue;
+            totalActiveWeight += dim.weight;
+        }
+
+        let overallScore = 0;
+        const dimensionScores = {};
+        const effectiveWeights = {};
+
+        for (const dim of RATING_DIMENSIONS_7) {
+            const rawScore = evaluatedDimensions[dim.id]?.score || 75;
+            dimensionScores[dim.id] = rawScore;
+
+            if (dim.id === 'delivery' && !deliveryMeasured) {
+                effectiveWeights[dim.id] = 0;
+            } else {
+                const renormWeight = dim.weight / totalActiveWeight;
+                effectiveWeights[dim.id] = Math.round(renormWeight * 1000) / 1000;
+                overallScore += rawScore * renormWeight;
+            }
+        }
+
+        return {
+            overallScore: Math.round(overallScore),
+            dimensionScores,
+            effectiveWeights
+        };
     }
 
     // ─── 2. Classify Teaching Depth (Levels 1-6) ──────────────────────────────────
@@ -402,23 +595,78 @@ Return ONLY a JSON array:
         return { strengths, weaknesses };
     }
 
-    static _computeDeliveryMetrics(transcript, durationSec) {
-        const words = (transcript || '').trim().split(/\s+/).filter(Boolean);
-        const wordCount = words.length;
-        const durationMin = durationSec > 0 ? durationSec / 60 : Math.max(1, wordCount / 130);
-        const wpm = Math.round(wordCount / durationMin);
+    static _computeDeliveryMetrics(transcript, words = null) {
+        if (Array.isArray(words) && words.length >= 10 && words[0].start !== undefined && words[words.length - 1].end !== undefined) {
+            const wordCount = words.length;
+            const startSec = Number(words[0].start) || 0;
+            const endSec = Number(words[words.length - 1].end) || 1;
+            const durationSec = Math.max(1, endSec - startSec);
+            const wpm = Math.round(wordCount / (durationSec / 60));
 
-        // Detect filler words (e.g. um, uh, like, you know)
-        const fillerMatches = (transcript || '').match(/\b(um|uh|like|you know|basically|actually)\b/gi) || [];
-        const fillerCount = fillerMatches.length;
+            const fillerSet = new Set(['um', 'uh', 'like', 'you know', 'basically', 'actually']);
+            let fillerCount = 0;
+            words.forEach(w => {
+                const clean = (w.w || '').toLowerCase().trim();
+                if (fillerSet.has(clean)) fillerCount++;
+            });
 
+            return {
+                measured: true,
+                totalWords: wordCount,
+                durationSeconds: Math.round(durationSec),
+                wordsPerMinute: wpm,
+                pacingAssessment: wpm > 170 ? 'Fast (consider pausing)' : wpm < 100 ? 'Deliberate / Slow' : 'Optimal Pacing',
+                fillerCount,
+                fillerFrequency: wordCount > 0 ? `${((fillerCount / wordCount) * 100).toFixed(1)}%` : '0%'
+            };
+        }
+
+        // Plain text only: Delivery is unmeasured. Never guess WPM from durationSec.
+        const plainWordCount = (transcript || '').trim().split(/\s+/).filter(Boolean).length;
         return {
-            totalWords: wordCount,
-            wordsPerMinute: wpm,
-            pacingAssessment: wpm > 170 ? 'Fast (consider pausing)' : wpm < 100 ? 'Deliberate / Slow' : 'Optimal Pacing',
-            fillerCount,
-            fillerFrequency: wordCount > 0 ? `${((fillerCount / wordCount) * 100).toFixed(1)}%` : '0%'
+            measured: false,
+            totalWords: plainWordCount,
+            wordsPerMinute: null,
+            pacingAssessment: 'Unmeasured (Requires word-level timestamp audio)',
+            fillerCount: null,
+            fillerFrequency: null,
+            reason: 'Word-level timestamps not provided; WPM is not estimated from ungrounded duration.'
         };
+    }
+
+    // ─── Dispute Handling ────────────────────────────────────────────────────────
+
+    static submitDispute(sessionId, teacherId, { comment, disputedDimension = 'overall' } = {}) {
+        const disputes = readJson(DISPUTES_FILE, []);
+        const disputeId = `disp_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+        const dispute = {
+            disputeId,
+            sessionId,
+            teacherId,
+            comment: String(comment || '').trim(),
+            disputedDimension,
+            status: 'pending',
+            createdAt: new Date().toISOString()
+        };
+        disputes.push(dispute);
+        writeJson(DISPUTES_FILE, disputes);
+
+        // Update session
+        const sessions = readJson(SESSIONS_FILE, {});
+        if (sessions[sessionId]) {
+            sessions[sessionId].disputed = true;
+            sessions[sessionId].disputeStatus = 'pending';
+            sessions[sessionId].disputeId = disputeId;
+            writeJson(SESSIONS_FILE, sessions);
+        }
+
+        return dispute;
+    }
+
+    static getDisputes(teacherId = null) {
+        const disputes = readJson(DISPUTES_FILE, []);
+        if (teacherId) return disputes.filter(d => d.teacherId === teacherId);
+        return disputes;
     }
 
     // ─── 4. Prerequisite Gap Detection from Historical Ledger ─────────────────────

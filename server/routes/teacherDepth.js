@@ -108,6 +108,38 @@ router.get('/session/:id', (req, res) => {
     }
 });
 
+// ─── POST /api/teacher-depth/sessions/:id/dispute ───────────────────────────
+router.post('/sessions/:id/dispute', (req, res) => {
+    try {
+        const teacherId = String(req.user.id || req.user._id);
+        const session = TeacherDepthEngine.getSession(req.params.id);
+        if (!session) {
+            return res.status(404).json({ success: false, error: 'Session not found.' });
+        }
+        if (session.teacherId !== teacherId && req.user.role !== 'admin') {
+            return res.status(403).json({ success: false, error: 'Access denied.' });
+        }
+
+        const { comment, disputedDimension } = req.body;
+        if (!comment || !comment.trim()) {
+            return res.status(400).json({ success: false, error: 'Dispute comment is required.' });
+        }
+
+        const dispute = TeacherDepthEngine.submitDispute(req.params.id, teacherId, {
+            comment,
+            disputedDimension
+        });
+
+        return res.json({
+            success: true,
+            dispute,
+            message: 'Dispute ticket submitted successfully for human review.'
+        });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
 // ─── GET /api/teacher-depth/sessions ─────────────────────────────────────────
 router.get('/sessions', (req, res) => {
     try {
