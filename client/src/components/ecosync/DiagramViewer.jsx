@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ZoomIn, ZoomOut, RefreshCw, Maximize2 } from 'lucide-react';
+import { ZoomIn, ZoomOut, RefreshCw, Maximize2, X } from 'lucide-react';
 
 /**
  * DiagramViewer — Renders Mermaid SVG diagrams with zoom/pan controls.
@@ -7,9 +7,9 @@ import { ZoomIn, ZoomOut, RefreshCw, Maximize2 } from 'lucide-react';
  */
 function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
     const containerRef = useRef(null);
+    const fullscreenContainerRef = useRef(null);
     const [zoom, setZoom] = useState(1);
     const [error, setError] = useState(null);
-    const [rendered, setRendered] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
 
     useEffect(() => {
@@ -19,24 +19,23 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
 
         async function renderDiagram() {
             try {
-                // Dynamic import so bundle stays lean
                 const mermaid = (await import('mermaid')).default;
                 mermaid.initialize({
                     startOnLoad: false,
-                    theme: 'dark',
+                    theme: 'neutral',
                     themeVariables: {
-                        primaryColor: '#1e293b',
-                        primaryTextColor: '#f1f5f9',
-                        primaryBorderColor: '#3b82f6',
-                        lineColor: '#64748b',
-                        secondaryColor: '#0f172a',
-                        tertiaryColor: '#1e293b',
-                        background: '#0f172a',
-                        mainBkg: '#1e293b',
-                        nodeBorder: '#3b82f6',
-                        clusterBkg: '#1e293b',
-                        titleColor: '#f1f5f9',
-                        edgeLabelBackground: '#1e293b',
+                        primaryColor: '#fff7ed',
+                        primaryTextColor: '#0f172a',
+                        primaryBorderColor: '#ea580c',
+                        lineColor: '#ea580c',
+                        secondaryColor: '#f8fafc',
+                        tertiaryColor: '#ffffff',
+                        background: '#ffffff',
+                        mainBkg: '#fff7ed',
+                        nodeBorder: '#ea580c',
+                        clusterBkg: '#f8fafc',
+                        titleColor: '#0f172a',
+                        edgeLabelBackground: '#ffffff',
                     },
                     fontFamily: 'Plus Jakarta Sans, Outfit, sans-serif',
                     fontSize: 13,
@@ -49,86 +48,103 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
 
                 if (containerRef.current) {
                     containerRef.current.innerHTML = svg;
-                    // Make SVG responsive
                     const svgEl = containerRef.current.querySelector('svg');
                     if (svgEl) {
                         svgEl.style.width = '100%';
                         svgEl.style.height = 'auto';
-                        svgEl.style.maxHeight = fullscreen ? '80vh' : '420px';
+                        svgEl.style.maxWidth = '100%';
                     }
-                    setRendered(true);
-                    setError(null);
                 }
             } catch (err) {
-                if (!cancelled) {
-                    setError(err.message || 'Diagram rendering failed.');
-                    setRendered(false);
-                }
+                if (!cancelled) setError(err.message || 'Diagram syntax error');
             }
         }
 
         renderDiagram();
-        return () => { cancelled = true; };
-    }, [mermaidCode, fullscreen]);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [mermaidCode]);
 
     const handleZoomIn = () => setZoom(z => Math.min(z + 0.2, 2.5));
     const handleZoomOut = () => setZoom(z => Math.max(z - 0.2, 0.4));
     const handleReset = () => setZoom(1);
 
-    const Wrapper = fullscreen ? 'div' : 'div';
-
     return (
         <>
             {fullscreen && (
                 <div
-                    className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6"
+                    className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-6"
                     onClick={() => setFullscreen(false)}
                 >
                     <div
-                        className="bg-[#0f172a] border border-slate-700 rounded-2xl p-6 w-full max-w-5xl max-h-[90vh] overflow-auto"
+                        className="bg-white border-2 border-slate-200 rounded-3xl p-6 w-full max-w-5xl max-h-[90vh] overflow-auto shadow-2xl space-y-4"
                         onClick={e => e.stopPropagation()}
                     >
-                        <div className="flex justify-between items-center mb-4">
-                            <span className="text-slate-300 text-sm font-medium">{caption}</span>
-                            <button onClick={() => setFullscreen(false)} className="text-slate-400 hover:text-white text-xs border border-slate-600 rounded px-3 py-1">✕ Close</button>
+                        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+                            <span className="text-[#0f172a] font-black text-sm">{caption || 'Interactive Architecture View'}</span>
+                            <button
+                                onClick={() => setFullscreen(false)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                            >
+                                <X size={18} />
+                            </button>
                         </div>
                         <div
-                            ref={containerRef}
+                            ref={fullscreenContainerRef}
+                            dangerouslySetInnerHTML={{ __html: containerRef.current?.innerHTML || '' }}
                             style={{ transform: `scale(${zoom})`, transformOrigin: 'top center', transition: 'transform 0.2s ease' }}
                         />
                     </div>
                 </div>
             )}
 
-            <div className={`rounded-xl border border-slate-700 bg-[#0f172a] overflow-hidden ${className}`}>
+            <div className={`rounded-2xl border-2 border-slate-200 bg-white overflow-hidden shadow-2xs ${className}`}>
                 {/* Toolbar */}
-                <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-[#0f172a]">
-                    <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">
-                        📊 Interactive Diagram
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/80">
+                    <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider">
+                        📐 Interactive Diagram
                     </span>
-                    <div className="flex items-center gap-2">
-                        <button onClick={handleZoomOut} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" title="Zoom out">
-                            <ZoomOut size={14} />
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            onClick={handleZoomOut}
+                            className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
+                            title="Zoom out"
+                        >
+                            <ZoomOut size={13} />
                         </button>
-                        <span className="text-xs text-slate-500 min-w-[36px] text-center">{Math.round(zoom * 100)}%</span>
-                        <button onClick={handleZoomIn} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" title="Zoom in">
-                            <ZoomIn size={14} />
+                        <span className="text-xs font-black text-slate-700 min-w-[36px] text-center">{Math.round(zoom * 100)}%</span>
+                        <button
+                            onClick={handleZoomIn}
+                            className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
+                            title="Zoom in"
+                        >
+                            <ZoomIn size={13} />
                         </button>
-                        <button onClick={handleReset} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" title="Reset">
-                            <RefreshCw size={14} />
+                        <button
+                            onClick={handleReset}
+                            className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
+                            title="Reset"
+                        >
+                            <RefreshCw size={13} />
                         </button>
-                        <button onClick={() => setFullscreen(true)} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" title="Fullscreen">
-                            <Maximize2 size={14} />
+                        <button
+                            onClick={() => setFullscreen(true)}
+                            className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-orange-600 hover:bg-orange-50 transition-all cursor-pointer"
+                            title="Fullscreen"
+                        >
+                            <Maximize2 size={13} />
                         </button>
                     </div>
                 </div>
 
                 {/* Diagram Canvas */}
-                <div className="p-4 overflow-auto" style={{ maxHeight: '420px' }}>
+                <div className="p-5 overflow-auto bg-white" style={{ maxHeight: '440px' }}>
                     {error ? (
-                        <div className="text-xs text-slate-400 bg-slate-800/50 rounded-lg p-4">
-                            <div className="text-amber-400 font-semibold mb-2">⚠️ Diagram Preview Unavailable</div>
-                            <pre className="whitespace-pre-wrap text-slate-300 leading-relaxed">{mermaidCode}</pre>
+                        <div className="text-xs text-slate-600 bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
+                            <div className="text-amber-800 font-black mb-1">⚠️ Diagram Preview</div>
+                            <pre className="whitespace-pre-wrap font-mono text-[11px] text-slate-700">{mermaidCode}</pre>
                         </div>
                     ) : (
                         <div
@@ -139,15 +155,13 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
                                 transition: 'transform 0.2s ease',
                                 minHeight: '120px'
                             }}
-                            className="flex justify-center"
                         />
                     )}
                 </div>
 
-                {/* Caption */}
                 {caption && (
-                    <div className="px-4 py-2 border-t border-slate-800 bg-slate-900/40">
-                        <p className="text-xs text-slate-500 italic text-center">{caption}</p>
+                    <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/50 text-[11px] font-bold text-slate-500 text-center">
+                        {caption}
                     </div>
                 )}
             </div>
@@ -156,4 +170,3 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
 }
 
 export default DiagramViewer;
-

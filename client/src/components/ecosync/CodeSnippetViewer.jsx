@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Copy, Check, ChevronDown } from 'lucide-react';
 
 const LANG_META = {
-    cpp:        { label: 'C++',      icon: '⚙️', ext: 'cpp' },
+    cpp:        { label: 'C++',      icon: '⚡', ext: 'cpp' },
     java:       { label: 'Java',     icon: '☕', ext: 'java' },
     python:     { label: 'Python',   icon: '🐍', ext: 'py' },
-    javascript: { label: 'JS',       icon: '🟨', ext: 'js' },
+    javascript: { label: 'JS',       icon: '🌐', ext: 'js' },
     matlab:     { label: 'MATLAB',   icon: '📊', ext: 'm' },
 };
 
@@ -32,10 +32,9 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
         } catch (_) {}
     };
 
-    // Very lightweight syntax colorizer for display (no heavy dependency)
+    // Very lightweight syntax colorizer for display
     function colorize(src, lang) {
         if (!src) return '';
-        // Escape HTML
         let html = src
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
@@ -59,30 +58,30 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
     }
 
     return (
-        <div className={`rounded-xl border border-slate-700 bg-[#0a0f1a] overflow-hidden font-mono ${className}`}>
+        <div className={`rounded-2xl border-2 border-slate-700/80 bg-slate-950 overflow-hidden font-mono shadow-md ${className}`}>
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-2 bg-[#0f172a] border-b border-slate-800">
+            <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
                 <div className="flex items-center gap-3">
                     {/* Traffic lights */}
                     <div className="flex gap-1.5">
-                        <div className="w-3 h-3 rounded-full bg-red-500 opacity-80" />
-                        <div className="w-3 h-3 rounded-full bg-yellow-500 opacity-80" />
-                        <div className="w-3 h-3 rounded-full bg-green-500 opacity-80" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-red-500 opacity-80" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-yellow-500 opacity-80" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-green-500 opacity-80" />
                     </div>
-                    {title && <span className="text-xs text-slate-500">{title}</span>}
+                    {title && <span className="text-xs text-slate-400 font-semibold">{title}</span>}
                 </div>
                 <button
                     onClick={handleCopy}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-slate-700 transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700 transition-all cursor-pointer"
                 >
-                    {copied ? <Check size={12} className="text-green-400" /> : <Copy size={12} />}
-                    {copied ? 'Copied!' : 'Copy'}
+                    {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                    <span>{copied ? 'Copied!' : 'Copy Code'}</span>
                 </button>
             </div>
 
             {/* Language Tabs */}
             {!singleMode && tabs.length > 1 && (
-                <div className="flex border-b border-slate-800 bg-[#0f172a] overflow-x-auto">
+                <div className="flex border-b border-slate-800 bg-slate-900/80 overflow-x-auto">
                     {tabs.map(lang => {
                         const meta = LANG_META[lang];
                         const isActive = activeTab === lang;
@@ -90,10 +89,10 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
                             <button
                                 key={lang}
                                 onClick={() => setActiveTab(lang)}
-                                className={`flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-all whitespace-nowrap border-b-2 ${
+                                className={`flex items-center gap-1.5 px-4 py-2 text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap border-b-2 cursor-pointer ${
                                     isActive
-                                        ? 'border-orange-500 text-orange-400 bg-[#0a0f1a]'
-                                        : 'border-transparent text-slate-500 hover:text-slate-300 hover:bg-slate-800/40'
+                                        ? 'border-[#ea580c] text-orange-400 bg-slate-950'
+                                        : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
                                 }`}
                             >
                                 <span>{meta.icon}</span>
@@ -105,15 +104,15 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
             )}
 
             {/* Code Content */}
-            <div className="overflow-auto" style={{ maxHeight: '500px' }}>
+            <div className="overflow-auto bg-slate-950" style={{ maxHeight: '480px' }}>
                 <table className="w-full text-xs leading-relaxed">
                     <tbody>
                         {currentCode.split('\n').map((line, i) => (
-                            <tr key={i} className="hover:bg-slate-800/30 transition-colors">
-                                <td className="pl-4 pr-3 py-0.5 text-right text-slate-600 select-none w-10 border-r border-slate-800 bg-[#0a0f1a]">
+                            <tr key={i} className="hover:bg-slate-900/60 transition-colors">
+                                <td className="pl-4 pr-3 py-0.5 text-right text-slate-600 select-none w-10 border-r border-slate-800/80 bg-slate-950/80 font-semibold">
                                     {i + 1}
                                 </td>
-                                <td className="pl-4 pr-4 py-0.5 whitespace-pre text-slate-300">
+                                <td className="pl-4 pr-4 py-0.5 whitespace-pre text-slate-300 font-medium">
                                     <span
                                         dangerouslySetInnerHTML={{
                                             __html: colorize(line, singleMode ? language : activeTab)
@@ -128,9 +127,9 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
 
             {/* Footer */}
             {!singleMode && (
-                <div className="px-4 py-1.5 border-t border-slate-800 bg-[#0f172a] flex items-center justify-between">
-                    <span className="text-xs text-slate-600">{currentCode.split('\n').length} lines</span>
-                    <span className="text-xs text-slate-600">{LANG_META[activeTab]?.label} • .{LANG_META[activeTab]?.ext}</span>
+                <div className="px-4 py-2 border-t border-slate-800 bg-slate-900 flex items-center justify-between text-[11px] text-slate-400 font-semibold">
+                    <span>{currentCode.split('\n').length} lines</span>
+                    <span className="text-orange-400 font-bold">{LANG_META[activeTab]?.label} (.{LANG_META[activeTab]?.ext})</span>
                 </div>
             )}
         </div>
@@ -138,4 +137,3 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
 }
 
 export default CodeSnippetViewer;
-

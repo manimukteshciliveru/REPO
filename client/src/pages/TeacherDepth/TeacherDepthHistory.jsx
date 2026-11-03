@@ -467,7 +467,7 @@ export default function TeacherDepthHistory() {
   const [activeTab, setActiveTab] = useState('sessions');
 
   return (
-    <DashboardLayout>
+    <DashboardLayout role="teacher">
       <div className="min-h-screen bg-slate-50">
         {/* Sticky header */}
         <div className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200 shadow-sm">

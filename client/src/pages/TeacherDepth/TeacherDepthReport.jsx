@@ -195,7 +195,7 @@ export default function TeacherDepthReport() {
 
   if (loading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout role="teacher">
         <div className="min-h-screen flex flex-col items-center justify-center gap-4">
           <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-slate-500 font-semibold">Loading report…</p>
@@ -206,7 +206,7 @@ export default function TeacherDepthReport() {
 
   if (error || !report) {
     return (
-      <DashboardLayout>
+      <DashboardLayout role="teacher">
         <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-8 text-center">
           <AlertTriangle size={48} className="text-red-400" />
           <h2 className="text-2xl font-black text-slate-800">Report not found</h2>
@@ -228,7 +228,7 @@ export default function TeacherDepthReport() {
   const gc        = gradeColor(report.grade);
 
   return (
-    <DashboardLayout>
+    <DashboardLayout role="teacher">
       <div className="min-h-screen bg-slate-50 pb-20">
 
         {/* ── Sticky top nav ── */}

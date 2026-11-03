@@ -4,64 +4,66 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     BookOpen, Mic, MicOff, Send, Loader2, Sparkles,
     ChevronRight, Cpu, BarChart3, Code2, Layers, Target,
-    Brain, Zap, GraduationCap, History, User
+    Brain, Zap, GraduationCap, History, ArrowRight, CheckCircle2,
+    Compass
 } from 'lucide-react';
 import api from '../../utils/api';
 import AuthContext from '../../context/AuthContext';
+import DashboardLayout from '../../components/DashboardLayout';
 import { ecosyncToast } from '../../utils/ecosyncToast';
 
-// ── Smart Prompt Pills ──────────────────────────────────────────────────
+// ── Smart Prompt Pills ─────────────────────────────────────────────────────────
 const SMART_PROMPTS = [
     { label: 'Linked Lists 🔗', query: 'Teach me linked lists from scratch', mode: 'teach' },
     { label: 'Binary Search 🔍', query: 'Teach me binary search with dry run', mode: 'teach' },
-    { label: 'Virtual Functions 🔌', query: 'Why do we need virtual functions in OOP?', mode: 'teach' },
-    { label: 'Dynamic Programming 🧮', query: 'Teach me dynamic programming from scratch', mode: 'teach' },
-    { label: 'Pointers 📍', query: "I don't understand pointers", mode: 'teach' },
+    { label: 'Virtual Functions ⚙️', query: 'Why do we need virtual functions in OOP?', mode: 'teach' },
+    { label: 'Dynamic Programming 🧩', query: 'Teach me dynamic programming from scratch', mode: 'teach' },
+    { label: 'Pointers 🎯', query: "I don't understand pointers", mode: 'teach' },
     { label: 'Recursion 🔄', query: 'Teach me recursion with real examples', mode: 'teach' },
-    { label: 'Binary Trees 🌳', query: 'Teach me binary trees and BST', mode: 'teach' },
-    { label: 'Graph Algorithms 🗺️', query: 'Explain BFS and DFS on graphs', mode: 'teach' },
+    { label: 'Binary Trees 🌲', query: 'Teach me binary trees and BST', mode: 'teach' },
+    { label: 'Graph Algorithms 🕸️', query: 'Explain BFS and DFS on graphs', mode: 'teach' },
 ];
 
 const FEATURE_CARDS = [
     {
-        icon: <Brain size={20} className="text-violet-400" />,
+        icon: <Brain size={22} className="text-[#ea580c]" />,
         title: 'W3Schools Blueprints',
-        desc: 'Crystal-clear syntax docs with parameter tables and line-by-line breakdowns',
-        color: 'from-violet-900/30 to-indigo-900/20 border-violet-800/30'
+        desc: 'Crystal-clear syntax parameter tables, assertions, and line-by-line breakdowns',
+        badge: 'Syntax'
     },
     {
-        icon: <BarChart3 size={20} className="text-blue-400" />,
+        icon: <BarChart3 size={22} className="text-blue-600" />,
         title: 'GeeksforGeeks Traces',
-        desc: 'Formal state dry-run trace tables, Big-O matrices, and invariant proofs',
-        color: 'from-blue-900/30 to-cyan-900/20 border-blue-800/30'
+        desc: 'Formal state dry-run trace tables, Big-O complexity matrices, and invariant proofs',
+        badge: 'Algorithms'
     },
     {
-        icon: <Layers size={20} className="text-amber-400" />,
+        icon: <Layers size={22} className="text-amber-600" />,
         title: 'Feynman Analogies',
-        desc: 'Physical real-world analogies backed by 1-to-1 Concept Mapping Tables',
-        color: 'from-amber-900/30 to-orange-900/20 border-amber-800/30'
+        desc: 'Physical real-world analogies backed by 1-to-1 concept mapping tables',
+        badge: 'Mental Models'
     },
     {
-        icon: <Code2 size={20} className="text-emerald-400" />,
+        icon: <Code2 size={22} className="text-emerald-600" />,
         title: 'Polyglot Code',
-        desc: 'Production-grade implementations in C++, Java, Python, JavaScript, MATLAB',
-        color: 'from-emerald-900/30 to-teal-900/20 border-emerald-800/30'
+        desc: 'Production-ready code in C++, Java, Python, JavaScript, and MATLAB',
+        badge: '5 Languages'
     },
     {
-        icon: <Target size={20} className="text-red-400" />,
+        icon: <Target size={22} className="text-rose-600" />,
         title: 'Misconception AI',
-        desc: 'Forensic diagnosis of exact cognitive traps with adaptive re-teaching',
-        color: 'from-red-900/30 to-pink-900/20 border-red-800/30'
+        desc: 'Forensic diagnosis of exact cognitive misunderstandings with adaptive re-teaching',
+        badge: 'Diagnostics'
     },
     {
-        icon: <Mic size={20} className="text-orange-400" />,
-        title: 'Zero-Latency TTS',
-        desc: 'Browser-native Web Speech narration with mic input for voice queries',
-        color: 'from-orange-900/30 to-amber-900/20 border-orange-800/30'
+        icon: <Mic size={22} className="text-purple-600" />,
+        title: 'Zero-Latency Voice',
+        desc: 'Browser-native Web Speech narration with instant voice query recognition',
+        badge: 'Live Audio'
     },
 ];
 
-function EcoSyncHub() {
+export default function EcoSyncHub() {
     const { user } = useContext(AuthContext);
     const navigate = useNavigate();
 
@@ -72,7 +74,6 @@ function EcoSyncHub() {
     const [error, setError] = useState(null);
     const [isListening, setIsListening] = useState(false);
     const [recentSessions, setRecentSessions] = useState([]);
-    const [showRecent, setShowRecent] = useState(false);
 
     const inputRef = useRef(null);
     const recognitionRef = useRef(null);
@@ -81,7 +82,7 @@ function EcoSyncHub() {
     useEffect(() => {
         async function fetchRecent() {
             try {
-                const res = await api.get('/edusync/recent-sessions?limit=5');
+                const res = await api.get('/edusync/recent-sessions?limit=6');
                 if (res.data?.sessions?.length > 0) setRecentSessions(res.data.sessions);
             } catch (_) {}
         }
@@ -119,7 +120,7 @@ function EcoSyncHub() {
             // Show prerequisite warnings before navigating
             if (prerequisites?.warnings?.length > 0) {
                 prerequisites.warnings.forEach(w => ecosyncToast.prerequisiteWarning(w));
-                await new Promise(r => setTimeout(r, 1500));
+                await new Promise(r => setTimeout(r, 1200));
             }
 
             navigate(`/edusync/session/${sessionId}`, {
@@ -175,256 +176,225 @@ function EcoSyncHub() {
         setTimeout(() => handleSubmit(prompt.query), 50);
     };
 
+    const role = user?.role === 'teacher' ? 'teacher' : 'student';
+
     return (
-        <div className="min-h-screen bg-[#050b14] text-white">
-            {/* Ambient glow */}
-            <div className="fixed inset-0 pointer-events-none overflow-hidden">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-orange-500/8 rounded-full blur-[120px]" />
-                <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-blue-600/5 rounded-full blur-[100px]" />
-            </div>
+        <DashboardLayout role={role}>
+            <div className="w-full relative space-y-8 pb-12">
 
-            <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
-
-                {/* ── Header ── */}
-                <motion.div
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="text-center mb-12"
-                >
-                    <div className="flex items-center justify-center gap-3 mb-4">
-                        <div className="p-3 rounded-2xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/20">
-                            <GraduationCap size={28} className="text-orange-400" />
-                        </div>
-                        <div className="text-left">
-                            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                                Edu<span className="text-orange-400">Sync</span>
-                            </h1>
-                            <p className="text-xs text-slate-500 font-medium">Powered by EcoSync AI Faculty</p>
-                        </div>
+                {/* ── Hero Banner ── */}
+                <div className="text-center max-w-3xl mx-auto space-y-4 pt-2">
+                    <div className="inline-flex items-center gap-2 bg-orange-100 text-orange-800 border border-orange-200 px-4 py-1.5 rounded-full shadow-2xs">
+                        <Sparkles size={14} className="text-[#ea580c]" />
+                        <span className="text-[10px] font-black uppercase tracking-widest">
+                            Universal AI Virtual Classroom
+                        </span>
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-slate-200 mb-2">
-                        What would you like to learn today?
-                    </h2>
-                    <p className="text-slate-500 text-sm max-w-xl mx-auto">
-                        An elite multimodal AI learning companion — W3Schools blueprints, GeeksforGeeks traces, Feynman analogies, and live misconception forensics.
+
+                    <h1 className="type-page-title font-black text-[#0f172a] italic tracking-tight">
+                        What would you like to <span className="text-[#ea580c]">learn today?</span>
+                    </h1>
+
+                    <p className="text-xs sm:text-sm text-slate-600 font-semibold max-w-xl mx-auto leading-relaxed">
+                        An elite multimodal AI learning companion — W3Schools parameter blueprints, GeeksforGeeks traces, Feynman analogies, and interactive whiteboard narration.
                     </p>
-                </motion.div>
 
-                {/* ── Mode Toggles ── */}
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 }}
-                    className="flex items-center justify-center gap-3 mb-6"
-                >
-                    <button
-                        onClick={() => handleModeToggle('teach')}
-                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all border ${
-                            teachMode
-                                ? 'bg-orange-500 border-orange-500 text-white shadow-lg shadow-orange-500/25'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white hover:border-slate-600'
-                        }`}
-                    >
-                        <Zap size={15} />
-                        🎙️ Teach Me
-                    </button>
-                    <button
-                        onClick={() => handleModeToggle('practice')}
-                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all border ${
-                            practiceMode
-                                ? 'bg-indigo-500 border-indigo-500 text-white shadow-lg shadow-indigo-500/25'
-                                : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white hover:border-slate-600'
-                        }`}
-                    >
-                        <Target size={15} />
-                        📝 Practice
-                    </button>
-                </motion.div>
+                    {/* Mode Toggles */}
+                    <div className="flex items-center justify-center gap-3 pt-2">
+                        <button
+                            type="button"
+                            onClick={() => handleModeToggle('teach')}
+                            className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all border cursor-pointer ${
+                                teachMode
+                                    ? 'bg-[#ea580c] text-white border-[#ea580c] shadow-md shadow-orange-500/20'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'
+                            }`}
+                        >
+                            <Zap size={14} />
+                            <span>🎙️ Teach Me (Full Classroom)</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleModeToggle('practice')}
+                            className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all border cursor-pointer ${
+                                practiceMode
+                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                            }`}
+                        >
+                            <Target size={14} />
+                            <span>📝 Check Understanding</span>
+                        </button>
+                    </div>
+                </div>
 
-                {/* ── Main Input ── */}
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.15 }}
-                    className="relative mb-6"
-                >
-                    <div className={`relative rounded-2xl border transition-all duration-200 ${
-                        error ? 'border-red-500/50' : 'border-slate-700 focus-within:border-orange-500/60 focus-within:shadow-lg focus-within:shadow-orange-500/10'
-                    } bg-slate-900/60 backdrop-blur-sm`}>
-                        <div className="flex items-start gap-3 p-4">
-                            <div className="p-2 rounded-xl bg-orange-500/10 mt-0.5 shrink-0">
-                                <BookOpen size={16} className="text-orange-400" />
+                {/* ── Main Ingestion Card ── */}
+                <div className="max-w-3xl mx-auto">
+                    <div className={`bg-white border-2 rounded-3xl p-4 sm:p-5 shadow-md transition-all ${
+                        error ? 'border-red-300' : 'border-slate-200 focus-within:border-orange-500 focus-within:shadow-lg focus-within:shadow-orange-500/10'
+                    }`}>
+                        <div className="flex items-start gap-3">
+                            <div className="p-3 rounded-2xl bg-orange-100 text-[#ea580c] mt-0.5 shrink-0">
+                                <BookOpen size={20} />
                             </div>
-                            <textarea
-                                ref={inputRef}
-                                value={query}
-                                onChange={e => { setQuery(e.target.value); setError(null); }}
-                                onKeyDown={handleKeyDown}
-                                placeholder={
-                                    teachMode
-                                        ? 'e.g. "Teach me linked lists from scratch"  or  "Why do we need virtual functions?"'
-                                        : 'e.g. "Give me 5 practice questions on binary search"'
-                                }
-                                rows={3}
-                                className="flex-1 bg-transparent text-slate-200 placeholder-slate-600 text-sm resize-none focus:outline-none leading-relaxed"
-                            />
+                            <div className="flex-1 min-w-0">
+                                <textarea
+                                    ref={inputRef}
+                                    value={query}
+                                    onChange={e => setQuery(e.target.value)}
+                                    onKeyDown={handleKeyDown}
+                                    placeholder={
+                                        teachMode
+                                            ? 'Enter any topic, concept, or question... (e.g. "Teach me linked lists from scratch")'
+                                            : 'What would you like to practice? (e.g. "5 practice questions on recursion")'
+                                    }
+                                    rows={3}
+                                    className="w-full resize-none bg-transparent text-[#0f172a] placeholder-slate-400 font-semibold text-sm sm:text-base focus:outline-none leading-relaxed"
+                                />
+                            </div>
                         </div>
 
-                        <div className="flex items-center justify-between px-4 pb-4 gap-3">
-                            <div className="flex items-center gap-2">
-                                {/* Mic Button */}
-                                <button
-                                    onClick={isListening ? stopVoice : startVoice}
-                                    disabled={loading}
-                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all border ${
-                                        isListening
-                                            ? 'bg-red-500/20 border-red-500/40 text-red-400 animate-pulse'
-                                            : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
-                                    }`}
-                                >
-                                    {isListening ? <MicOff size={13} /> : <Mic size={13} />}
-                                    {isListening ? 'Stop' : 'Voice'}
-                                </button>
-
-                                {/* Recent Sessions */}
-                                {recentSessions.length > 0 && (
-                                    <button
-                                        onClick={() => setShowRecent(v => !v)}
-                                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs bg-slate-800 border border-slate-700 text-slate-400 hover:text-white transition-colors"
-                                    >
-                                        <History size={13} />
-                                        Recent
-                                    </button>
+                        {/* Bottom Bar: Voice Mic + Submit Button */}
+                        <div className="flex items-center justify-between pt-3 border-t border-slate-100 mt-2">
+                            <button
+                                type="button"
+                                onClick={isListening ? stopVoice : startVoice}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                                    isListening
+                                        ? 'bg-red-500 text-white animate-pulse'
+                                        : 'bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 border border-slate-200'
+                                }`}
+                            >
+                                {isListening ? (
+                                    <><MicOff size={14} /> Listening...</>
+                                ) : (
+                                    <><Mic size={14} className="text-[#ea580c]" /> Voice Query</>
                                 )}
-                            </div>
+                            </button>
 
                             <button
+                                type="button"
                                 onClick={() => handleSubmit()}
                                 disabled={loading || !query.trim()}
-                                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm transition-all shadow-lg shadow-orange-500/25 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+                                className="bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider px-6 py-3 rounded-2xl shadow-md hover:shadow-xl hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 cursor-pointer border-none disabled:opacity-40 disabled:cursor-not-allowed"
+                                style={{ color: '#ffffff' }}
                             >
                                 {loading ? (
-                                    <><Loader2 size={15} className="animate-spin" /> Starting…</>
+                                    <>
+                                        <Loader2 size={16} className="animate-spin text-white" />
+                                        <span>Building 10-Stage Classroom...</span>
+                                    </>
                                 ) : (
-                                    <><Send size={15} /> {teachMode ? 'Teach Me' : 'Practice'}</>
+                                    <>
+                                        <span>Launch Classroom</span>
+                                        <ArrowRight size={16} className="text-white" />
+                                    </>
                                 )}
                             </button>
                         </div>
                     </div>
 
-                    {/* Error */}
                     {error && (
-                        <motion.p
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            className="text-red-400 text-xs mt-2 ml-1"
-                        >
-                            ⚠️ {error}
-                        </motion.p>
+                        <div className="mt-3 p-3.5 rounded-2xl bg-red-50 border-2 border-red-200 text-xs font-bold text-red-700 flex items-center gap-2">
+                            <span>⚠️</span>
+                            <span>{error}</span>
+                        </div>
                     )}
-
-                    {/* Recent Sessions Dropdown */}
-                    <AnimatePresence>
-                        {showRecent && (
-                            <motion.div
-                                initial={{ opacity: 0, y: 8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 8 }}
-                                className="absolute left-0 right-0 top-full mt-2 z-20 rounded-2xl border border-slate-700 bg-[#0f172a] shadow-2xl overflow-hidden"
-                            >
-                                <div className="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between">
-                                    <span className="text-xs font-semibold text-slate-400">Recent Sessions</span>
-                                    <button onClick={() => setShowRecent(false)} className="text-slate-500 hover:text-white text-xs">✕</button>
-                                </div>
-                                {recentSessions.map((s, i) => (
-                                    <button
-                                        key={i}
-                                        onClick={() => {
-                                            navigate(`/edusync/session/${s.id}`);
-                                            setShowRecent(false);
-                                        }}
-                                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-800/60 transition-colors text-left border-b border-slate-800/50 last:border-0"
-                                    >
-                                        <div className="p-1.5 rounded-lg bg-orange-500/10 shrink-0">
-                                            <BookOpen size={13} className="text-orange-400" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm text-slate-200 font-medium truncate">{s.topic || s.query}</p>
-                                            <p className="text-xs text-slate-600 truncate">{new Date(s.createdAt).toLocaleDateString()}</p>
-                                        </div>
-                                        <ChevronRight size={13} className="text-slate-500 shrink-0" />
-                                    </button>
-                                ))}
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </motion.div>
+                </div>
 
                 {/* ── Smart Prompt Pills ── */}
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 }}
-                    className="mb-12"
-                >
-                    <p className="text-xs text-slate-600 mb-3 text-center font-medium uppercase tracking-wider">Quick Start</p>
-                    <div className="flex flex-wrap gap-2 justify-center">
+                <div className="max-w-4xl mx-auto space-y-3">
+                    <div className="flex items-center gap-2 px-1">
+                        <Sparkles size={14} className="text-[#ea580c]" />
+                        <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                            Recommended Curated Blueprints
+                        </h2>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2.5">
                         {SMART_PROMPTS.map((prompt, i) => (
-                            <motion.button
+                            <button
                                 key={i}
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ delay: 0.2 + i * 0.04 }}
                                 onClick={() => handlePillClick(prompt)}
-                                disabled={loading}
-                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-slate-800/70 border border-slate-700 text-slate-300 hover:border-orange-500/60 hover:bg-orange-500/8 hover:text-orange-300 transition-all disabled:opacity-50 active:scale-95"
+                                className="px-4 py-2.5 rounded-2xl bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-900 border-2 border-slate-200 hover:border-orange-300 font-black text-xs transition-all shadow-2xs hover:shadow-sm cursor-pointer flex items-center gap-2"
                             >
-                                {prompt.label}
-                            </motion.button>
+                                <span>{prompt.label}</span>
+                                <ChevronRight size={12} className="text-slate-400" />
+                            </button>
                         ))}
                     </div>
-                </motion.div>
+                </div>
 
-                {/* ── Feature Cards ── */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 }}
-                >
-                    <p className="text-xs text-slate-600 mb-4 text-center font-medium uppercase tracking-wider">What Makes EduSync Different</p>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {/* ── Feature Cards Grid ── */}
+                <div className="space-y-4">
+                    <div className="flex items-center gap-2 px-1">
+                        <Cpu size={14} className="text-[#ea580c]" />
+                        <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                            Pedagogical Engineering Architecture
+                        </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                         {FEATURE_CARDS.map((card, i) => (
-                            <motion.div
+                            <div
                                 key={i}
-                                initial={{ opacity: 0, y: 15 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.35 + i * 0.06 }}
-                                className={`rounded-2xl p-4 bg-gradient-to-br border ${card.color}`}
+                                className="bg-white border-2 border-slate-200 rounded-3xl p-6 shadow-sm hover:shadow-md hover:border-orange-200 transition-all flex flex-col justify-between space-y-4 group"
                             >
-                                <div className="mb-2">{card.icon}</div>
-                                <h3 className="text-white font-bold text-xs mb-1">{card.title}</h3>
-                                <p className="text-slate-500 text-xs leading-relaxed">{card.desc}</p>
-                            </motion.div>
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                            {card.icon}
+                                        </div>
+                                        <span className="text-[10px] font-black uppercase tracking-wider bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full border border-slate-200">
+                                            {card.badge}
+                                        </span>
+                                    </div>
+                                    <h3 className="text-base font-black text-[#0f172a] tracking-tight">
+                                        {card.title}
+                                    </h3>
+                                    <p className="text-xs text-slate-600 font-semibold leading-relaxed">
+                                        {card.desc}
+                                    </p>
+                                </div>
+                            </div>
                         ))}
                     </div>
-                </motion.div>
+                </div>
 
-                {/* User Greeting */}
-                {user && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.5 }}
-                        className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-600"
-                    >
-                        <User size={12} />
-                        <span>Learning as <span className="text-slate-400 font-medium">{user.name || user.email || 'Learner'}</span></span>
-                    </motion.div>
+                {/* ── Recent Sessions (if available) ── */}
+                {recentSessions.length > 0 && (
+                    <div className="space-y-4 pt-2">
+                        <div className="flex items-center gap-2 px-1">
+                            <History size={14} className="text-[#ea580c]" />
+                            <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                                Jump Back Into Recent Sessions
+                            </h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {recentSessions.map((s, i) => (
+                                <div
+                                    key={i}
+                                    onClick={() => navigate(`/edusync/session/${s.sessionId || s.id}`)}
+                                    className="bg-white border-2 border-slate-200 hover:border-orange-300 rounded-3xl p-5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex items-center justify-between group"
+                                >
+                                    <div className="space-y-1 min-w-0 pr-3">
+                                        <p className="text-xs font-black text-[#0f172a] truncate group-hover:text-orange-600 transition-colors">
+                                            {s.topic || 'Computer Science'}
+                                        </p>
+                                        <p className="text-[11px] text-slate-500 font-bold">
+                                            Stage {(s.currentStageIndex || 0) + 1} • {s.date || 'Recent'}
+                                        </p>
+                                    </div>
+                                    <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
+                                        <ArrowRight size={14} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
                 )}
             </div>
-        </div>
+        </DashboardLayout>
     );
 }
-
-export default EcoSyncHub;
-

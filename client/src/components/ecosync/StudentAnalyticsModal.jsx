@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Trophy, Star, Target, CheckCircle, XCircle, BookOpen, RotateCcw, ChevronRight } from 'lucide-react';
+import { X, Trophy, Star, Target, CheckCircle, XCircle, BookOpen, RotateCcw, ChevronRight, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const STAGE_LABELS = {
@@ -40,14 +40,14 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
     const scorePercent = practiceTotal > 0 ? Math.round((practicePassed / practiceTotal) * 100) : null;
 
     const gradeLabel = scorePercent === null ? '—'
-        : scorePercent >= 80 ? 'Excellent 🎓'
-        : scorePercent >= 60 ? 'Good 👍'
+        : scorePercent >= 80 ? 'Mastery Achieved 🌟'
+        : scorePercent >= 60 ? 'Solid Foundation 👍'
         : 'Needs Review 📖';
 
     const gradeColor = scorePercent === null ? 'text-slate-400'
-        : scorePercent >= 80 ? 'text-emerald-400'
-        : scorePercent >= 60 ? 'text-amber-400'
-        : 'text-red-400';
+        : scorePercent >= 80 ? 'text-emerald-700'
+        : scorePercent >= 60 ? 'text-amber-700'
+        : 'text-red-700';
 
     return (
         <AnimatePresence>
@@ -58,58 +58,63 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
+                        className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs"
                         onClick={onClose}
                     />
 
                     {/* Modal */}
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: 30 }}
+                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: 30 }}
-                        transition={{ type: 'spring', stiffness: 280, damping: 28 }}
-                        className="fixed z-50 inset-4 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-2xl bg-[#0f172a] border border-slate-700 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                        className="fixed z-50 inset-4 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-2xl bg-white border-2 border-slate-200 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
                         onClick={e => e.stopPropagation()}
                     >
                         {/* Header */}
-                        <div className="relative px-6 py-5 bg-gradient-to-r from-orange-900/40 to-amber-900/20 border-b border-slate-700 flex-shrink-0">
+                        <div className="relative px-6 py-6 bg-gradient-to-r from-orange-50 via-white to-amber-50 border-b-2 border-slate-100 flex-shrink-0">
                             <div className="flex items-start justify-between">
                                 <div>
                                     <div className="flex items-center gap-2 mb-1">
-                                        <Trophy size={20} className="text-amber-400" />
-                                        <h2 className="text-white font-bold text-lg">Session Complete!</h2>
+                                        <div className="p-2 rounded-xl bg-orange-100 text-[#ea580c]">
+                                            <Trophy size={18} />
+                                        </div>
+                                        <h2 className="text-xl font-black text-[#0f172a] tracking-tight">Session Mastery Report</h2>
                                     </div>
-                                    <p className="text-slate-400 text-sm">
-                                        Topic: <span className="text-orange-300 font-semibold">{topic || session.topic}</span>
+                                    <p className="text-xs font-semibold text-slate-500">
+                                        Topic: <span className="text-[#ea580c] font-black">{topic || session.topic}</span>
                                     </p>
                                 </div>
-                                <button onClick={onClose} className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-colors">
+                                <button
+                                    onClick={onClose}
+                                    className="p-2.5 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                                >
                                     <X size={18} />
                                 </button>
                             </div>
 
-                            {/* Score Cards */}
-                            <div className="grid grid-cols-3 gap-3 mt-4">
-                                <StatCard label="Stages Done" value={`${completedCount}/${stages.length}`} color="text-blue-400" />
-                                <StatCard label="Progress" value={`${progressPct}%`} color="text-orange-400" />
+                            {/* Stat Cards */}
+                            <div className="grid grid-cols-3 gap-3 mt-5">
+                                <StatCard label="Stages Done" value={`${completedCount}/${stages.length}`} color="text-[#0f172a]" />
+                                <StatCard label="Progress" value={`${progressPct}%`} color="text-[#ea580c]" />
                                 <StatCard label="MCQ Score" value={scorePercent !== null ? `${scorePercent}%` : '—'} color={gradeColor} />
                             </div>
                         </div>
 
                         {/* Tabs */}
-                        <div className="flex border-b border-slate-800 flex-shrink-0">
+                        <div className="flex border-b-2 border-slate-100 bg-slate-50/50 flex-shrink-0">
                             {[
                                 { id: 'overview', label: 'Overview', icon: '📊' },
-                                { id: 'stages', label: 'Stage Timeline', icon: '📋' },
-                                { id: 'insights', label: 'AI Insights', icon: '🧠' },
+                                { id: 'stages', label: 'Timeline', icon: '📋' },
+                                { id: 'insights', label: 'AI Forensics', icon: '🧠' },
                             ].map(t => (
                                 <button
                                     key={t.id}
                                     onClick={() => setTab(t.id)}
-                                    className={`flex-1 py-3 text-xs font-semibold transition-all border-b-2 ${
+                                    className={`flex-1 py-3 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
                                         tab === t.id
-                                            ? 'text-orange-400 border-orange-500 bg-orange-500/5'
-                                            : 'text-slate-500 border-transparent hover:text-slate-300'
+                                            ? 'text-[#ea580c] border-[#ea580c] bg-white'
+                                            : 'text-slate-500 border-transparent hover:text-slate-800'
                                     }`}
                                 >
                                     {t.icon} {t.label}
@@ -118,62 +123,62 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
                         </div>
 
                         {/* Tab Content */}
-                        <div className="flex-1 overflow-y-auto p-6">
+                        <div className="flex-1 overflow-y-auto p-6 space-y-5">
 
                             {/* OVERVIEW */}
                             {tab === 'overview' && (
                                 <div className="space-y-5">
-                                    {/* Grade */}
-                                    <div className="text-center py-4">
-                                        <p className="text-4xl font-black text-white">
-                                            {scorePercent !== null ? `${scorePercent}%` : 'Complete'}
+                                    <div className="text-center py-2">
+                                        <p className="text-4xl font-black text-[#0f172a]">
+                                            {scorePercent !== null ? `${scorePercent}%` : 'Completed'}
                                         </p>
-                                        <p className={`text-sm font-semibold mt-1 ${gradeColor}`}>{gradeLabel}</p>
-                                        <p className="text-xs text-slate-500 mt-1">
-                                            {practicePassed} of {practiceTotal} MCQs correct
+                                        <p className={`text-sm font-black mt-1 ${gradeColor}`}>{gradeLabel}</p>
+                                        <p className="text-xs text-slate-500 font-semibold mt-1">
+                                            {practicePassed} of {practiceTotal} checkpoint questions correct
                                         </p>
                                     </div>
 
                                     {/* Progress Bar */}
                                     <div>
-                                        <div className="flex justify-between text-xs text-slate-500 mb-1.5">
-                                            <span>Stage Completion</span>
+                                        <div className="flex justify-between text-xs font-bold text-slate-500 mb-1.5">
+                                            <span>Curriculum Progression</span>
                                             <span>{progressPct}%</span>
                                         </div>
-                                        <div className="h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                                        <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
                                             <motion.div
                                                 initial={{ width: 0 }}
                                                 animate={{ width: `${progressPct}%` }}
-                                                transition={{ duration: 1, ease: 'easeOut' }}
-                                                className="h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full"
+                                                transition={{ duration: 0.8, ease: 'easeOut' }}
+                                                className="h-full bg-gradient-to-r from-orange-500 to-amber-500 rounded-full"
                                             />
                                         </div>
                                     </div>
 
                                     {/* Doubts Summary */}
                                     {doubts.length > 0 && (
-                                        <div className="rounded-xl bg-slate-800/50 border border-slate-700 p-4">
-                                            <p className="text-xs font-semibold text-slate-300 mb-2">💬 Live Doubts Asked: {doubts.length}</p>
+                                        <div className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4 space-y-2">
+                                            <p className="text-xs font-black uppercase tracking-wider text-[#334155]">
+                                                Live Doubts Raised ({doubts.length})
+                                            </p>
                                             <div className="space-y-1.5">
                                                 {doubts.slice(0, 3).map((d, i) => (
-                                                    <p key={i} className="text-xs text-slate-500 truncate">
-                                                        <span className="text-orange-400">Q:</span> {d.doubt}
+                                                    <p key={i} className="text-xs text-slate-600 font-semibold truncate">
+                                                        <span className="text-[#ea580c] font-bold">Q:</span> {d.doubt}
                                                     </p>
                                                 ))}
-                                                {doubts.length > 3 && (
-                                                    <p className="text-xs text-slate-600">+{doubts.length - 3} more…</p>
-                                                )}
                                             </div>
                                         </div>
                                     )}
 
                                     {/* Next Steps */}
                                     {session.curriculum?.stages?.[9]?.content?.nextTopicsToExplore?.length > 0 && (
-                                        <div>
-                                            <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-2">🚀 Suggested Next Topics</p>
+                                        <div className="space-y-2">
+                                            <p className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                                                Recommended Next Topics
+                                            </p>
                                             <div className="flex flex-wrap gap-2">
                                                 {session.curriculum.stages[9].content.nextTopicsToExplore.map((t, i) => (
-                                                    <span key={i} className="px-3 py-1.5 rounded-full text-xs bg-orange-500/10 border border-orange-500/30 text-orange-300">
+                                                    <span key={i} className="px-3 py-1.5 rounded-full text-xs font-black bg-orange-50 border border-orange-200 text-orange-900 shadow-2xs">
                                                         {t}
                                                     </span>
                                                 ))}
@@ -185,32 +190,35 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
 
                             {/* STAGE TIMELINE */}
                             {tab === 'stages' && (
-                                <div className="space-y-2">
+                                <div className="space-y-2.5">
                                     {stages.map((stage, i) => {
                                         const stageData = progress[i];
                                         const isDone = !!stageData?.completed;
                                         return (
-                                            <div key={i} className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-colors ${
-                                                isDone
-                                                    ? 'border-emerald-800/40 bg-emerald-900/10'
-                                                    : 'border-slate-800 bg-slate-800/20'
-                                            }`}>
-                                                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                                                    isDone ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-400'
+                                            <div
+                                                key={i}
+                                                className={`flex items-center gap-3 px-4 py-3 rounded-2xl border-2 transition-all ${
+                                                    isDone
+                                                        ? 'border-emerald-200 bg-emerald-50/60'
+                                                        : 'border-slate-200 bg-slate-50/50'
+                                                }`}
+                                            >
+                                                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${
+                                                    isDone ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
                                                 }`}>
                                                     {isDone ? '✓' : i + 1}
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className={`text-sm font-medium truncate ${isDone ? 'text-emerald-200' : 'text-slate-400'}`}>
+                                                    <p className={`text-xs font-black truncate ${isDone ? 'text-emerald-950' : 'text-slate-600'}`}>
                                                         {stage.title || STAGE_LABELS[stage.id] || `Stage ${i + 1}`}
                                                     </p>
                                                     {stageData?.timeSpentSeconds > 0 && (
-                                                        <p className="text-xs text-slate-600">
+                                                        <p className="text-[11px] text-slate-500 font-bold">
                                                             {Math.round(stageData.timeSpentSeconds / 60)}m spent
                                                         </p>
                                                     )}
                                                 </div>
-                                                {isDone && <CheckCircle size={14} className="text-emerald-400 shrink-0" />}
+                                                {isDone && <CheckCircle size={16} className="text-emerald-600 shrink-0" />}
                                             </div>
                                         );
                                     })}
@@ -219,47 +227,43 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
 
                             {/* AI INSIGHTS */}
                             {tab === 'insights' && (
-                                <div className="space-y-5">
-                                    <div className="px-4 py-4 rounded-xl bg-indigo-900/20 border border-indigo-800/30">
-                                        <p className="text-xs font-semibold text-indigo-300 mb-2">🧠 Cognitive Profile Update</p>
-                                        <p className="text-xs text-slate-400 leading-relaxed">
-                                            Your learning profile has been updated with this session's data. Any misconceptions detected during MCQ practice have been cataloged into your cognitive memory to refine future teaching strategies.
+                                <div className="space-y-4">
+                                    <div className="p-4 rounded-2xl bg-orange-50/70 border-2 border-orange-200 text-xs font-semibold text-slate-800 space-y-1.5">
+                                        <div className="flex items-center gap-2 text-[#ea580c] font-black text-xs uppercase tracking-wider">
+                                            <Sparkles size={14} />
+                                            <span>Cognitive Memory State</span>
+                                        </div>
+                                        <p>
+                                            Your session performance has been synchronized with your persistent cognitive profile. Downstream topics will adaptively account for these foundations.
                                         </p>
                                     </div>
 
-                                    {scorePercent !== null && scorePercent < 60 && (
-                                        <div className="px-4 py-4 rounded-xl bg-amber-900/20 border border-amber-800/30">
-                                            <p className="text-xs font-semibold text-amber-300 mb-2">📖 Recommendation</p>
-                                            <p className="text-xs text-slate-300 leading-relaxed">
-                                                Your MCQ score suggests some concepts need reinforcement. Consider re-doing the Practice stage or revisiting the Analogy stage to cement the mental model.
-                                            </p>
+                                    {allMisconceptions.length > 0 ? (
+                                        <div className="space-y-2">
+                                            <p className="text-xs font-black uppercase tracking-widest text-[#334155]">Diagnosed Cognitive Traps:</p>
+                                            {allMisconceptions.map((m, i) => (
+                                                <div key={i} className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-xs text-amber-950 font-medium">
+                                                    {m.doubt}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-xs text-emerald-950 font-bold text-center">
+                                            🎉 Zero cognitive misconceptions flagged during this session!
                                         </div>
                                     )}
-
-                                    <div className="px-4 py-4 rounded-xl bg-emerald-900/20 border border-emerald-800/30">
-                                        <p className="text-xs font-semibold text-emerald-300 mb-2">✅ What You've Mastered</p>
-                                        <p className="text-xs text-slate-300 leading-relaxed">
-                                            Topic <strong className="text-emerald-300">{topic || session.topic}</strong> has been added to your mastered topics list. Great job powering through all {completedCount} stages!
-                                        </p>
-                                    </div>
                                 </div>
                             )}
                         </div>
 
                         {/* Footer */}
-                        <div className="px-6 py-4 border-t border-slate-800 flex items-center gap-3 flex-shrink-0">
+                        <div className="p-4 border-t-2 border-slate-100 bg-slate-50/50 flex justify-end">
                             <button
                                 onClick={onClose}
-                                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-600 text-slate-300 text-sm font-semibold hover:bg-slate-700 transition-colors"
+                                className="px-6 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer"
+                                style={{ color: '#ffffff' }}
                             >
-                                <RotateCcw size={15} />
-                                Close
-                            </button>
-                            <button
-                                onClick={onClose}
-                                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold transition-all shadow-lg shadow-orange-500/20"
-                            >
-                                Learn Next Topic <ChevronRight size={15} />
+                                Done
                             </button>
                         </div>
                     </motion.div>
@@ -269,14 +273,13 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
     );
 }
 
-function StatCard({ label, value, color }) {
+function StatCard({ label, value, color = 'text-[#0f172a]' }) {
     return (
-        <div className="text-center bg-slate-900/60 rounded-xl py-3 px-2 border border-slate-700">
-            <p className={`text-xl font-black ${color}`}>{value}</p>
-            <p className="text-xs text-slate-500 mt-0.5">{label}</p>
+        <div className="bg-white border-2 border-slate-200 rounded-2xl p-3 text-center shadow-2xs">
+            <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{label}</p>
+            <p className={`text-base font-black mt-0.5 ${color}`}>{value}</p>
         </div>
     );
 }
 
 export default StudentAnalyticsModal;
-

@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Upload, Mic, MicOff, Send, Loader2, Brain, BarChart3,
-    BookOpen, ChevronRight, FileText, Layers, GraduationCap, Info
+    BookOpen, ChevronRight, FileText, Layers, GraduationCap, Info,
+    Sparkles, Activity, History, ArrowRight, ShieldCheck, CheckCircle2
 } from 'lucide-react';
 import api from '../../utils/api';
 import AuthContext from '../../context/AuthContext';
+import DashboardLayout from '../../components/DashboardLayout';
 
 const LEVEL_OPTIONS = [
     { value: 'beginner',     label: 'Beginner',     desc: '1st year / Foundation' },
@@ -15,19 +17,19 @@ const LEVEL_OPTIONS = [
 ];
 
 const SCORING_PREVIEW = [
-    { icon: '📚', label: 'Concept Coverage' },
-    { icon: '🔬', label: 'Depth Adequacy' },
-    { icon: '🔗', label: 'Prerequisite Anchoring' },
-    { icon: '📐', label: 'Logical Flow' },
-    { icon: '🌉', label: 'Analogy Quality' },
-    { icon: '✏️', label: 'Example Richness' },
-    { icon: '⚠️', label: 'Misconception Prevention' },
-    { icon: '🎙️', label: 'Clarity & Pacing' },
-    { icon: '🤝', label: 'Student Engagement' },
-    { icon: '🏁', label: 'Summary Completeness' },
+    { icon: '🎯', label: 'Concept Coverage', desc: 'Syllabus depth & key topic fulfillment' },
+    { icon: '🔬', label: 'Depth Adequacy', desc: 'Rigor & technical detail of explanations' },
+    { icon: '⚓', label: 'Prerequisite Anchoring', desc: 'Foundational grounding & readiness checks' },
+    { icon: '🔄', label: 'Logical Flow & Pacing', desc: 'Smooth conceptual transitions & rhythm' },
+    { icon: '💡', label: 'Analogy Quality', desc: 'Real-world physical mental models' },
+    { icon: '📋', label: 'Example Richness', desc: 'Worked problems from basic to edge cases' },
+    { icon: '🛡️', label: 'Misconception Forensics', desc: 'Anticipation of common student traps' },
+    { icon: '🎙️', label: 'Clarity & Vocal Habits', desc: 'WPM, pause points, and filler words' },
+    { icon: '⚡', label: 'Invariant Preservation', desc: 'Algorithmic guarantees & state integrity' },
+    { icon: '🗺️', label: 'Synthesis & Next Steps', desc: 'Summary blueprints & cheat sheets' },
 ];
 
-function TeacherDepthUpload() {
+export default function TeacherDepthUpload() {
     const { user } = useContext(AuthContext);
     const navigate = useNavigate();
 
@@ -134,124 +136,157 @@ function TeacherDepthUpload() {
     };
 
     return (
-        <div className="min-h-screen bg-[#050b14] text-white">
-            {/* Ambient */}
-            <div className="fixed inset-0 pointer-events-none overflow-hidden">
-                <div className="absolute top-0 right-1/3 w-[500px] h-[250px] bg-blue-600/6 rounded-full blur-[100px]" />
-                <div className="absolute bottom-0 left-0 w-[350px] h-[350px] bg-indigo-600/5 rounded-full blur-[90px]" />
-            </div>
+        <DashboardLayout role="teacher">
+            <div className="w-full relative space-y-6 pb-12">
 
-            <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-10">
-
-                {/* ── Header ── */}
-                <motion.div initial={{ opacity: 0, y: -15 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
-                    <div className="flex items-center justify-center gap-3 mb-4">
-                        <div className="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20">
-                            <Brain size={26} className="text-blue-400" />
+                {/* ── Page Header Banner ── */}
+                <div className="bg-gradient-to-r from-orange-50/70 via-white to-amber-50/40 border-2 border-orange-200/90 rounded-[2rem] p-6 sm:p-8 text-[#0f172a] shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
+                    <div className="space-y-3 z-10 max-w-2xl">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 bg-orange-100 text-orange-800 border border-orange-200 font-black text-[10px] uppercase tracking-wider px-3 py-1 rounded-full shadow-2xs">
+                                <Sparkles size={12} className="text-orange-600" />
+                                AI Pedagogical Coaching
+                            </span>
+                            <span className="bg-teal-100 text-teal-800 border border-teal-200 font-black text-[10px] uppercase tracking-wider px-3 py-1 rounded-full shadow-2xs">
+                                10-Dimension Analysis
+                            </span>
                         </div>
-                        <div className="text-left">
-                            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                                Teacher <span className="text-blue-400">Depth</span> Analysis
-                            </h1>
-                            <p className="text-xs text-slate-500">AI-powered pedagogical coaching for educators</p>
-                        </div>
+                        <h1 className="text-2xl sm:text-3xl font-black text-[#0f172a] italic tracking-tight">
+                            Teacher <span className="text-[#ea580c]">Depth Analysis</span>
+                        </h1>
+                        <p className="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
+                            Upload or record your lecture transcript. Get deep forensic scoring across clarity, prerequisite grounding, stuck moments, pacing, and per-class syllabus coverage.
+                        </p>
                     </div>
-                    <p className="text-slate-400 text-sm max-w-lg mx-auto">
-                        Upload or record your lecture transcript. Get a 10-dimension AI evaluation with personalized improvement coaching.
-                    </p>
-                </motion.div>
 
+                    <div className="flex items-center gap-3 shrink-0 z-10">
+                        <button
+                            onClick={() => navigate('/teacher-depth/history')}
+                            className="px-5 py-3 rounded-2xl bg-white hover:bg-orange-50 text-orange-700 border-2 border-orange-200 font-black text-xs uppercase tracking-wider shadow-sm hover:shadow-md active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+                        >
+                            <History size={16} />
+                            <span>View History & Ledger</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* ── Main Grid ── */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                    {/* ── Left Form ── */}
-                    <div className="lg:col-span-2 space-y-5">
+                    {/* Left Form: Details & Transcript */}
+                    <div className="lg:col-span-2 space-y-6">
 
-                        {/* Lecture Details */}
-                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-                            className="bg-slate-900/60 border border-slate-700 rounded-2xl p-5 space-y-4">
-                            <h2 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                                <FileText size={15} className="text-blue-400" /> Lecture Details
-                            </h2>
+                        {/* Lecture Meta Card */}
+                        <div className="bg-white border-2 border-slate-200 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
+                            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                                <FileText size={18} className="text-[#ea580c]" />
+                                <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                                    Lecture Metadata
+                                </h2>
+                            </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="text-xs text-slate-400 mb-1 block">Topic *</label>
+                                    <label className="text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5 block">
+                                        Topic / Concept *
+                                    </label>
                                     <input
                                         value={topic}
                                         onChange={e => setTopic(e.target.value)}
-                                        placeholder="e.g. Linked Lists, Binary Search"
-                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                                        placeholder="e.g. Linked Lists, Binary Search Trees"
+                                        className="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-sm text-[#0f172a] font-semibold placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all"
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs text-slate-400 mb-1 block">Class / Batch *</label>
+                                    <label className="text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5 block">
+                                        Class / Section *
+                                    </label>
                                     <input
                                         value={className}
                                         onChange={e => setClassName(e.target.value)}
-                                        placeholder="e.g. CS301, 3rd Year B.Tech"
-                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                                        placeholder="e.g. CS-3A, B.Tech 3rd Year"
+                                        className="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-sm text-[#0f172a] font-semibold placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all"
                                     />
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="text-xs text-slate-400 mb-1 block">Class Level</label>
+                                    <label className="text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5 block">
+                                        Depth Level
+                                    </label>
                                     <select
                                         value={level}
                                         onChange={e => setLevel(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-blue-500 transition-colors"
+                                        className="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-sm text-[#0f172a] font-semibold focus:outline-none focus:border-orange-500 focus:bg-white transition-all cursor-pointer"
                                     >
                                         {LEVEL_OPTIONS.map(o => (
-                                            <option key={o.value} value={o.value} className="bg-slate-800">
+                                            <option key={o.value} value={o.value}>
                                                 {o.label} — {o.desc}
                                             </option>
                                         ))}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-xs text-slate-400 mb-1 block">Duration (minutes, optional)</label>
+                                    <label className="text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5 block">
+                                        Approx Duration (Minutes)
+                                    </label>
                                     <input
                                         type="number"
                                         value={durationMin}
                                         onChange={e => setDurationMin(e.target.value)}
                                         placeholder="e.g. 45"
                                         min={1}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                                        className="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-sm text-[#0f172a] font-semibold placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all"
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="text-xs text-slate-400 mb-1 block">Audio / Recording Title (optional)</label>
+                                <label className="text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5 block">
+                                    Recording / Session Title (Optional)
+                                </label>
                                 <input
                                     value={audioTitle}
                                     onChange={e => setAudioTitle(e.target.value)}
-                                    placeholder="e.g. DS_Lecture_Week4_LinkedLists"
-                                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                                    placeholder="e.g. Lecture_Week04_LinkedLists_Operations"
+                                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-sm text-[#0f172a] font-semibold placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all"
                                 />
                             </div>
-                        </motion.div>
+                        </div>
 
-                        {/* Transcript Input */}
-                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                            className="bg-slate-900/60 border border-slate-700 rounded-2xl p-5 space-y-4">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                                    <Mic size={15} className="text-blue-400" /> Lecture Transcript *
-                                </h2>
-                                <div className="flex gap-2">
-                                    {['paste', 'voice'].map(mode => (
-                                        <button key={mode}
-                                            onClick={() => setInputMode(mode)}
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                                                inputMode === mode
-                                                    ? 'bg-blue-500 text-white'
-                                                    : 'bg-slate-800 border border-slate-700 text-slate-400 hover:text-white'
-                                            }`}>
-                                            {mode === 'paste' ? '📋 Paste' : '🎤 Live Voice'}
-                                        </button>
-                                    ))}
+                        {/* Transcript Studio Card */}
+                        <div className="bg-white border-2 border-slate-200 rounded-3xl p-6 sm:p-7 shadow-sm space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                                <div className="flex items-center gap-2">
+                                    <Mic size={18} className="text-[#ea580c]" />
+                                    <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                                        Lecture Transcript Content *
+                                    </h2>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setInputMode('paste')}
+                                        className={`px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all border cursor-pointer ${
+                                            inputMode === 'paste'
+                                                ? 'bg-[#ea580c] text-white border-[#ea580c] shadow-2xs'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:border-orange-300'
+                                        }`}
+                                    >
+                                        Text / Paste
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setInputMode('voice')}
+                                        className={`px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all border cursor-pointer ${
+                                            inputMode === 'voice'
+                                                ? 'bg-[#ea580c] text-white border-[#ea580c] shadow-2xs'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:border-orange-300'
+                                        }`}
+                                    >
+                                        Live Voice Mic
+                                    </button>
                                 </div>
                             </div>
 
@@ -261,14 +296,14 @@ function TeacherDepthUpload() {
                                 onDragLeave={() => setDragOver(false)}
                                 onDrop={handleFileDrop}
                                 onClick={() => fileInputRef.current?.click()}
-                                className={`relative flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-dashed cursor-pointer transition-all text-xs ${
+                                className={`flex items-center justify-center gap-3 px-4 py-4 rounded-2xl border-2 border-dashed cursor-pointer transition-all text-xs font-bold ${
                                     dragOver
-                                        ? 'border-blue-500 bg-blue-500/10 text-blue-300'
-                                        : 'border-slate-700 text-slate-500 hover:border-slate-600 hover:text-slate-400'
+                                        ? 'border-orange-500 bg-orange-100/70 text-orange-900'
+                                        : 'border-orange-200 bg-orange-50/40 text-orange-800 hover:bg-orange-50 hover:border-orange-300'
                                 }`}
                             >
-                                <Upload size={14} />
-                                Drop a .txt transcript file here, or click to browse
+                                <Upload size={16} className="text-orange-600" />
+                                <span>Drop a .txt transcript file here, or click to upload</span>
                                 <input
                                     ref={fileInputRef}
                                     type="file"
@@ -279,134 +314,119 @@ function TeacherDepthUpload() {
                             </div>
 
                             {/* Textarea */}
-                            <textarea
-                                value={transcript}
-                                onChange={e => setTranscript(e.target.value)}
-                                placeholder={inputMode === 'voice'
-                                    ? 'Click "Live Voice" to start recording. Transcript will appear here live…'
-                                    : 'Paste your lecture transcript here. Can be auto-generated from Whisper, Otter.ai, Google transcription, or typed manually…'}
-                                rows={10}
-                                className="w-full resize-none px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors leading-relaxed"
-                            />
+                            <div className="relative">
+                                <textarea
+                                    value={transcript}
+                                    onChange={e => setTranscript(e.target.value)}
+                                    placeholder={inputMode === 'voice'
+                                        ? 'Click "Start Recording" below to speak. Your lecture will transcribe here in real time...'
+                                        : 'Paste your lecture transcript here (from Zoom, Teams, Google Meet, Whisper, Otter.ai, or notes)...'}
+                                    rows={10}
+                                    className="w-full resize-none p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-sm text-[#0f172a] font-medium placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all leading-relaxed"
+                                />
+                            </div>
 
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs text-slate-600">
-                                    {transcript.trim().split(/\s+/).filter(Boolean).length} words
+                            <div className="flex items-center justify-between pt-1">
+                                <span className="text-xs font-bold text-slate-500">
+                                    {transcript.trim().split(/\s+/).filter(Boolean).length} words detected
                                 </span>
                                 {inputMode === 'voice' && (
                                     <button
+                                        type="button"
                                         onClick={isListening ? stopVoice : startVoice}
-                                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                                        className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm ${
                                             isListening
-                                                ? 'bg-red-500/20 border border-red-500/40 text-red-400 animate-pulse'
-                                                : 'bg-blue-500 text-white hover:bg-blue-600'
+                                                ? 'bg-red-500 text-white animate-pulse'
+                                                : 'bg-[#ea580c] hover:bg-[#c2410c] text-white'
                                         }`}
                                     >
-                                        {isListening ? <><MicOff size={13} /> Stop Recording</> : <><Mic size={13} /> Start Recording</>}
+                                        {isListening ? (
+                                            <><MicOff size={14} /> Stop Recording</>
+                                        ) : (
+                                            <><Mic size={14} /> Start Recording</>
+                                        )}
                                     </button>
                                 )}
                             </div>
-                        </motion.div>
+                        </div>
 
-                        {/* Error */}
+                        {/* Error Banner */}
                         {error && (
-                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                                className="px-4 py-3 rounded-xl bg-red-900/20 border border-red-800/40 text-xs text-red-300">
-                                ⚠️ {error}
+                            <motion.div
+                                initial={{ opacity: 0, y: 5 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="p-4 rounded-2xl bg-red-50 border-2 border-red-200 text-xs font-bold text-red-700 flex items-center gap-2"
+                            >
+                                <span>⚠️</span>
+                                <span>{error}</span>
                             </motion.div>
                         )}
 
-                        {/* Submit */}
-                        <motion.button
-                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
+                        {/* Analyze Submit Button */}
+                        <button
+                            type="button"
                             onClick={handleAnalyze}
                             disabled={loading}
-                            className="w-full flex items-center justify-center gap-3 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-base transition-all shadow-xl shadow-blue-600/20 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99]"
+                            className="w-full bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider py-4 rounded-2xl shadow-md hover:shadow-xl hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-3 cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
+                            style={{ color: '#ffffff' }}
                         >
                             {loading ? (
-                                <><Loader2 size={18} className="animate-spin" /> Analyzing your lecture…</>
+                                <>
+                                    <Loader2 size={18} className="animate-spin text-white" />
+                                    <span>Synthesizing 10-Dimension Forensics...</span>
+                                </>
                             ) : (
-                                <><Brain size={18} /> Analyze Teaching Depth</>
+                                <>
+                                    <Brain size={18} className="text-white" />
+                                    <span>Run Teacher Depth Analysis</span>
+                                    <ArrowRight size={18} className="text-white" />
+                                </>
                             )}
-                        </motion.button>
-
-                        {loading && (
-                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                                className="text-center space-y-2">
-                                <div className="flex justify-center gap-1.5">
-                                    {SCORING_PREVIEW.map((_, i) => (
-                                        <motion.div key={i}
-                                            animate={{ opacity: [0.3, 1, 0.3] }}
-                                            transition={{ duration: 1.2, delay: i * 0.1, repeat: Infinity }}
-                                            className="w-1.5 h-5 rounded-full bg-blue-500"
-                                        />
-                                    ))}
-                                </div>
-                                <p className="text-xs text-slate-500">
-                                    Scoring 10 pedagogical dimensions with AI forensics…
-                                </p>
-                            </motion.div>
-                        )}
+                        </button>
                     </div>
 
-                    {/* ── Right Panel: Scoring Dimensions Preview ── */}
-                    <div className="space-y-4">
-                        <motion.div initial={{ opacity: 0, x: 15 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}
-                            className="bg-slate-900/60 border border-slate-700 rounded-2xl p-5">
-                            <h3 className="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
-                                <BarChart3 size={15} className="text-blue-400" /> 10 Scoring Dimensions
-                            </h3>
-                            <div className="space-y-2">
-                                {SCORING_PREVIEW.map((dim, i) => (
-                                    <div key={i} className="flex items-center gap-2.5">
-                                        <span className="text-base">{dim.icon}</span>
-                                        <span className="text-xs text-slate-400">{dim.label}</span>
-                                        <div className="flex-1 h-1.5 bg-slate-800 rounded-full" />
-                                        <span className="text-xs text-slate-600 font-mono">/10</span>
+                    {/* Right Column: 10-Dimension Rubric Card */}
+                    <div className="space-y-6">
+                        <div className="bg-white border-2 border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+                            <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
+                                <Activity size={18} className="text-[#ea580c]" />
+                                <h3 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                                    Evaluation Rubric
+                                </h3>
+                            </div>
+                            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
+                                Our AI engine assesses each lecture against 10 gold-standard pedagogical criteria:
+                            </p>
+
+                            <div className="space-y-2.5">
+                                {SCORING_PREVIEW.map((item, i) => (
+                                    <div
+                                        key={i}
+                                        className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-orange-300 hover:bg-orange-50/40 transition-all flex items-start gap-3"
+                                    >
+                                        <span className="text-base shrink-0 mt-0.5">{item.icon}</span>
+                                        <div>
+                                            <p className="text-xs font-black text-[#0f172a]">{item.label}</p>
+                                            <p className="text-[11px] text-slate-500 font-semibold leading-tight mt-0.5">{item.desc}</p>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
-                        </motion.div>
+                        </div>
 
-                        <motion.div initial={{ opacity: 0, x: 15 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}
-                            className="bg-gradient-to-br from-blue-900/20 to-indigo-900/20 border border-blue-800/30 rounded-2xl p-5">
-                            <div className="flex items-center gap-2 mb-3">
-                                <Info size={14} className="text-blue-400" />
-                                <h3 className="text-xs font-bold text-blue-300">What You'll Get</h3>
+                        {/* Quick Tips */}
+                        <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-3xl p-6 shadow-2xs space-y-2">
+                            <div className="flex items-center gap-2 text-amber-900 font-black text-xs uppercase tracking-wider">
+                                <Sparkles size={14} className="text-amber-700" />
+                                <span>Best Practices for Analysis</span>
                             </div>
-                            <ul className="space-y-2 text-xs text-slate-400">
-                                {[
-                                    'Scored radar across 10 pedagogical dimensions',
-                                    'Exact moments where you were stuck or unclear',
-                                    'Coverage gap detection (what you missed)',
-                                    'Prerequisite anchoring analysis',
-                                    'Pacing & filler word audit',
-                                    'Personalized 3-step improvement plan',
-                                    'Per-class curriculum progress ledger',
-                                    'Session-over-session rolling trend'
-                                ].map((item, i) => (
-                                    <li key={i} className="flex items-start gap-2">
-                                        <ChevronRight size={11} className="text-blue-500 mt-0.5 shrink-0" />
-                                        {item}
-                                    </li>
-                                ))}
-                            </ul>
-                        </motion.div>
-
-                        {/* Navigation to history */}
-                        <motion.button
-                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}
-                            onClick={() => navigate('/teacher-depth/history')}
-                            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-slate-700 bg-slate-800/50 text-slate-400 hover:text-white text-sm font-medium hover:border-slate-600 transition-all"
-                        >
-                            <Layers size={15} /> View Past Reports
-                        </motion.button>
+                            <p className="text-xs text-amber-950/80 font-semibold leading-relaxed">
+                                Include student questions and interactions if possible. The AI automatically audits interactive checkpoints and cognitive doubt resolution.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </DashboardLayout>
     );
 }
-
-export default TeacherDepthUpload;
-

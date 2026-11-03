@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Loader2, Trophy, RefreshCw, BookOpen } from 'lucide-react';
+import { ArrowLeft, Loader2, Trophy, RefreshCw, BookOpen, Sparkles, CheckCircle2 } from 'lucide-react';
 import api from '../../utils/api';
 import { useAiVoice } from '../../hooks/useAiVoice';
 import { ecosyncToast } from '../../utils/ecosyncToast';
@@ -151,10 +151,11 @@ function LiveTeachingSession() {
     // ── Loading / Error States ──
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#050b14] flex items-center justify-center">
-                <div className="text-center">
-                    <Loader2 size={32} className="animate-spin text-orange-400 mx-auto mb-4" />
-                    <p className="text-slate-400 text-sm">Loading your classroom…</p>
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+                <div className="text-center bg-white border-2 border-slate-200 rounded-3xl p-8 shadow-sm max-w-sm">
+                    <Loader2 size={36} className="animate-spin text-[#ea580c] mx-auto mb-4" />
+                    <h2 className="text-[#0f172a] font-black text-base">Initializing AI Classroom...</h2>
+                    <p className="text-slate-500 font-semibold text-xs mt-1">Retrieving 10-stage blueprints and knowledge radar</p>
                 </div>
             </div>
         );
@@ -162,16 +163,17 @@ function LiveTeachingSession() {
 
     if (error || !curriculum) {
         return (
-            <div className="min-h-screen bg-[#050b14] flex items-center justify-center p-6">
-                <div className="text-center max-w-sm">
-                    <div className="text-4xl mb-4">⚠️</div>
-                    <h2 className="text-white font-bold mb-2">Classroom Unavailable</h2>
-                    <p className="text-slate-400 text-sm mb-6">{error || 'Session data could not be loaded.'}</p>
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+                <div className="text-center bg-white border-2 border-slate-200 rounded-3xl p-8 shadow-md max-w-sm">
+                    <div className="text-4xl mb-3">⚠️</div>
+                    <h2 className="text-[#0f172a] font-black text-lg mb-1">Classroom Unavailable</h2>
+                    <p className="text-slate-500 text-xs font-semibold mb-6">{error || 'Session data could not be loaded.'}</p>
                     <button
                         onClick={() => navigate('/edusync')}
-                        className="flex items-center gap-2 mx-auto px-5 py-2.5 rounded-xl bg-orange-500 text-white font-semibold text-sm hover:bg-orange-600 transition-colors"
+                        className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider transition-all shadow-sm cursor-pointer"
+                        style={{ color: '#ffffff' }}
                     >
-                        <ArrowLeft size={15} /> Back to EduSync Hub
+                        <ArrowLeft size={16} className="text-white" /> Back to EduSync Hub
                     </button>
                 </div>
             </div>
@@ -181,45 +183,45 @@ function LiveTeachingSession() {
     const isFinalStage = currentStageIndex === stages.length - 1;
 
     return (
-        <div className="min-h-screen bg-[#050b14] text-white">
-            {/* Ambient Glow */}
-            <div className="fixed inset-0 pointer-events-none">
-                <div className="absolute top-0 left-1/3 w-[500px] h-[200px] bg-orange-500/6 rounded-full blur-[100px]" />
-            </div>
+        <div className="min-h-screen bg-slate-50 text-[#0f172a]">
 
             {/* ── Top Bar ── */}
-            <div className="sticky top-0 z-30 bg-[#0a0f1a]/90 backdrop-blur-md border-b border-slate-800">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-4 h-14">
+            <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-2 border-slate-200 shadow-2xs">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-4 h-16">
                     <button
                         onClick={() => { stop(); navigate('/edusync'); }}
-                        className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                        className="p-2.5 rounded-2xl text-slate-500 hover:text-orange-600 hover:bg-orange-50 border border-transparent hover:border-orange-200 transition-all cursor-pointer"
+                        title="Back to EduSync Hub"
                     >
                         <ArrowLeft size={18} />
                     </button>
 
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            <BookOpen size={14} className="text-orange-400 shrink-0" />
-                            <h1 className="text-sm font-bold text-white truncate">{topic}</h1>
-                            <span className="hidden sm:inline text-xs text-slate-600">•</span>
-                            <span className="hidden sm:inline text-xs text-slate-500">
-                                Stage {currentStageIndex + 1}/{stages.length}
+                            <div className="p-1.5 rounded-xl bg-orange-100 text-[#ea580c]">
+                                <BookOpen size={14} />
+                            </div>
+                            <h1 className="text-base font-black text-[#0f172a] truncate">{topic}</h1>
+                            <span className="hidden sm:inline text-xs text-slate-400">•</span>
+                            <span className="hidden sm:inline text-[11px] font-black uppercase tracking-wider text-[#ea580c] bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                                Stage {currentStageIndex + 1} of {stages.length}
                             </span>
                         </div>
                     </div>
 
                     {/* Stage Progress dots */}
-                    <div className="hidden sm:flex gap-1.5">
+                    <div className="hidden md:flex gap-1.5">
                         {stages.map((_, i) => (
                             <button
                                 key={i}
                                 onClick={() => goToStage(i)}
-                                className={`w-2 h-2 rounded-full transition-all ${
+                                title={`Jump to Stage ${i + 1}`}
+                                className={`w-3 h-3 rounded-full transition-all cursor-pointer ${
                                     i === currentStageIndex
-                                        ? 'bg-orange-400 scale-125'
+                                        ? 'bg-[#ea580c] scale-125 shadow-2xs'
                                         : i < currentStageIndex
-                                            ? 'bg-emerald-500/70'
-                                            : 'bg-slate-700'
+                                            ? 'bg-emerald-500 hover:bg-emerald-600'
+                                            : 'bg-slate-200 hover:bg-slate-300'
                                 }`}
                             />
                         ))}
@@ -227,16 +229,16 @@ function LiveTeachingSession() {
 
                     <button
                         onClick={handleFinishSession}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold hover:bg-amber-500/20 transition-colors"
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs"
                     >
-                        <Trophy size={13} />
-                        Finish
+                        <Trophy size={14} className="text-amber-700" />
+                        <span>Finish</span>
                     </button>
                 </div>
             </div>
 
             {/* ── Main Layout ── */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24">
                 <div className="flex gap-6 items-start">
 
                     {/* ── Left: Concept Radar (hidden on mobile) ── */}
@@ -251,11 +253,11 @@ function LiveTeachingSession() {
                         <AnimatePresence mode="wait">
                             <motion.div
                                 key={currentStageIndex}
-                                initial={{ opacity: 0, x: 30 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -30 }}
-                                transition={{ duration: 0.3, ease: 'easeOut' }}
-                                className="bg-[#0a0f1a] rounded-2xl border border-slate-800 p-5 sm:p-7"
+                                initial={{ opacity: 0, y: 15 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -15 }}
+                                transition={{ duration: 0.25, ease: 'easeOut' }}
+                                className="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-8 shadow-sm"
                             >
                                 <TeachingBoard
                                     stage={currentStage}
@@ -267,34 +269,37 @@ function LiveTeachingSession() {
                         </AnimatePresence>
 
                         {/* ── Navigation Footer ── */}
-                        <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center justify-between gap-3 pt-2">
                             <button
                                 onClick={handlePrevStage}
                                 disabled={currentStageIndex === 0}
-                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 text-sm font-medium hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                                className="flex items-center gap-2 px-5 py-3 rounded-2xl border-2 border-slate-200 text-slate-700 text-xs font-black uppercase tracking-wider hover:bg-orange-50 hover:border-orange-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                             >
-                                ← Previous
+                                ← Previous Stage
                             </button>
 
                             {isFinalStage ? (
                                 <button
                                     onClick={handleFinishSession}
-                                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition-all shadow-lg shadow-amber-500/25"
+                                    className="flex items-center gap-2 px-7 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer"
+                                    style={{ color: '#ffffff' }}
                                 >
-                                    <Trophy size={15} /> Complete Session
+                                    <Trophy size={16} className="text-white" /> Complete Session
                                 </button>
                             ) : (
                                 <button
                                     onClick={handleNextStage}
-                                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm transition-all shadow-lg shadow-orange-500/25"
+                                    className="flex items-center gap-2 px-7 py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer"
+                                    style={{ color: '#ffffff' }}
                                 >
-                                    Next Stage →
+                                    <span>Next Stage</span>
+                                    <span>→</span>
                                 </button>
                             )}
                         </div>
                     </div>
 
-                    {/* ── Right: Student Controls ── */}
+                    {/* ── Right: Student Controls (Desktop) ── */}
                     <div className="hidden xl:block w-72 shrink-0 sticky top-20">
                         <StudentControls
                             stages={stages}
@@ -317,7 +322,7 @@ function LiveTeachingSession() {
             </div>
 
             {/* ── Mobile Controls Bar ── */}
-            <div className="xl:hidden fixed bottom-20 left-4 right-4 z-30">
+            <div className="xl:hidden fixed bottom-6 left-4 right-4 z-30">
                 <StudentControls
                     stages={stages}
                     currentStageIndex={currentStageIndex}
@@ -356,4 +361,3 @@ function LiveTeachingSession() {
 }
 
 export default LiveTeachingSession;
-

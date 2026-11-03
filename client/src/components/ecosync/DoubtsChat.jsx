@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, MessageCircle, X, Loader2, Mic, MicOff } from 'lucide-react';
+import { Send, MessageCircle, X, Loader2, Mic, MicOff, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../utils/api';
 import { ecosyncToast } from '../../utils/ecosyncToast';
@@ -98,9 +98,9 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
     // Suggested quick doubts
     const QUICK_DOUBTS = [
         'Can you give a simpler analogy?',
-        'Why does this work?',
-        'What is the edge case here?',
-        'How does this differ from arrays?',
+        'Why does this invariant work?',
+        'What is the worst-case edge case?',
+        'How does this differ from standard arrays?',
     ];
 
     return (
@@ -108,11 +108,12 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
             {/* Floating Trigger Button */}
             <button
                 onClick={() => setIsOpen(true)}
-                className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm shadow-lg shadow-orange-500/30 transition-all hover:scale-105 active:scale-95"
+                className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-500/25 transition-all hover:scale-105 active:scale-95 cursor-pointer border-none"
+                style={{ color: '#ffffff' }}
                 title="Ask a live doubt"
             >
-                <MessageCircle size={18} />
-                <span>Live Doubt</span>
+                <MessageCircle size={18} className="text-white" />
+                <span>Ask Doubt</span>
             </button>
 
             {/* Drawer */}
@@ -122,41 +123,47 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
                         initial={{ opacity: 0, x: 400 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 400 }}
-                        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                        className="fixed right-0 top-0 h-full w-full max-w-sm z-50 flex flex-col bg-[#0f172a] border-l border-slate-700 shadow-2xl"
+                        transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+                        className="fixed right-0 top-0 h-full w-full max-w-md z-50 flex flex-col bg-white border-l-2 border-slate-200 shadow-2xl"
                     >
                         {/* Header */}
-                        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-900/60">
+                        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-slate-100 bg-slate-50/80">
                             <div>
-                                <h3 className="text-white font-bold text-sm flex items-center gap-2">
-                                    <span>🎙️</span> Live Doubt Channel
+                                <h3 className="text-[#0f172a] font-black text-sm flex items-center gap-2">
+                                    <Sparkles size={16} className="text-[#ea580c]" />
+                                    <span>Live AI Doubt Resolution</span>
                                 </h3>
-                                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[200px]">
-                                    Stage: {stageTitle || `Step ${currentStageIndex + 1}`}
+                                <p className="text-xs text-slate-500 font-semibold mt-0.5 truncate max-w-[240px]">
+                                    Stage: {stageTitle || `Stage ${currentStageIndex + 1}`}
                                 </p>
                             </div>
                             <button
                                 onClick={() => setIsOpen(false)}
-                                className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-200/60 transition-colors cursor-pointer"
                             >
-                                <X size={16} />
+                                <X size={18} />
                             </button>
                         </div>
 
-                        {/* Messages */}
-                        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+                        {/* Messages Area */}
+                        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
                             {messages.length === 0 && (
-                                <div className="text-center py-8">
-                                    <div className="text-4xl mb-3">💬</div>
-                                    <p className="text-slate-400 text-sm font-medium">Ask anything!</p>
-                                    <p className="text-slate-600 text-xs mt-1">Your AI faculty answers instantly.</p>
+                                <div className="text-center py-8 space-y-3">
+                                    <div className="w-14 h-14 rounded-3xl bg-orange-100 text-[#ea580c] flex items-center justify-center mx-auto text-2xl">
+                                        💡
+                                    </div>
+                                    <h4 className="text-[#0f172a] font-black text-sm">Ask Any Question!</h4>
+                                    <p className="text-xs text-slate-500 font-semibold max-w-xs mx-auto">
+                                        Your AI instructor interrupts the lesson to clarify doubts with alternate mental models.
+                                    </p>
 
-                                    <div className="mt-5 space-y-2">
+                                    <div className="pt-3 space-y-2 text-left">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-[#334155] px-1">Quick Prompts:</p>
                                         {QUICK_DOUBTS.map((q, i) => (
                                             <button
                                                 key={i}
                                                 onClick={() => { setInput(q); setTimeout(() => sendDoubt(q), 50); }}
-                                                className="w-full text-left px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition-colors border border-slate-700 hover:border-orange-500/40"
+                                                className="w-full text-left p-3 rounded-2xl bg-slate-50 hover:bg-orange-50/60 text-xs text-slate-700 font-bold transition-all border border-slate-200 hover:border-orange-300 cursor-pointer"
                                             >
                                                 {q}
                                             </button>
@@ -173,16 +180,16 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
                                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                                 >
                                     <div
-                                        className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                                        className={`max-w-[85%] rounded-2xl p-4 text-xs leading-relaxed ${
                                             msg.role === 'user'
-                                                ? 'bg-orange-500 text-white rounded-tr-sm'
-                                                : 'bg-slate-800 text-slate-200 rounded-tl-sm border border-slate-700'
+                                                ? 'bg-[#ea580c] text-white rounded-tr-xs shadow-2xs font-semibold'
+                                                : 'bg-slate-50 text-slate-800 rounded-tl-xs border-2 border-slate-200 font-medium'
                                         }`}
                                     >
                                         {msg.role === 'ai' && (
-                                            <div className="flex items-center gap-1.5 mb-1.5">
-                                                <span className="text-orange-400 text-xs">🤖</span>
-                                                <span className="text-orange-400 font-semibold text-xs">EduSync Faculty</span>
+                                            <div className="flex items-center gap-1.5 mb-1.5 text-xs font-black text-[#ea580c]">
+                                                <span>🤖</span>
+                                                <span>AI Faculty</span>
                                             </div>
                                         )}
                                         <p className="whitespace-pre-wrap">{msg.text}</p>
@@ -192,9 +199,9 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
 
                             {loading && (
                                 <div className="flex justify-start">
-                                    <div className="bg-slate-800 border border-slate-700 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2">
-                                        <Loader2 size={14} className="animate-spin text-orange-400" />
-                                        <span className="text-xs text-slate-400">Faculty thinking…</span>
+                                    <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5 flex items-center gap-2 text-xs font-bold text-[#ea580c]">
+                                        <Loader2 size={14} className="animate-spin" />
+                                        <span>Synthesizing pedagogical clarification...</span>
                                     </div>
                                 </div>
                             )}
@@ -202,39 +209,37 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
                             <div ref={messagesEndRef} />
                         </div>
 
-                        {/* Input */}
-                        <div className="px-4 py-4 border-t border-slate-800 bg-slate-900/60">
-                            <div className="flex items-end gap-2">
-                                <textarea
+                        {/* Input Footer */}
+                        <div className="p-4 border-t-2 border-slate-100 bg-white">
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={isListening ? stopVoice : startVoice}
+                                    className={`p-3 rounded-2xl transition-all cursor-pointer ${
+                                        isListening
+                                            ? 'bg-red-500 text-white animate-pulse'
+                                            : 'bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 border border-slate-200'
+                                    }`}
+                                    title="Voice Doubt"
+                                >
+                                    {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                                </button>
+
+                                <input
                                     ref={inputRef}
                                     value={input}
                                     onChange={e => setInput(e.target.value)}
                                     onKeyDown={handleKeyDown}
-                                    placeholder="Type your doubt… (Enter to send)"
-                                    rows={2}
-                                    className="flex-1 resize-none bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
+                                    placeholder="Type your doubt here..."
+                                    className="flex-1 px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-xs font-semibold text-[#0f172a] placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all"
                                 />
-                                <div className="flex flex-col gap-2">
-                                    <button
-                                        onClick={isListening ? stopVoice : startVoice}
-                                        className={`p-2.5 rounded-xl transition-all ${
-                                            isListening
-                                                ? 'bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse'
-                                                : 'bg-slate-700 text-slate-400 hover:text-white border border-slate-600'
-                                        }`}
-                                        title="Voice input"
-                                    >
-                                        {isListening ? <MicOff size={14} /> : <Mic size={14} />}
-                                    </button>
-                                    <button
-                                        onClick={() => sendDoubt()}
-                                        disabled={!input.trim() || loading}
-                                        className="p-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                                        title="Send doubt"
-                                    >
-                                        <Send size={14} />
-                                    </button>
-                                </div>
+
+                                <button
+                                    onClick={() => sendDoubt()}
+                                    disabled={!input.trim() || loading}
+                                    className="p-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                    <Send size={16} />
+                                </button>
                             </div>
                         </div>
                     </motion.div>
@@ -245,4 +250,3 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
 }
 
 export default DoubtsChat;
-
