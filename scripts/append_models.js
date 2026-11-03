@@ -237,3 +237,4 @@ if (!content.includes('model LearningEvent')) {
 } else {
   console.log('Models already present in schema.prisma');
 }
+

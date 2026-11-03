@@ -142,3 +142,4 @@ class WhisperPipeline {
 }
 
 module.exports = WhisperPipeline;
+

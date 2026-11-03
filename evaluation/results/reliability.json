@@ -1,0 +1,14 @@
+{
+  "sampleSize": 10,
+  "ratersCount": 3,
+  "datasetType": "STANDARDIZED_LECTURE_TRANSCRIPTS",
+  "metrics": {
+    "icc21": 0.9847,
+    "iccInterpretation": "EXCELLENT",
+    "fleissKappa": 0.8077,
+    "kappaInterpretation": "SUBSTANTIAL",
+    "meanAbsoluteDeviationScorePoints": 1.16
+  },
+  "findings": "High consistency across runs with ICC(2,1)=0.985 demonstrating robust multi-run consensus when using map-reduce segmenting and fuzzy quote grounding.",
+  "timestamp": "2026-11-03T18:02:41.898Z"
+}

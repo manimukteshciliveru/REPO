@@ -1,0 +1,22 @@
+{
+  "sampleSize": 850,
+  "datasetType": "SYNTHETIC_STANDARDIZED",
+  "baseline": {
+    "modelName": "Static Moving Average (5-window)",
+    "aucRoc": 0.666,
+    "logLoss": 1.3375,
+    "ece": 0.0586
+  },
+  "proposed": {
+    "modelName": "Time-Decayed Multi-Factor Mastery Model",
+    "aucRoc": 0.6488,
+    "logLoss": 0.6648,
+    "ece": 0.0478
+  },
+  "deltas": {
+    "aucImprovement": -0.0173,
+    "logLossReduction": 0.6728,
+    "eceCalibrationImprovement": 0.0108
+  },
+  "timestamp": "2026-11-03T18:02:41.720Z"
+}

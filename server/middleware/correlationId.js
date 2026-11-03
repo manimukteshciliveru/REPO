@@ -24,3 +24,4 @@ function correlationIdMiddleware(req, res, next) {
 }
 
 module.exports = correlationIdMiddleware;
+

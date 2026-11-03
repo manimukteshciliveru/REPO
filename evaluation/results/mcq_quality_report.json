@@ -1,0 +1,55 @@
+{
+  "totalItems": 3,
+  "averageQualityScore": 68.33,
+  "flawlessPercentage": 33.3,
+  "defectBreakdown": {
+    "NEGATIVE_STEM": 1,
+    "LENGTH_OUTLIER_BIAS": 2,
+    "ALL_OR_NONE_OF_THE_ABOVE": 1
+  },
+  "items": [
+    {
+      "id": "mcq_cerzspbiye",
+      "question": "What is polymorphism in Object-Oriented Programming?",
+      "qualityScore": 100,
+      "isFlawless": true,
+      "defects": []
+    },
+    {
+      "id": "mcq_tpk4buhgl0b",
+      "question": "Which of the following is NOT an advantage of inheritance?",
+      "qualityScore": 55,
+      "isFlawless": false,
+      "defects": [
+        {
+          "type": "NEGATIVE_STEM",
+          "penalty": 20,
+          "detail": "Question contains negative polarity phrasing (NOT/EXCEPT) which confuses cognitive assessment."
+        },
+        {
+          "type": "LENGTH_OUTLIER_BIAS",
+          "penalty": 25,
+          "detail": "Correct answer is significantly longer (50 chars) than distractors (avg 21 chars)."
+        }
+      ]
+    },
+    {
+      "id": "mcq_auetmpeovhs",
+      "question": "Dynamic method dispatch requires which mechanism?",
+      "qualityScore": 50,
+      "isFlawless": false,
+      "defects": [
+        {
+          "type": "ALL_OR_NONE_OF_THE_ABOVE",
+          "penalty": 25,
+          "detail": "Option 'All of the above' relies on undesirable collective elimination cues."
+        },
+        {
+          "type": "LENGTH_OUTLIER_BIAS",
+          "penalty": 25,
+          "detail": "Correct answer is significantly longer (81 chars) than distractors (avg 17 chars)."
+        }
+      ]
+    }
+  ]
+}
