@@ -19,15 +19,19 @@ import {
   CheckCircle2,
   XCircle,
   Calendar,
-  ChevronRight,
   Layers,
+  ChevronRight,
+  Zap,
+  Target,
+  Sparkles,
+  ArrowRight,
+  Activity
 } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import api from '../../utils/api';
 import GenerateQuizModal from '../../components/ecosync/GenerateQuizModal';
-import { Zap, Target, Sparkles } from 'lucide-react';
 
-// ─── helpers ────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function formatDate(raw) {
   if (!raw) return '—';
@@ -41,67 +45,67 @@ function formatDate(raw) {
 }
 
 function scoreColor(score) {
-  if (score >= 80) return 'text-emerald-600';
-  if (score >= 60) return 'text-amber-500';
-  return 'text-red-500';
+  if (score >= 80) return 'text-emerald-700';
+  if (score >= 60) return 'text-[#ea580c]';
+  return 'text-red-700';
 }
 
 function scoreBg(score) {
-  if (score >= 80) return 'bg-emerald-50 border-emerald-200';
-  if (score >= 60) return 'bg-amber-50 border-amber-200';
-  return 'bg-red-50 border-red-200';
+  if (score >= 80) return 'bg-emerald-50/80 border-emerald-200';
+  if (score >= 60) return 'bg-orange-50/80 border-orange-200';
+  return 'bg-red-50/80 border-red-200';
 }
 
-// ─── skeleton ────────────────────────────────────────────────────────────────
+// ─── Skeletons ───────────────────────────────────────────────────────────────
 
 function Skeleton({ className = '' }) {
   return (
-    <div className={`animate-pulse bg-slate-200 rounded-xl ${className}`} />
+    <div className={`animate-pulse bg-slate-200/80 rounded-2xl ${className}`} />
   );
 }
 
 function SessionSkeleton() {
   return (
-    <div className="bg-white rounded-3xl shadow-md p-6 space-y-4 border border-slate-100">
+    <div className="bg-white rounded-3xl shadow-sm p-6 space-y-4 border-2 border-slate-200">
       <Skeleton className="h-5 w-3/4" />
       <Skeleton className="h-4 w-1/3" />
-      <Skeleton className="h-10 w-16" />
-      <Skeleton className="h-9 w-full mt-2" />
+      <Skeleton className="h-14 w-full" />
+      <Skeleton className="h-10 w-full mt-2" />
     </div>
   );
 }
 
-// ─── custom tooltip for recharts ─────────────────────────────────────────────
+// ─── Custom Tooltip for Recharts ─────────────────────────────────────────────
 
 function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-lg px-4 py-3 text-sm">
-      <p className="font-semibold text-slate-700 mb-1 truncate max-w-[160px]">{label}</p>
-      <p className="font-black text-lg" style={{ color: '#ea580c' }}>
-        {payload[0].value}
-        <span className="text-xs font-normal text-slate-400 ml-1">/ 100</span>
+    <div className="bg-white border-2 border-slate-200 rounded-2xl shadow-md px-4 py-2.5 text-xs">
+      <p className="font-bold text-[#0f172a] mb-0.5 truncate max-w-[180px]">{label}</p>
+      <p className="font-black text-sm text-[#ea580c]">
+        Score: {payload[0].value}
+        <span className="text-[10px] font-bold text-slate-400 ml-1">/ 100</span>
       </p>
     </div>
   );
 }
 
-// ─── inline error banner ──────────────────────────────────────────────────────
+// ─── Inline Error Banner ─────────────────────────────────────────────────────
 
 function ErrorBanner({ message }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-2xl px-4 py-3 text-sm font-medium"
+      className="flex items-center gap-3 bg-red-50 border-2 border-red-200 text-red-700 rounded-2xl px-5 py-3 text-xs font-bold"
     >
       <XCircle size={18} className="shrink-0" />
-      {message}
+      <span>{message}</span>
     </motion.div>
   );
 }
 
-// ─── Tab 1: Session History ────────────────────────────────────────────────────
+// ─── Tab 1: Session History ──────────────────────────────────────────────────
 
 function SessionHistory() {
   const navigate = useNavigate();
@@ -123,10 +127,7 @@ function SessionHistory() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err?.response?.data?.message ||
-              'Failed to load sessions. Please try again.'
-          );
+          setError(err?.response?.data?.message || 'Failed to load sessions. Please try again.');
         }
       })
       .finally(() => {
@@ -138,7 +139,6 @@ function SessionHistory() {
     };
   }, []);
 
-  // chart data
   const chartData = sessions.map((s, i) => ({
     name: s.topic ? (s.topic.length > 18 ? s.topic.slice(0, 16) + '…' : s.topic) : `#${i + 1}`,
     score: s.overallScore ?? 0,
@@ -163,26 +163,26 @@ function SessionHistory() {
   if (sessions.length === 0) {
     return (
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="flex flex-col items-center justify-center py-24 gap-5 text-center"
+        className="bg-white border-2 border-slate-200 rounded-[2.5rem] p-12 text-center flex flex-col items-center justify-center gap-4 shadow-sm"
       >
-        <div className="w-20 h-20 rounded-full bg-orange-50 flex items-center justify-center">
-          <Brain size={40} style={{ color: '#ea580c' }} />
+        <div className="w-16 h-16 rounded-2xl bg-orange-100 text-[#ea580c] flex items-center justify-center">
+          <Brain size={32} />
         </div>
-        <div>
-          <p className="font-black text-2xl text-slate-800">No analysis sessions yet</p>
-          <p className="text-slate-500 mt-1 text-sm">
-            Run your first teaching analysis to see results here.
+        <div className="space-y-1">
+          <h3 className="text-xl font-black text-[#0f172a]">No Analysis Sessions Yet</h3>
+          <p className="text-xs font-semibold text-slate-500 max-w-sm mx-auto">
+            Run your first teaching analysis to unlock automated pedagogical depth scores and class metrics.
           </p>
         </div>
         <button
           onClick={() => navigate('/teacher-depth')}
-          className="mt-2 inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-white text-sm shadow-md transition hover:opacity-90 active:scale-95"
-          style={{ backgroundColor: '#ea580c' }}
+          className="px-6 py-3.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-md hover:shadow-xl active:scale-95 transition-all flex items-center gap-2 cursor-pointer border-none"
+          style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
         >
-          <PlusCircle size={16} />
-          Start First Analysis
+          <PlusCircle size={16} className="text-white" />
+          <span>Start First Analysis</span>
         </button>
       </motion.div>
     );
@@ -192,24 +192,35 @@ function SessionHistory() {
     <div className="space-y-6">
       {/* Chart */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="bg-white rounded-3xl shadow-md border border-slate-100 p-6"
+        transition={{ duration: 0.35 }}
+        className="bg-white rounded-3xl shadow-sm border-2 border-slate-200 p-6 sm:p-7"
       >
-        <p className="font-black text-slate-800 text-base mb-4">Score Trend</p>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Activity size={16} className="text-[#ea580c]" />
+            <h3 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+              Pedagogical Quality Score Trend
+            </h3>
+          </div>
+          <span className="text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-900 border border-orange-200 px-2.5 py-0.5 rounded-full">
+            {sessions.length} Lectures Analyzed
+          </span>
+        </div>
+
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
             <XAxis
               dataKey="name"
-              tick={{ fontSize: 11, fill: '#94a3b8' }}
+              tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
               domain={[0, 100]}
-              tick={{ fontSize: 11, fill: '#94a3b8' }}
+              tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
               axisLine={false}
               tickLine={false}
               width={32}
@@ -219,71 +230,64 @@ function SessionHistory() {
               type="monotone"
               dataKey="score"
               stroke="#ea580c"
-              strokeWidth={2.5}
+              strokeWidth={3}
               dot={{ r: 5, fill: '#ea580c', strokeWidth: 2, stroke: '#fff' }}
-              activeDot={{ r: 7, fill: '#ea580c' }}
+              activeDot={{ r: 7, fill: '#c2410c' }}
             />
           </LineChart>
         </ResponsiveContainer>
       </motion.div>
 
-      {/* Session cards */}
+      {/* Session Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {sessions.map((session, i) => (
           <motion.div
             key={session.sessionId ?? i}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: i * 0.05 }}
-            className="bg-white rounded-3xl shadow-md border border-slate-100 p-6 flex flex-col gap-3 hover:shadow-lg transition-shadow"
+            transition={{ duration: 0.3, delay: i * 0.04 }}
+            className="bg-white rounded-3xl shadow-sm hover:shadow-md border-2 border-slate-200 hover:border-orange-300 p-6 flex flex-col justify-between gap-4 transition-all group"
           >
-            {/* topic + class */}
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="font-black text-slate-800 text-base leading-snug line-clamp-2 flex-1">
-                {session.topic || 'Untitled Session'}
-              </h3>
-              <span className="shrink-0 text-xs font-semibold bg-slate-100 text-slate-600 rounded-full px-3 py-1">
-                {session.className || 'Class'}
-              </span>
-            </div>
-
-            {/* date */}
-            <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-              <Calendar size={13} />
-              {formatDate(session.date)}
-            </div>
-
-            {/* score + grade */}
-            <div className={`flex items-center gap-4 rounded-2xl border px-4 py-3 ${scoreBg(session.overallScore)}`}>
-              <span className={`font-black text-4xl leading-none ${scoreColor(session.overallScore)}`}>
-                {session.overallScore ?? '—'}
-              </span>
-              <div className="flex flex-col gap-1">
-                <span className={`text-xs font-black uppercase tracking-wide ${scoreColor(session.overallScore)}`}>
-                  Grade {session.grade || '—'}
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <h4 className="font-black text-[#0f172a] text-base leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors">
+                  {session.topic || 'Untitled Lecture'}
+                </h4>
+                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider bg-orange-50 text-orange-800 border border-orange-200 rounded-full px-2.5 py-0.5">
+                  {session.className || 'General'}
                 </span>
-                {session.label && (
-                  <span className="text-xs text-slate-500 font-medium">{session.label}</span>
-                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 text-slate-500 font-bold text-xs">
+                <Calendar size={13} className="text-[#ea580c]" />
+                <span>{formatDate(session.date)}</span>
+              </div>
+
+              {/* Score + Grade Box */}
+              <div className={`flex items-center gap-4 rounded-2xl border-2 px-4 py-3 ${scoreBg(session.overallScore)}`}>
+                <span className={`font-black text-3xl leading-none ${scoreColor(session.overallScore)}`}>
+                  {session.overallScore ?? '—'}
+                </span>
+                <div className="flex flex-col">
+                  <span className={`text-xs font-black uppercase tracking-wider ${scoreColor(session.overallScore)}`}>
+                    Grade {session.grade || '—'}
+                  </span>
+                  {session.label && (
+                    <span className="text-[11px] text-slate-600 font-bold">{session.label}</span>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* view report */}
+            {/* View Report CTA */}
             <button
+              type="button"
               onClick={() => navigate(`/teacher-depth/report/${session.sessionId}`)}
-              className="mt-auto flex items-center justify-center gap-2 w-full py-2.5 rounded-2xl font-bold text-sm border-2 transition hover:text-white active:scale-95"
-              style={{ borderColor: '#ea580c', color: '#ea580c' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#ea580c';
-                e.currentTarget.style.color = '#fff';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = '#ea580c';
-              }}
+              className="w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider bg-[#ea580c] hover:bg-[#c2410c] text-white shadow-sm flex items-center justify-center gap-2 cursor-pointer transition-all border-none"
+              style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
             >
-              View Report
-              <ChevronRight size={15} />
+              <span>View Full Report</span>
+              <ChevronRight size={14} className="text-white" />
             </button>
           </motion.div>
         ))}
@@ -292,7 +296,7 @@ function SessionHistory() {
   );
 }
 
-// ─── Tab 2: Class Ledger ───────────────────────────────────────────────────────
+// ─── Tab 2: Class Ledger ─────────────────────────────────────────────────────
 
 function ClassLedger({ onGenerateQuiz }) {
   const [ledger, setLedger] = useState({});
@@ -313,10 +317,7 @@ function ClassLedger({ onGenerateQuiz }) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err?.response?.data?.message ||
-              'Failed to load ledger. Please try again.'
-          );
+          setError(err?.response?.data?.message || 'Failed to load ledger. Please try again.');
         }
       })
       .finally(() => {
@@ -332,7 +333,7 @@ function ClassLedger({ onGenerateQuiz }) {
     return (
       <div className="space-y-4">
         {[1, 2, 3].map((k) => (
-          <div key={k} className="bg-white rounded-3xl shadow-md p-6 space-y-4 border border-slate-100">
+          <div key={k} className="bg-white rounded-3xl shadow-sm p-6 space-y-4 border-2 border-slate-200">
             <Skeleton className="h-5 w-1/3" />
             <Skeleton className="h-4 w-1/4" />
             <Skeleton className="h-16 w-full" />
@@ -349,17 +350,17 @@ function ClassLedger({ onGenerateQuiz }) {
   if (classNames.length === 0) {
     return (
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="flex flex-col items-center justify-center py-24 gap-5 text-center"
+        className="bg-white border-2 border-slate-200 rounded-[2.5rem] p-12 text-center flex flex-col items-center justify-center gap-4 shadow-sm"
       >
-        <div className="w-20 h-20 rounded-full bg-orange-50 flex items-center justify-center">
-          <Layers size={40} style={{ color: '#ea580c' }} />
+        <div className="w-16 h-16 rounded-2xl bg-orange-100 text-[#ea580c] flex items-center justify-center">
+          <Layers size={32} />
         </div>
-        <div>
-          <p className="font-black text-2xl text-slate-800">Ledger is empty</p>
-          <p className="text-slate-500 mt-1 text-sm">
-            Complete analysis sessions to build your class curriculum ledger.
+        <div className="space-y-1">
+          <h3 className="text-xl font-black text-[#0f172a]">Class Ledger is Empty</h3>
+          <p className="text-xs font-semibold text-slate-500 max-w-sm mx-auto">
+            Complete analysis sessions with class names to automatically generate your per-section curriculum ledger.
           </p>
         </div>
       </motion.div>
@@ -377,48 +378,45 @@ function ClassLedger({ onGenerateQuiz }) {
         return (
           <motion.div
             key={className}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: i * 0.06 }}
-            className="bg-white rounded-3xl shadow-md border border-slate-100 p-6 space-y-4"
+            transition={{ duration: 0.3, delay: i * 0.05 }}
+            className="bg-white rounded-3xl shadow-sm hover:shadow-md border-2 border-slate-200 hover:border-orange-300 p-6 sm:p-7 space-y-5 transition-all"
           >
-            {/* header */}
+            {/* Header */}
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
-                <h3 className="font-black text-slate-800 text-lg">{className}</h3>
+                <h3 className="font-black text-[#0f172a] text-lg">{className}</h3>
                 {entry?.lastSession && (
-                  <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
-                    <Calendar size={12} />
-                    Last session: {formatDate(entry.lastSession)}
+                  <p className="text-xs font-bold text-slate-500 mt-0.5 flex items-center gap-1.5">
+                    <Calendar size={13} className="text-[#ea580c]" />
+                    <span>Last analyzed lecture: {formatDate(entry.lastSession)}</span>
                   </p>
                 )}
               </div>
-              <span
-                className="text-xs font-black px-3 py-1 rounded-full text-white"
-                style={{ backgroundColor: '#ea580c' }}
-              >
-                {entry?.sessionCount ?? 0} session{entry?.sessionCount !== 1 ? 's' : ''}
+              <span className="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full bg-orange-100 text-[#ea580c] border border-orange-200">
+                {entry?.sessionCount ?? 0} Lecture{entry?.sessionCount !== 1 ? 's' : ''} Recorded
               </span>
             </div>
 
             {isEmpty ? (
-              <p className="text-sm text-slate-400 italic">No data yet.</p>
+              <p className="text-xs text-slate-400 font-semibold italic">No topics recorded yet for this class section.</p>
             ) : (
-              <div className="space-y-3">
-                {/* Taught */}
+              <div className="space-y-4">
+                {/* Taught Topics */}
                 {taught.length > 0 && (
                   <div>
                     <div className="flex items-center gap-1.5 mb-2">
-                      <CheckCircle2 size={14} className="text-emerald-500" />
-                      <span className="text-xs font-black text-emerald-700 uppercase tracking-wide">
-                        Topics Taught
+                      <CheckCircle2 size={15} className="text-emerald-600" />
+                      <span className="text-xs font-black text-emerald-800 uppercase tracking-wider">
+                        Concepts Covered in Class ({taught.length})
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {taught.map((topic, ti) => (
                         <span
                           key={ti}
-                          className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-3 py-1"
+                          className="text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-full px-3 py-1 shadow-2xs"
                         >
                           {topic}
                         </span>
@@ -427,20 +425,20 @@ function ClassLedger({ onGenerateQuiz }) {
                   </div>
                 )}
 
-                {/* Missed */}
+                {/* Missed Gaps */}
                 {missed.length > 0 && (
                   <div>
                     <div className="flex items-center gap-1.5 mb-2">
-                      <AlertTriangle size={14} className="text-red-500" />
-                      <span className="text-xs font-black text-red-700 uppercase tracking-wide">
-                        Topics Not Covered
+                      <AlertTriangle size={15} className="text-amber-600" />
+                      <span className="text-xs font-black text-amber-900 uppercase tracking-wider">
+                        Identified Syllabus Gaps ({missed.length})
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {missed.map((topic, ti) => (
                         <span
                           key={ti}
-                          className="text-xs font-semibold bg-red-50 text-red-700 border border-red-200 rounded-full px-3 py-1"
+                          className="text-xs font-bold bg-amber-50 text-amber-950 border border-amber-200 rounded-full px-3 py-1 shadow-2xs"
                         >
                           {topic}
                         </span>
@@ -453,25 +451,26 @@ function ClassLedger({ onGenerateQuiz }) {
 
             {/* Quick Assessment Actions */}
             {!isEmpty && (
-              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-3">
                 {taught.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => onGenerateQuiz && onGenerateQuiz(cls, 'covered', taught, missed)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#ea580c] border border-orange-200 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
+                    onClick={() => onGenerateQuiz && onGenerateQuiz(className, 'covered', taught, missed)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer border-none"
+                    style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
                   >
-                    <Zap size={12} />
-                    <span>Create Quiz for {cls}</span>
+                    <Zap size={14} className="text-white fill-white" />
+                    <span>Create Quiz for {className}</span>
                   </button>
                 )}
                 {missed.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => onGenerateQuiz && onGenerateQuiz(cls, 'missed', taught, missed)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
+                    onClick={() => onGenerateQuiz && onGenerateQuiz(className, 'missed', taught, missed)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white hover:bg-orange-50 text-orange-900 border-2 border-orange-200 text-xs font-black uppercase tracking-wider shadow-2xs transition-all cursor-pointer"
                   >
-                    <Target size={12} />
-                    <span>Create Gap-Fill Quiz</span>
+                    <Target size={14} className="text-[#ea580c]" />
+                    <span>Create Gap-Fill Quiz ({missed.length} Gaps)</span>
                   </button>
                 )}
               </div>
@@ -483,11 +482,11 @@ function ClassLedger({ onGenerateQuiz }) {
   );
 }
 
-// ─── Main Page ─────────────────────────────────────────────────────────────────
+// ─── Main Page ───────────────────────────────────────────────────────────────
 
 const TABS = [
   { id: 'sessions', label: 'Session History', icon: LayoutList },
-  { id: 'ledger', label: 'Class Ledger', icon: BookOpen },
+  { id: 'ledger', label: 'Class Curriculum Ledger', icon: BookOpen },
 ];
 
 export default function TeacherDepthHistory() {
@@ -515,62 +514,76 @@ export default function TeacherDepthHistory() {
 
   return (
     <DashboardLayout role="teacher">
-      <div className="min-h-screen bg-slate-50">
-        {/* Sticky header */}
-        <div className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200 shadow-sm">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h1 className="font-black text-2xl text-slate-900 leading-tight">
-                Teaching Analysis History
-              </h1>
-              <p className="text-sm text-slate-500 mt-0.5">
-                Review past sessions and your curriculum coverage ledger.
-              </p>
+      <div className="w-full relative space-y-6 pb-16">
+
+        {/* ── Page Hero Header (Kahoot Saffron Light Theme) ── */}
+        <div className="bg-gradient-to-br from-orange-50/70 via-white to-amber-50/50 border-2 border-orange-200/90 rounded-[2.5rem] p-8 sm:p-10 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
+          <div className="space-y-3 z-10 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 bg-orange-100 text-[#ea580c] border border-orange-200 font-black text-[10px] uppercase tracking-wider px-3 py-1 rounded-full shadow-2xs">
+                <Sparkles size={12} className="text-[#ea580c]" />
+                Curriculum Ledger & Trends
+              </span>
             </div>
-            <button
-              onClick={() => navigate('/teacher-depth')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-white text-sm shadow-md transition hover:opacity-90 active:scale-95 shrink-0"
-              style={{ backgroundColor: '#ea580c' }}
-            >
-              <PlusCircle size={15} />
-              New Analysis
-            </button>
+            <h1 className="text-2xl sm:text-3xl font-black text-[#0f172a] italic tracking-tight">
+              Teacher <span className="text-[#ea580c]">Depth Ledger</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
+              Review historical pedagogical scores across your lectures and audit what each class has covered up to what depth.
+            </p>
           </div>
 
-          {/* Tab bar */}
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 flex gap-1 pb-0">
-            {TABS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-sm font-bold rounded-t-xl border-b-2 transition-colors ${
-                  activeTab === id
-                    ? 'border-orange-600 text-orange-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-700'
-                }`}
-              >
-                <Icon size={15} />
-                {label}
-              </button>
-            ))}
+          <div className="flex items-center gap-3 shrink-0 z-10">
+            <button
+              onClick={() => navigate('/teacher-depth')}
+              className="px-6 py-3.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-md hover:shadow-xl active:scale-95 transition-all flex items-center gap-2 cursor-pointer border-none"
+              style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+            >
+              <PlusCircle size={16} className="text-white" />
+              <span>Analyze New Lecture</span>
+            </button>
           </div>
         </div>
 
-        {/* Content */}
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+        {/* ── Kahoot Segmented Pill Tabs ── */}
+        <div className="flex flex-wrap gap-2 p-1.5 bg-white border-2 border-slate-200 rounded-2xl shadow-2xs w-fit">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer border-none ${
+                activeTab === id
+                  ? 'bg-[#ea580c] text-white shadow-sm'
+                  : 'bg-transparent text-slate-600 hover:text-[#0f172a] hover:bg-slate-50'
+              }`}
+              style={activeTab === id ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
+            >
+              <Icon size={15} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* ── Content Tab ── */}
+        <div>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25 }}
+              transition={{ duration: 0.2 }}
             >
-              {activeTab === 'sessions' ? <SessionHistory /> : <ClassLedger onGenerateQuiz={handleOpenQuizModal} />}
+              {activeTab === 'sessions' ? (
+                <SessionHistory />
+              ) : (
+                <ClassLedger onGenerateQuiz={handleOpenQuizModal} />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
+
       <GenerateQuizModal
         isOpen={modalConfig.isOpen}
         onClose={() => setModalConfig(prev => ({ ...prev, isOpen: false }))}

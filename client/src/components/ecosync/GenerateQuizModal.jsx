@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Sparkles, Zap, Brain, Target, Loader2, CheckCircle2, Copy, Check, Play, BookOpen, ArrowRight } from 'lucide-react';
+import { X, Sparkles, Zap, Target, Loader2, CheckCircle2, Copy, Check, Play, BookOpen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -35,11 +35,11 @@ export default function GenerateQuizModal({
         setError(null);
         try {
             const res = await api.post('/teacher-depth/generate-quiz', {
-                sessionId,
                 topic,
-                className: targetClass || 'General Class',
+                className: targetClass || 'All Sections',
                 mode,
                 concepts: activeConcepts,
+                sessionId,
                 questionCount,
                 difficulty
             });
@@ -47,9 +47,12 @@ export default function GenerateQuizModal({
             if (!res.data?.success) throw new Error(res.data?.error || 'Failed to generate quiz');
 
             setGeneratedQuiz(res.data.quiz);
-            toast.success(`Quiz created! PIN: ${res.data.quiz.joinCode}`);
+            toast.success(`Assessment created! PIN: ${res.data.quiz.joinCode}`, {
+                icon: '⚡',
+                style: { borderRadius: '16px', background: '#0f172a', color: '#fff', fontWeight: 800 }
+            });
         } catch (err) {
-            setError(err.response?.data?.error || err.message || 'Generation failed');
+            setError(err.response?.data?.details || err.message || 'Generation failed');
         } finally {
             setLoading(false);
         }
@@ -60,7 +63,7 @@ export default function GenerateQuizModal({
         navigator.clipboard.writeText(generatedQuiz.joinCode);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
-        toast.success('Join PIN copied to clipboard!');
+        toast.success('Game PIN copied to clipboard!');
     };
 
     return (
@@ -75,7 +78,7 @@ export default function GenerateQuizModal({
                     onClick={onClose}
                 />
 
-                {/* Modal Container */}
+                {/* Modal Container (Kahoot Theme) */}
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -83,18 +86,18 @@ export default function GenerateQuizModal({
                     className="relative z-10 w-full max-w-lg bg-white border-2 border-slate-200 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col"
                 >
                     {/* Header */}
-                    <div className="p-6 bg-gradient-to-r from-orange-50 via-white to-amber-50 border-b-2 border-slate-100 flex items-start justify-between">
-                        <div className="space-y-1">
+                    <div className="p-6 sm:p-7 bg-gradient-to-r from-orange-50/80 via-white to-amber-50/60 border-b-2 border-slate-100 flex items-start justify-between">
+                        <div className="space-y-1.5">
                             <div className="flex items-center gap-2">
                                 <span className="p-1.5 rounded-xl bg-orange-100 text-[#ea580c]">
                                     <Sparkles size={16} />
                                 </span>
-                                <span className="text-[10px] font-black uppercase tracking-wider text-orange-800 bg-orange-100 px-2.5 py-0.5 rounded-full border border-orange-200">
-                                    Curriculum Assessment Generator
+                                <span className="text-[10px] font-black uppercase tracking-wider text-orange-900 bg-orange-100 px-3 py-1 rounded-full border border-orange-200">
+                                    Live Quiz Generator
                                 </span>
                             </div>
-                            <h2 className="text-xl font-black text-[#0f172a] tracking-tight">
-                                {generatedQuiz ? 'Assessment Ready!' : 'Generate Quiz From Lecture'}
+                            <h2 className="text-xl sm:text-2xl font-black text-[#0f172a] italic tracking-tight">
+                                {generatedQuiz ? 'Assessment Ready!' : 'Turn Lecture Into Quiz'}
                             </h2>
                             <p className="text-xs text-slate-500 font-bold">
                                 {topic} • {targetClass || 'All Sections'}
@@ -102,80 +105,80 @@ export default function GenerateQuizModal({
                         </div>
                         <button
                             onClick={onClose}
-                            className="p-2 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-all cursor-pointer"
+                            className="p-2.5 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-all cursor-pointer"
                         >
                             <X size={18} />
                         </button>
                     </div>
 
                     {/* Content */}
-                    <div className="p-6 space-y-5">
+                    <div className="p-6 sm:p-7 space-y-5">
                         {!generatedQuiz ? (
                             <>
                                 {/* Mode Selector */}
                                 <div className="space-y-2">
                                     <label className="text-xs font-black uppercase tracking-wider text-[#334155] block">
-                                        Assessment Focus
+                                        Assessment Strategy
                                     </label>
-                                    <div className="grid grid-cols-2 gap-2.5">
+                                    <div className="grid grid-cols-2 gap-3">
                                         <button
                                             type="button"
                                             onClick={() => setMode('covered')}
-                                            className={`p-3.5 rounded-2xl text-left border-2 transition-all cursor-pointer ${
+                                            className={`p-4 rounded-2xl text-left border-2 transition-all cursor-pointer ${
                                                 mode === 'covered'
-                                                    ? 'bg-orange-50 border-[#ea580c] shadow-2xs'
-                                                    : 'bg-white border-slate-200 hover:border-orange-200'
+                                                    ? 'bg-[#ea580c] text-white border-[#ea580c] shadow-sm'
+                                                    : 'bg-white border-slate-200 hover:border-orange-300 text-slate-800'
                                             }`}
                                         >
-                                            <div className="flex items-center gap-1.5 text-xs font-black text-[#0f172a]">
-                                                <Zap size={14} className="text-[#ea580c]" />
+                                            <div className="flex items-center gap-1.5 text-xs font-black">
+                                                <Zap size={14} className={mode === 'covered' ? 'text-white' : 'text-[#ea580c]'} />
                                                 <span>Taught Concepts</span>
                                             </div>
-                                            <p className="text-[11px] text-slate-500 font-semibold mt-1 leading-tight">
-                                                Test what was explained in class ({availableCovered.length || 'All'} topics)
+                                            <p className={`text-[11px] font-semibold mt-1 leading-tight ${mode === 'covered' ? 'text-orange-100' : 'text-slate-500'}`}>
+                                                Test concepts explained in this class ({availableCovered.length || 'All'} topics)
                                             </p>
                                         </button>
 
                                         <button
                                             type="button"
                                             onClick={() => setMode('missed')}
-                                            className={`p-3.5 rounded-2xl text-left border-2 transition-all cursor-pointer ${
+                                            className={`p-4 rounded-2xl text-left border-2 transition-all cursor-pointer ${
                                                 mode === 'missed'
-                                                    ? 'bg-orange-50 border-[#ea580c] shadow-2xs'
-                                                    : 'bg-white border-slate-200 hover:border-orange-200'
+                                                    ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                                                    : 'bg-white border-slate-200 hover:border-orange-300 text-slate-800'
                                             }`}
                                         >
-                                            <div className="flex items-center gap-1.5 text-xs font-black text-[#0f172a]">
-                                                <Target size={14} className="text-[#ea580c]" />
-                                                <span>Missed / Gap Topics</span>
+                                            <div className="flex items-center gap-1.5 text-xs font-black">
+                                                <Target size={14} className={mode === 'missed' ? 'text-white' : 'text-amber-600'} />
+                                                <span>Catch-Up Gaps</span>
                                             </div>
-                                            <p className="text-[11px] text-slate-500 font-semibold mt-1 leading-tight">
-                                                Reinforce gaps identified by AI ({availableMissed.length || 'All'} gaps)
+                                            <p className={`text-[11px] font-semibold mt-1 leading-tight ${mode === 'missed' ? 'text-amber-100' : 'text-slate-500'}`}>
+                                                Reinforce syllabus gaps identified by AI ({availableMissed.length || 'All'} gaps)
                                             </p>
                                         </button>
                                     </div>
                                 </div>
 
                                 {/* Active Concepts Preview */}
-                                <div className="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-1.5">
+                                <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-2">
                                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
-                                        Concepts to Question:
+                                        Target Concepts To Include:
                                     </span>
                                     <div className="flex flex-wrap gap-1.5">
                                         {activeConcepts.slice(0, 6).map((c, i) => (
-                                            <span key={i} className="text-xs font-bold bg-white text-slate-800 border border-slate-200 px-2.5 py-0.5 rounded-xl shadow-2xs">
+                                            <span key={i} className="text-xs font-bold bg-white text-slate-800 border border-slate-200 px-3 py-1 rounded-xl shadow-2xs">
                                                 {c}
                                             </span>
                                         ))}
                                         {activeConcepts.length > 6 && (
-                                            <span className="text-xs font-bold text-slate-500">
+                                            <span className="text-xs font-bold text-slate-500 self-center">
                                                 +{activeConcepts.length - 6} more
                                             </span>
                                         )}
                                     </div>
                                 </div>
 
-                                {/* Controls: Question Count & Difficulty */}
+                                {/* Question Count & Difficulty */}
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="text-xs font-black uppercase tracking-wider text-[#334155] mb-1.5 block">
@@ -187,11 +190,12 @@ export default function GenerateQuizModal({
                                                     key={n}
                                                     type="button"
                                                     onClick={() => setQuestionCount(n)}
-                                                    className={`flex-1 py-2 rounded-xl text-xs font-black transition-all border cursor-pointer ${
+                                                    className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all border-2 cursor-pointer ${
                                                         questionCount === n
-                                                            ? 'bg-[#ea580c] text-white border-[#ea580c]'
-                                                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-orange-200'
+                                                            ? 'bg-[#ea580c] text-white border-[#ea580c] shadow-2xs'
+                                                            : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'
                                                     }`}
+                                                    style={questionCount === n ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                                                 >
                                                     {n}
                                                 </button>
@@ -206,7 +210,7 @@ export default function GenerateQuizModal({
                                         <select
                                             value={difficulty}
                                             onChange={e => setDifficulty(e.target.value)}
-                                            className="w-full py-2.5 px-3 rounded-xl bg-slate-50 border-2 border-slate-200 text-xs font-bold text-[#0f172a] focus:outline-none focus:border-orange-500 cursor-pointer"
+                                            className="w-full py-2.5 px-3 rounded-xl bg-white border-2 border-slate-200 text-xs font-bold text-[#0f172a] focus:outline-none focus:border-orange-500 cursor-pointer"
                                         >
                                             <option value="Easy">Easy (Foundation)</option>
                                             <option value="Medium">Medium (Core Exam)</option>
@@ -216,7 +220,7 @@ export default function GenerateQuizModal({
                                 </div>
 
                                 {error && (
-                                    <div className="p-3 rounded-2xl bg-red-50 border-2 border-red-200 text-xs font-bold text-red-700 flex items-center gap-2">
+                                    <div className="p-3.5 rounded-2xl bg-red-50 border-2 border-red-200 text-xs font-bold text-red-700 flex items-center gap-2">
                                         <span>⚠️</span>
                                         <span>{error}</span>
                                     </div>
@@ -227,8 +231,8 @@ export default function GenerateQuizModal({
                                     type="button"
                                     onClick={handleGenerate}
                                     disabled={loading}
-                                    className="w-full bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider py-4 rounded-2xl shadow-md hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer border-none disabled:opacity-50"
-                                    style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                    className="w-full bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider py-4 rounded-2xl shadow-md hover:shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer border-none disabled:opacity-50"
+                                    style={{ backgroundColor: '#ea580c', color: '#ffffff', opacity: 1 }}
                                 >
                                     {loading ? (
                                         <>
@@ -244,48 +248,48 @@ export default function GenerateQuizModal({
                                 </button>
                             </>
                         ) : (
-                            /* Success State */
+                            /* Kahoot Game PIN Success Screen */
                             <div className="text-center space-y-5 py-2">
                                 <div className="w-16 h-16 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl shadow-sm">
                                     <CheckCircle2 size={36} />
                                 </div>
 
                                 <div className="space-y-1">
-                                    <h3 className="text-lg font-black text-[#0f172a]">
-                                        Assessment Created Successfully!
+                                    <h3 className="text-xl font-black text-[#0f172a] italic">
+                                        Quiz Created Successfully!
                                     </h3>
                                     <p className="text-xs text-slate-500 font-semibold max-w-sm mx-auto">
                                         {generatedQuiz.title} ({generatedQuiz.questionsCount} questions • {generatedQuiz.difficulty})
                                     </p>
                                 </div>
 
-                                {/* Big PIN Display */}
-                                <div className="p-5 rounded-3xl bg-orange-50/80 border-2 border-orange-200/90 flex flex-col items-center gap-2">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-[#ea580c]">
-                                        Student Join PIN Code
+                                {/* Kahoot Big Game PIN Display */}
+                                <div className="p-6 rounded-3xl bg-slate-900 border-2 border-slate-800 flex flex-col items-center gap-2 shadow-xl">
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-orange-400">
+                                        Student Game PIN
                                     </span>
-                                    <div className="flex items-center gap-3">
-                                        <span className="font-mono text-3xl font-black text-[#0f172a] tracking-widest">
+                                    <div className="flex items-center gap-4">
+                                        <span className="font-mono text-4xl font-black text-white tracking-widest">
                                             {generatedQuiz.joinCode}
                                         </span>
                                         <button
                                             type="button"
                                             onClick={handleCopyCode}
-                                            className="p-2 rounded-xl bg-white border-2 border-orange-200 text-orange-700 hover:bg-orange-100 transition-all cursor-pointer shadow-2xs"
-                                            title="Copy PIN"
+                                            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-all cursor-pointer shadow-sm"
+                                            title="Copy Game PIN"
                                         >
-                                            {copied ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} />}
+                                            {copied ? <Check size={18} className="text-emerald-400" /> : <Copy size={18} />}
                                         </button>
                                     </div>
                                 </div>
 
                                 {/* Action Buttons */}
-                                <div className="space-y-2.5 pt-2">
+                                <div className="space-y-3 pt-2">
                                     <button
                                         type="button"
                                         onClick={() => navigate(`/live-room-teacher/${generatedQuiz.joinCode}`)}
-                                        className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-md hover:shadow-xl transition-all cursor-pointer border-none"
-                                        style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                        className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-md hover:shadow-xl active:scale-95 transition-all cursor-pointer border-none"
+                                        style={{ backgroundColor: '#ea580c', color: '#ffffff', opacity: 1 }}
                                     >
                                         <Play size={16} className="fill-white text-white" />
                                         <span>Launch Live Room for Class</span>
@@ -294,7 +298,7 @@ export default function GenerateQuizModal({
                                     <button
                                         type="button"
                                         onClick={() => navigate('/my-quizzes')}
-                                        className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 font-black text-xs uppercase tracking-wider transition-all cursor-pointer"
+                                        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 font-black text-xs uppercase tracking-wider transition-all cursor-pointer"
                                     >
                                         <BookOpen size={15} />
                                         <span>Manage in My Quizzes</span>
@@ -308,4 +312,3 @@ export default function GenerateQuizModal({
         </AnimatePresence>
     );
 }
-

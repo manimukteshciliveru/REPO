@@ -147,7 +147,7 @@ export default function TeacherDepthUpload() {
                                 <Sparkles size={12} className="text-orange-600" />
                                 AI Pedagogical Coaching
                             </span>
-                            <span className="bg-teal-100 text-teal-800 border border-teal-200 font-black text-[10px] uppercase tracking-wider px-3 py-1 rounded-full shadow-2xs">
+                            <span className="bg-amber-100 text-amber-900 border border-amber-200 font-black text-[10px] uppercase tracking-wider px-3 py-1 rounded-full shadow-2xs">
                                 10-Dimension Analysis
                             </span>
                         </div>
@@ -367,8 +367,7 @@ export default function TeacherDepthUpload() {
                             type="button"
                             onClick={handleAnalyze}
                             disabled={loading}
-                            className="w-full bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider py-4 rounded-2xl shadow-md hover:shadow-xl hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-3 cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed"
-                            style={{ color: '#ffffff' }}
+                            className="w-full bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider py-4 rounded-2xl shadow-md hover:shadow-xl hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-3 cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed" style={{ backgroundColor: '#ea580c', color: '#ffffff', opacity: 1 }}
                         >
                             {loading ? (
                                 <>
