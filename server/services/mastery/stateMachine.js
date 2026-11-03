@@ -147,6 +147,7 @@ function deriveKnowledgeState({
 
 module.exports = {
     KNOWLEDGE_STATES,
-    deriveKnowledgeState
+    deriveKnowledgeState,
+    evaluateKnowledgeState: deriveKnowledgeState
 };
 

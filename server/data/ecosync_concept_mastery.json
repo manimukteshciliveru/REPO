@@ -1,0 +1,19 @@
+[
+  {
+    "id": "cm_90bx1vsq7nc",
+    "studentId": "test_student_concurrency_200",
+    "conceptId": "polymorphism_virtual_methods",
+    "score": 90,
+    "status": "PROFICIENT",
+    "factors": {
+      "R": 100,
+      "H": 82.50180371473648,
+      "D": 83.30929458202179,
+      "C": 100,
+      "A": 100,
+      "G": 65.00400851037288
+    },
+    "version": 51,
+    "lastUpdated": "2026-11-03T17:20:09.684Z"
+  }
+]
