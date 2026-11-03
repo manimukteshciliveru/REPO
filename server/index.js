@@ -162,6 +162,11 @@ app.use((req, res, next) => {
     next();
 });
 
+// Correlation ID & Prometheus HTTP Metrics Middleware
+app.use(require('./middleware/correlationId'));
+app.use(require('./utils/metrics').httpMetricsMiddleware);
+app.use('/', require('./routes/health'));
+
 const isDevRateLimitDisabled = process.env.NODE_ENV !== 'production' && process.env.DISABLE_LIMITS === 'true';
 
 // 3. Rate Limiting (Campus NAT & Multi-Student Safe)

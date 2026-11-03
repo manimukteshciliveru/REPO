@@ -12,4 +12,5 @@
 | 2.1 | DONE | 8a9f740 | PostgreSQL event-sourced storage with 14 Prisma models, resilient repository layer, advisory locking, migration/replay scripts, and 200-event concurrency test |
 | 2.2 | DONE | 294d5d3 | Resilient LLM Gateway with per-provider circuit breakers, model whitelist, timeouts, token accounting, and sub-5ms semantic cache |
 | 2.3 | DONE | 23bab54 | Heavy async job processing (202 Accepted), SSE stage streaming, resilient queue with DLQ, and Whisper transcription pipeline |
-| 2.4 | DONE | pending | Server-side Mermaid validator with auto-repair and sandboxed code execution runner (2s timeout, verified badge) |
+| 2.4 | DONE | a2e8521 | Server-side Mermaid validator with auto-repair and sandboxed code execution runner (2s timeout, verified badge) |
+| 2.5 | DONE | pending | Structured Pino logging with X-Request-Id, 8 Prometheus metrics, /healthz, /readyz, and Grafana dashboard |

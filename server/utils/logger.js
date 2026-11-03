@@ -1,22 +1,46 @@
-// utils/logger.js
-const colors = {
-    step: '\x1b[36m%s\x1b[0m',     // Cyan
-    data: '\x1b[32m%s\x1b[0m',     // Green
-    divider: '\x1b[90m%s\x1b[0m'   // Gray
+/**
+ * server/utils/logger.js
+ * 
+ * Production Structured JSON Logger powered by Pino.
+ * Fields on every log: reqId, timestamp, level, module, message, error stack.
+ */
+
+'use strict';
+
+let pino;
+try {
+    pino = require('pino');
+} catch (_) {}
+
+const baseLogger = pino ? pino({
+    level: process.env.LOG_LEVEL || 'info',
+    timestamp: pino.stdTimeFunctions.isoTime,
+    formatters: {
+        level(label) {
+            return { level: label };
+        }
+    }
+}) : {
+    info: (obj, msg) => console.log(JSON.stringify({ level: 'info', timestamp: new Date().toISOString(), ...obj, message: msg || obj.message })),
+    warn: (obj, msg) => console.warn(JSON.stringify({ level: 'warn', timestamp: new Date().toISOString(), ...obj, message: msg || obj.message })),
+    error: (obj, msg) => console.error(JSON.stringify({ level: 'error', timestamp: new Date().toISOString(), ...obj, message: msg || obj.message })),
+    debug: (obj, msg) => console.debug(JSON.stringify({ level: 'debug', timestamp: new Date().toISOString(), ...obj, message: msg || obj.message })),
+    child: (bindings) => ({
+        info: (obj, msg) => console.log(JSON.stringify({ level: 'info', timestamp: new Date().toISOString(), ...bindings, ...obj, message: msg || obj?.message })),
+        warn: (obj, msg) => console.warn(JSON.stringify({ level: 'warn', timestamp: new Date().toISOString(), ...bindings, ...obj, message: msg || obj?.message })),
+        error: (obj, msg) => console.error(JSON.stringify({ level: 'error', timestamp: new Date().toISOString(), ...bindings, ...obj, message: msg || obj?.message })),
+        debug: (obj, msg) => console.debug(JSON.stringify({ level: 'debug', timestamp: new Date().toISOString(), ...bindings, ...obj, message: msg || obj?.message }))
+    })
 };
 
-function logPipelineStep(stepNumber, stepName, dataDescription, payload) {
-    console.log(colors.divider, "\n========================================================");
-    console.log(colors.step, `➡️ [STEP ${stepNumber}] ${stepName}`);
-    console.log(colors.divider, `📋 Data State: ${dataDescription}`);
-    console.log(colors.divider, "--------------------------------------------------------");
-    
-    if (typeof payload === 'object') {
-        console.dir(payload, { depth: null, colors: true });
-    } else {
-        console.log(colors.data, payload);
+function getModuleLogger(moduleName) {
+    if (typeof baseLogger.child === 'function') {
+        return baseLogger.child({ module: moduleName });
     }
-    console.log(colors.divider, "========================================================\n");
+    return baseLogger;
 }
 
-module.exports = { logPipelineStep };
+module.exports = {
+    logger: baseLogger,
+    getModuleLogger
+};

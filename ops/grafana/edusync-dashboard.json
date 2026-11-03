@@ -1,0 +1,105 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "title": "HTTP Request Rate & p95 Latency",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(edusync_http_requests_total[5m])) by (method, status)",
+          "legendFormat": "{{method}} {{status}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(edusync_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95 Latency (s)"
+        }
+      ]
+    },
+    {
+      "title": "LLM Error Rate by Provider",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(edusync_llm_requests_total{status!='success'}[5m])) by (provider) / sum(rate(edusync_llm_requests_total[5m])) by (provider)",
+          "legendFormat": "Error Rate - {{provider}}"
+        }
+      ]
+    },
+    {
+      "title": "Token Spend by Model",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(edusync_llm_tokens_total[5m])) by (provider, model, type)",
+          "legendFormat": "{{provider}} {{model}} ({{type}})"
+        }
+      ]
+    },
+    {
+      "title": "Circuit Breaker State",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "edusync_circuit_breaker_state",
+          "legendFormat": "{{provider}} Breaker"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "CLOSED (HEALTHY)", "color": "green" } } },
+            { "type": "value", "options": { "1": { "text": "HALF_OPEN (TESTING)", "color": "yellow" } } },
+            { "type": "value", "options": { "2": { "text": "OPEN (TRIPPED)", "color": "red" } } }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Mastery Recomputation Throughput",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum(rate(edusync_mastery_recomputations_total[5m])) by (status)",
+          "legendFormat": "Recomputations ({{status}})"
+        }
+      ]
+    },
+    {
+      "title": "Active Classroom Sessions",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "edusync_active_sessions",
+          "legendFormat": "Active Sessions"
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["edusync", "ecosync", "production"],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "EduSync / EcoSync Production Observability",
+  "uid": "edusync-production-overview",
+  "version": 1
+}
