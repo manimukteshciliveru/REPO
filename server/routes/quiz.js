@@ -37,15 +37,14 @@ const FILE_SIGNATURES = {
     // .txt files don't have magic bytes — rely on extension only
 };
 
-function verifyFileMagicBytes(filePath, ext) {
+async function verifyFileMagicBytes(filePath, ext) {
     const isAudioExt = ['.webm', '.mp3', '.wav', '.m4a', '.ogg', '.aac', '.flac', '.opus', '.mp4'].includes(ext);
     
     try {
-        const fs = require('fs');
         const buffer = Buffer.alloc(256);
-        const fd = fs.openSync(filePath, 'r');
-        const bytesRead = fs.readSync(fd, buffer, 0, 256, 0);
-        fs.closeSync(fd);
+        const handle = await fs.promises.open(filePath, 'r');
+        const { bytesRead } = await handle.read(buffer, 0, 256, 0);
+        await handle.close();
         
         const matchSignature = (targetExt) => {
             const signatures = FILE_SIGNATURES[targetExt];
@@ -112,7 +111,7 @@ const storage = multer.diskStorage({
     destination: function (req, file, cb) {
         // Ensure uploads directory exists
         const fs = require('fs');
-        if (!fs.existsSync('uploads/')) fs.mkdirSync('uploads/', { recursive: true });
+        await fs.promises.mkdir('uploads/', { recursive: true }).catch(() => {});
         cb(null, 'uploads/');
     },
     filename: function (req, file, cb) {
@@ -200,10 +199,10 @@ const verifyUploadedFile = (req, res, next) => {
     const ext = path.extname(req.file.originalname).toLowerCase();
     const filePath = path.resolve(req.file.path);
     
-    if (!verifyFileMagicBytes(filePath, ext)) {
+    if (!(await verifyFileMagicBytes(filePath, ext))) {
         // Delete the suspicious file immediately
         const fs = require('fs');
-        try { fs.unlinkSync(filePath); } catch (e) { /* ignore */ }
+        await fs.promises.unlink(filePath).catch(() => {});
         
         console.warn(`[SECURITY] MIME mismatch blocked: ${req.file.originalname} (claimed ${ext}, failed magic bytes check)`);
         return res.status(400).json({ 
@@ -229,9 +228,9 @@ const verifyUploadedFiles = (req, res, next) => {
         const ext = path.extname(file.originalname).toLowerCase();
         const filePath = path.resolve(file.path);
         
-        if (!verifyFileMagicBytes(filePath, ext)) {
+        if (!(await verifyFileMagicBytes(filePath, ext))) {
             for (const f of files) {
-                try { fs.unlinkSync(path.resolve(f.path)); } catch (_) {}
+                await fs.promises.unlink(path.resolve(f.path)).catch(() => {});
             }
             console.warn(`[SECURITY] MIME mismatch blocked: ${file.originalname} (claimed ${ext}, failed magic bytes check)`);
             return res.status(400).json({ 

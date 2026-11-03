@@ -28,10 +28,8 @@ const adminOnly = async (req, res, next) => {
 const DEBUG_SESSIONS_DIR = path.resolve(__dirname, '../logs/debug/sessions');
 
 // Helper to ensure debug sessions dir exists
-function getDebugDir() {
-  if (!fs.existsSync(DEBUG_SESSIONS_DIR)) {
-    fs.mkdirSync(DEBUG_SESSIONS_DIR, { recursive: true });
-  }
+async function getDebugDir() {
+  await fs.promises.mkdir(DEBUG_SESSIONS_DIR, { recursive: true }).catch(() => {});
   return DEBUG_SESSIONS_DIR;
 }
 
@@ -40,7 +38,7 @@ function getDebugDir() {
 // @access  Private/Admin
 router.get('/sessions', auth, adminOnly, async (req, res) => {
   try {
-    const dir = getDebugDir();
+    const dir = await getDebugDir();
     const sessionDirs = await fs.promises.readdir(dir);
 
     const summaries = await Promise.all(
@@ -52,62 +50,12 @@ router.get('/sessions', auth, adminOnly, async (req, res) => {
         const traceFile = path.join(sessPath, 'final_session_trace.json');
         let meta = { sessionId: sessId, createdAt: stat.mtime };
 
-        if (fs.existsSync(traceFile)) {
-          try {
-            const raw = await fs.promises.readFile(traceFile, 'utf-8');
-            const data = JSON.parse(raw);
-            meta = {
-              ...meta,
-              pipelineStatus: 'COMPLETED',
-              totalDurationMs: data.totalDurationMs,
-              deliveredCount: data.metrics?.deliveredCount,
-              acceptanceRate: data.metrics?.acceptanceRatePercent,
-              avgGroundingScore: data.metrics?.avgGroundingScore,
-              tcScore: data.metrics?.tcScoreBreakdown?.total,
-              stageCount: (data.stageExecutionTimeline || []).length
-            };
-          } catch (e) {
-            // fallback
-          }
-        }
-        return meta;
-      })
-    );
-
-    const validSummaries = summaries.filter(Boolean).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    res.json({ success: true, count: validSummaries.length, sessions: validSummaries });
-  } catch (err) {
-    res.status(500).json({ success: false, error: 'Failed to list sessions' });
-  }
-});
-
-// @route   GET /api/developer/sessions/:sessionId
-// @desc    Get full session trace or list of stage files
-// @access  Private/Admin
-router.get('/sessions/:sessionId', auth, adminOnly, async (req, res) => {
-  try {
-    // SECURITY: Sanitize sessionId to prevent path traversal
-    const safeSessId = path.basename(req.params.sessionId);
-    const sessPath = path.join(getDebugDir(), safeSessId);
-
-    // Verify the resolved path is strictly inside the allowed directory
-    if (!sessPath.startsWith(getDebugDir())) {
-      return res.status(403).json({ success: false, msg: 'Forbidden' });
-    }
-
-    if (!fs.existsSync(sessPath)) {
-      return res.status(404).json({ success: false, msg: 'Session not found' });
-    }
-
-    const files = await fs.promises.readdir(sessPath);
-    const traceFile = path.join(sessPath, 'final_session_trace.json');
-
-    if (fs.existsSync(traceFile)) {
+        try {
       const raw = await fs.promises.readFile(traceFile, 'utf-8');
       return res.json({ success: true, files, trace: JSON.parse(raw) });
+    } catch (_) {
+      return res.json({ success: true, files, msg: 'Session in progress or partial' });
     }
-
-    res.json({ success: true, files, msg: 'Session in progress or partial' });
   } catch (err) {
     res.status(500).json({ success: false, error: 'Failed to load session' });
   }
@@ -128,11 +76,12 @@ router.get('/sessions/:sessionId/:filename', auth, adminOnly, async (req, res) =
       return res.status(403).json({ success: false, msg: 'Forbidden' });
     }
 
-    if (!fs.existsSync(filePath)) {
+    let raw;
+    try {
+      raw = await fs.promises.readFile(filePath, 'utf-8');
+    } catch (_) {
       return res.status(404).json({ success: false, msg: 'Stage log file not found' });
     }
-
-    const raw = await fs.promises.readFile(filePath, 'utf-8');
     res.setHeader('Content-Type', 'application/json');
     res.send(raw);
   } catch (err) {

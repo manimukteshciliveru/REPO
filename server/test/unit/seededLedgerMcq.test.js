@@ -23,7 +23,7 @@ describe('Enforced 80/20 Context Hierarchy & Seeded-Ledger Tests', () => {
     const ledgerFile = path.join(__dirname, '..', '..', 'storage', 'teacher_depth', 'class_ledger.json');
 
     // Seed historical lectures into class ledger
-    test('1. Setup seeded class ledger with prior Unit 3 Inheritance & Classes', () => {
+    test('1. Setup seeded class ledger with prior Unit 3 Inheritance & Classes', async () => {
         let allLedgers = {};
         try {
             if (fs.existsSync(ledgerFile)) {
@@ -60,7 +60,7 @@ describe('Enforced 80/20 Context Hierarchy & Seeded-Ledger Tests', () => {
         };
 
         fs.writeFileSync(ledgerFile, JSON.stringify(allLedgers, null, 2), 'utf8');
-        const retrieved = TeacherDepthEngine.getClassLedger(teacherId, className);
+        const retrieved = await TeacherDepthEngine.getClassLedger(teacherId, className);
         assert.ok(retrieved, 'Ledger should be retrieved');
         assert.strictEqual(retrieved.lectureHistory.length, 2);
     });

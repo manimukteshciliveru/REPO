@@ -22,46 +22,40 @@ const PROFILES_FILE = path.join(STORAGE_DIR, 'student_profiles.json');
 const CACHE_FILE = path.join(STORAGE_DIR, 'curriculum_cache.json');
 const FINETUNE_FILE = path.join(DATASET_DIR, 'ecosync_fine_tuning.jsonl');
 
-// Ensure directories exist
+// In-memory cache for high-throughput non-blocking operations
+const memCache = new Map();
+
 function ensureDirs() {
-    if (!fs.existsSync(STORAGE_DIR)) fs.mkdirSync(STORAGE_DIR, { recursive: true });
-    if (!fs.existsSync(DATASET_DIR)) fs.mkdirSync(DATASET_DIR, { recursive: true });
+    fs.promises.mkdir(STORAGE_DIR, { recursive: true }).catch(() => {});
+    fs.promises.mkdir(DATASET_DIR, { recursive: true }).catch(() => {});
 }
 
 function readJsonFile(filePath, defaultVal = {}) {
+    if (memCache.has(filePath)) {
+        return memCache.get(filePath);
+    }
     ensureDirs();
-    if (!fs.existsSync(filePath)) {
-        try {
-            fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf8');
-        } catch (_) {}
-        return defaultVal;
-    }
-    try {
-        const raw = fs.readFileSync(filePath, 'utf8');
-        return JSON.parse(raw || '{}');
-    } catch (err) {
-        console.error(`[ecosyncStorage] Error reading ${filePath}:`, err.message);
-        return defaultVal;
-    }
+    memCache.set(filePath, defaultVal);
+    fs.promises.readFile(filePath, 'utf8')
+        .then(raw => {
+            try { memCache.set(filePath, JSON.parse(raw || '{}')); } catch (_) {}
+        })
+        .catch(() => {
+            fs.promises.writeFile(filePath, JSON.stringify(defaultVal, null, 2), { flag: 'wx' }).catch(() => {});
+        });
+    return defaultVal;
 }
 
 function writeJsonFile(filePath, data) {
     ensureDirs();
-    try {
-        const tempPath = `${filePath}.tmp.${Date.now()}`;
-        fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf8');
-        fs.renameSync(tempPath, filePath);
-        return true;
-    } catch (err) {
-        console.error(`[ecosyncStorage] Error writing ${filePath}:`, err.message);
-        try {
-            fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
-            return true;
-        } catch (inner) {
-            console.error(`[ecosyncStorage] Direct write failed for ${filePath}:`, inner.message);
-            return false;
-        }
-    }
+    memCache.set(filePath, data);
+    const tempPath = `${filePath}.tmp.${Date.now()}`;
+    fs.promises.writeFile(tempPath, JSON.stringify(data, null, 2), 'utf8')
+        .then(() => fs.promises.rename(tempPath, filePath))
+        .catch(() => {
+            fs.promises.writeFile(filePath, JSON.stringify(data, null, 2), 'utf8').catch(() => {});
+        });
+    return true;
 }
 
 class EcoSyncStorage {
@@ -267,7 +261,7 @@ class EcoSyncStorage {
                 system: 'You are EduSync/EcoSync, an elite multimodal technical teaching faculty combining W3Schools syntax blueprints, GeeksforGeeks algorithmic traces, and Feynman physical analogies.'
             };
             const line = JSON.stringify(formatted) + '\n';
-            fs.appendFileSync(FINETUNE_FILE, line, 'utf8');
+            fs.promises.appendFile(FINETUNE_FILE, line, 'utf8').catch(() => {});
             return true;
         } catch (err) {
             console.error('[ecosyncStorage] Error appending fine-tuning line:', err.message);

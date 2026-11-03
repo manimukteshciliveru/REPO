@@ -60,7 +60,7 @@ async function runSnippet(code, language = 'javascript', input = '') {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sandbox_'));
     const scriptPath = path.join(tempDir, `snippet${ext}`);
 
-    fs.writeFileSync(scriptPath, code, 'utf8');
+    await fs.promises.writeFile(scriptPath, code, 'utf8');
 
     const cmd = isJs ? process.execPath : 'python';
     const args = isJs ? ['--max-old-space-size=64', scriptPath] : [scriptPath];
@@ -146,10 +146,7 @@ async function runSnippet(code, language = 'javascript', input = '') {
         });
 
         function cleanup() {
-            try {
-                if (fs.existsSync(scriptPath)) fs.unlinkSync(scriptPath);
-                if (fs.existsSync(tempDir)) fs.rmdirSync(tempDir);
-            } catch (_) {}
+            fs.promises.rm(tempDir, { recursive: true, force: true }).catch(() => {});
         }
     });
 }

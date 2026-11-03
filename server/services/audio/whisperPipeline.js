@@ -113,12 +113,9 @@ class WhisperPipeline {
      */
     static mockTranscribe(audioInput, options = {}) {
         let fixturePath = path.join(FIXTURES_DIR, 'sample_transcription.json');
-        if (fs.existsSync(fixturePath)) {
-            try {
-                const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
-                return fixture;
-            } catch (_) {}
-        }
+        try {
+            return require(fixturePath);
+        } catch (_) {}
 
         // Default synthetic structured transcript with word timestamps
         const text = "Good morning class. Today we will explore object oriented programming and class inheritance. For example, a subclass extends a base class to inherit fields and methods.";

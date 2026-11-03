@@ -2,18 +2,27 @@
  * server/test/run_all_integrity_tests.js
  *
  * Consolidated Test Runner for Production Integrity & Observability Verification
- * Executes all 5 test suites sequentially:
+ * Executes all test suites sequentially:
  *   1. Step 1: Fallback Hardening (test_fallback_hardening.js)
  *   2. Step 2: Honest Telemetry (test_honest_telemetry.js)
  *   3. Step 3: Trace Linkage (test_trace_linkage.js)
  *   4. Step 4A: Grounding Gate Contract (test_grounding_gate_contract.js)
  *   5. Step 4B: Plumbing Hardening (test_plumbing_hardening.js)
+ *   6. Step 4C: Audit Defect Prevention (test_audit_failure_prevention.js)
+ *   7. Step 5: Modern Unit & Property Suites (test/unit/*.test.js via node:test runner)
+ *   8. Step 6: Non-Blocking I/O Architecture Lint (scripts/lint-no-sync.js)
  */
 
 'use strict';
 
 const { spawn } = require('child_process');
 const path = require('path');
+const fs = require('fs');
+
+const unitDir = path.resolve(__dirname, 'unit');
+const unitTestFiles = fs.readdirSync(unitDir)
+  .filter(f => f.endsWith('.test.js'))
+  .map(f => path.resolve(unitDir, f));
 
 const SUITES = [
   { name: 'Step 1: Fallback Hardening', file: 'test_fallback_hardening.js' },
@@ -21,17 +30,19 @@ const SUITES = [
   { name: 'Step 3: Trace Linkage', file: 'test_trace_linkage.js' },
   { name: 'Step 4A: Grounding Gate Contract', file: 'test_grounding_gate_contract.js' },
   { name: 'Step 4B: Plumbing Hardening', file: 'test_plumbing_hardening.js' },
-  { name: 'Step 4C: Audit Defect Prevention', file: 'test_audit_failure_prevention.js' }
+  { name: 'Step 4C: Audit Defect Prevention', file: 'test_audit_failure_prevention.js' },
+  { name: 'Step 5: Modern Unit & Property Suites', args: ['--test', ...unitTestFiles] },
+  { name: 'Step 6: Non-Blocking I/O Linter', file: '../scripts/lint-no-sync.js' }
 ];
 
 async function runChildSuite(suite) {
   return new Promise((resolve) => {
-    const filePath = path.resolve(__dirname, suite.file);
     const start = Date.now();
+    const args = suite.args || [path.resolve(__dirname, suite.file)];
 
-    console.log(`\n▶ Running ${suite.name} (${suite.file})...`);
+    console.log(`\n▶ Running ${suite.name}...`);
 
-    const child = spawn(process.execPath, [filePath], {
+    const child = spawn(process.execPath, args, {
       cwd: path.resolve(__dirname, '..'),
       env: { ...process.env },
       stdio: 'inherit'
@@ -41,7 +52,7 @@ async function runChildSuite(suite) {
       const durationMs = Date.now() - start;
       resolve({
         name: suite.name,
-        file: suite.file,
+        file: suite.file || suite.args.join(' '),
         passed: code === 0,
         exitCode: code,
         durationMs
@@ -52,7 +63,7 @@ async function runChildSuite(suite) {
       const durationMs = Date.now() - start;
       resolve({
         name: suite.name,
-        file: suite.file,
+        file: suite.file || suite.args.join(' '),
         passed: false,
         error: err.message,
         durationMs
@@ -85,7 +96,7 @@ async function main() {
 
   console.log('======================================================================');
   if (allPassed) {
-    console.log('🎉 ALL 5 SUITES PASSED CLEANLY (45/45 TESTS VERIFIED)');
+    console.log(`🎉 ALL ${SUITES.length} SUITES PASSED CLEANLY`);
     process.exit(0);
   } else {
     console.error('⚠️ SOME TEST SUITES FAILED');

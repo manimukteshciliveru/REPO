@@ -138,5 +138,98 @@ describe('Mastery Model Unit & Property Tests', () => {
             { numRuns: 500 }
         );
     });
+
+    test('7. 2 correct answers from 2 sources does NOT reach PROFICIENT (70) or MASTERED', () => {
+        const now = Date.now();
+        const events = [
+            { isCorrect: true, difficulty: 'hard', source: 'quiz', timestamp: now - 1000 },
+            { isCorrect: true, difficulty: 'hard', source: 'assignment', timestamp: now }
+        ];
+        const res = recomputeConcept(events, now);
+        assert.ok(res.score < 70, `Expected score < 70, got ${res.score}`);
+        assert.ok(res.distinctSources >= 2);
+    });
+
+    test('8. Fast-check property: n=1 never exceeds 62 regardless of difficulty or source', () => {
+        fc.assert(
+            fc.property(
+                fc.record({
+                    isCorrect: fc.boolean(),
+                    difficulty: fc.constantFrom('easy', 'medium', 'hard'),
+                    source: fc.constantFrom('quiz', 'assignment', 'game', 'practice'),
+                    timestamp: fc.integer({ min: 1000000, max: 2000000000000 })
+                }),
+                (event) => {
+                    const res = recomputeConcept([event], 2000000000000);
+                    return res.score <= 62;
+                }
+            ),
+            { numRuns: 500 }
+        );
+    });
+
+    test('9. Fast-check property: monotonic in number of correct answers and additional correct attempts', () => {
+        // Property 9A: Appending a new correct attempt to any existing history always maintains or increases score
+        fc.assert(
+            fc.property(
+                fc.array(
+                    fc.record({
+                        isCorrect: fc.boolean(),
+                        difficulty: fc.constantFrom('easy', 'medium', 'hard'),
+                        source: fc.constantFrom('quiz', 'assignment', 'game'),
+                        timestamp: fc.integer({ min: 1000000, max: 2000000000000 })
+                    }),
+                    { minLength: 1, maxLength: 20 }
+                ),
+                (events) => {
+                    const now = 2000000000000;
+                    const sorted = events.slice().sort((a, b) => a.timestamp - b.timestamp);
+                    const resOld = recomputeConcept(sorted, now);
+                    const withNewCorrect = [...sorted, { isCorrect: true, difficulty: 'medium', source: 'quiz', timestamp: now }];
+                    const resNew = recomputeConcept(withNewCorrect, now);
+                    return resNew.score >= resOld.score;
+                }
+            ),
+            { numRuns: 500 }
+        );
+
+        // Property 9B: For any fixed sample size n, increasing the count of correct answers k monotonic in score
+        fc.assert(
+            fc.property(
+                fc.integer({ min: 1, max: 15 }),
+                fc.constantFrom('easy', 'medium', 'hard'),
+                (n, diff) => {
+                    const now = Date.now();
+                    let prevScore = 0;
+                    for (let k = 0; k <= n; k++) {
+                        const events = [];
+                        for (let i = 0; i < n; i++) {
+                            events.push({
+                                isCorrect: i < k,
+                                difficulty: diff,
+                                source: 'quiz',
+                                timestamp: now - (n - i) * 1000
+                            });
+                        }
+                        const res = recomputeConcept(events, now);
+                        if (res.score < prevScore) return false;
+                        prevScore = res.score;
+                    }
+                    return true;
+                }
+            ),
+            { numRuns: 200 }
+        );
+    });
+
+    test('10. Audit text describes both time decay and adaptive Bayesian shrinkage', () => {
+        const events = [
+            { isCorrect: true, difficulty: 'medium', source: 'quiz', timestamp: Date.now() }
+        ];
+        const res = recomputeConcept(events);
+        assert.ok(res.auditText.includes('Time decay applied'), 'Audit text must mention time decay');
+        assert.ok(res.auditText.includes('Adaptive Bayesian shrinkage'), 'Audit text must mention shrinkage');
+        assert.ok(Array.isArray(res.contributions) && res.contributions.length > 0, 'Contributions must exist');
+    });
 });
 

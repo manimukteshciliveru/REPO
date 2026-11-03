@@ -66,16 +66,16 @@ describe('Teacher Depth Trustworthiness & Fairness Tests', () => {
         assert.strictEqual(resMeasured.overallScore, 74);
     });
 
-    test('3. Dispute ticket submission updates session state', () => {
+    test('3. Dispute ticket submission updates session state', async () => {
         const sessionId = `tdepth_test_${Date.now()}`;
-        TeacherDepthEngine._persistSession(sessionId, {
+        await TeacherDepthEngine._persistSession(sessionId, {
             sessionId,
             teacherId: 'T001',
             overall_score: 75,
             topic: 'Pointers'
         });
 
-        const dispute = TeacherDepthEngine.submitDispute(sessionId, 'T001', {
+        const dispute = await TeacherDepthEngine.submitDispute(sessionId, 'T001', {
             comment: 'The lecture covered dynamic arrays in detail, please re-review concept clarity score.',
             disputedDimension: 'concept_clarity'
         });
@@ -83,7 +83,7 @@ describe('Teacher Depth Trustworthiness & Fairness Tests', () => {
         assert.strictEqual(dispute.sessionId, sessionId);
         assert.strictEqual(dispute.status, 'pending');
 
-        const session = TeacherDepthEngine.getSession(sessionId);
+        const session = await TeacherDepthEngine.getSession(sessionId);
         assert.strictEqual(session.disputed, true);
         assert.strictEqual(session.disputeStatus, 'pending');
     });

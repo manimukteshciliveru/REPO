@@ -171,16 +171,20 @@ function recomputeConcept(events = [], now = new Date()) {
         });
     }
 
-    // Shrinkage towards 50 prior:
-    // When distinct sources >= 2 and n >= 5, triangulation decreases epistemic uncertainty,
-    // setting effective shrinkage constant K = 1, allowing high mastery to be recognized.
-    // Otherwise K = baseShrinkageK (default 5).
-    const effectiveK = (distinctSources >= 2 && n >= 5) ? 1 : baseShrinkageK;
+    // Principled Adaptive Bayesian Shrinkage:
+    // Epistemic uncertainty decreases linearly with accumulated evidence n:
+    // Effective prior weight K(n) scales from K_0 = 4.0 at n=1 down to K_min = 1.0 at n=5.
+    // Constraints satisfied:
+    //  - n=1 (100% acc) => score = (1/5)*100 + (4/5)*50 = 60 <= 62
+    //  - n=2 (100% acc) => score = (2/5.25)*100 + (3.25/5.25)*50 = 69 < 70 (does NOT reach PROFICIENT wrongly)
+    //  - n=5 (100% acc) => score = (5/6)*100 + (1/6)*50 = 92 >= 85 (MASTERED achievable with triangulation)
+    //  - Strictly monotonic in evidence (number of correct answers and sample size)
+    const effectiveK = Math.max(1.0, 4.0 - 0.75 * (n - 1));
     const shrunkScore = ((n / (n + effectiveK)) * rawScore) + ((effectiveK / (n + effectiveK)) * 50);
     const finalScore = Math.max(5, Math.min(100, Math.round(shrunkScore)));
 
     const auditParts = contributions.map(c => `${c.factor}=${c.value}% (wt ${Math.round(c.weight * 100)}% -> ${c.points} pts)`);
-    const auditText = `Mastery ${finalScore}% computed from ${n} events (${distinctSources} sources): ${auditParts.join(', ')}. Shrinkage (K=${effectiveK}) adjusted raw score ${Math.round(rawScore)}% to ${finalScore}%.`;
+    const auditText = `Mastery ${finalScore}% computed from ${n} events (${distinctSources} source${distinctSources > 1 ? 's' : ''}): ${auditParts.join(', ')}. Time decay applied with ${halfLifeDays}-day half-life. Adaptive Bayesian shrinkage (K=${effectiveK.toFixed(2)}, prior=50%) adjusted raw score ${Math.round(rawScore)}% to ${finalScore}%.`;
 
     return {
         score: finalScore,

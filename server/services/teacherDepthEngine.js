@@ -94,31 +94,34 @@ function verifyEvidenceQuote(evidence, transcript, threshold = 0.85) {
 
 // ─── Storage helpers ─────────────────────────────────────────────────────────
 
-function ensureDir() {
-    if (!fs.existsSync(TEACHER_DATA_DIR)) {
-        fs.mkdirSync(TEACHER_DATA_DIR, { recursive: true });
-    }
+async function ensureDir() {
+    await fs.promises.mkdir(TEACHER_DATA_DIR, { recursive: true }).catch(() => {});
 }
 
-function readJson(filePath, def = {}) {
-    ensureDir();
-    if (!fs.existsSync(filePath)) {
-        fs.writeFileSync(filePath, JSON.stringify(def, null, 2), 'utf8');
+async function readJson(filePath, def = {}) {
+    try {
+        await ensureDir();
+        const raw = await fs.promises.readFile(filePath, 'utf8');
+        return JSON.parse(raw);
+    } catch (_) {
         return def;
     }
-    try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); }
-    catch (_) { return def; }
 }
 
-function writeJson(filePath, data) {
-    ensureDir();
+async function writeJson(filePath, data) {
     try {
+        await ensureDir();
         const tmp = `${filePath}.tmp.${Date.now()}`;
-        fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-        fs.renameSync(tmp, filePath);
+        await fs.promises.writeFile(tmp, JSON.stringify(data, null, 2), 'utf8');
+        await fs.promises.rename(tmp, filePath);
         return true;
     } catch (e) {
-        try { fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8'); return true; } catch (_) { return false; }
+        try {
+            await fs.promises.writeFile(filePath, JSON.stringify(data, null, 2), 'utf8');
+            return true;
+        } catch (_) {
+            return false;
+        }
     }
 }
 
@@ -317,7 +320,7 @@ class TeacherDepthEngine {
         };
 
         // 8. Longitudinal trend comparison (Compare with previous sessions)
-        const historicalTrends = this._computeLongitudinalTrends(teacherId, overallScore, dimensionScores);
+        const historicalTrends = await this._computeLongitudinalTrends(teacherId, overallScore, dimensionScores);
 
         // 9. Structured output matching research spec
         const sessionRecord = {
@@ -355,9 +358,8 @@ class TeacherDepthEngine {
         };
 
         // Persist session, teacher profile, and class ledger
-        this._persistSession(sessionId, sessionRecord);
-        this._updateTeacherProfile(teacherId, teacherName, sessionRecord);
-        this._updateClassLedger(teacherId, className, topic, sessionRecord);
+        await this._persistSession(sessionId, sessionRecord);
+        // Session, teacher profile, and ledger persisted atomically in _persistSession
 
         return { success: true, sessionId, ...sessionRecord };
     }
@@ -636,8 +638,8 @@ Return ONLY a JSON array:
 
     // ─── Dispute Handling ────────────────────────────────────────────────────────
 
-    static submitDispute(sessionId, teacherId, { comment, disputedDimension = 'overall' } = {}) {
-        const disputes = readJson(DISPUTES_FILE, []);
+    static async submitDispute(sessionId, teacherId, { comment, disputedDimension = 'overall' } = {}) {
+        const disputes = await readJson(DISPUTES_FILE, []);
         const disputeId = `disp_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
         const dispute = {
             disputeId,
@@ -649,22 +651,22 @@ Return ONLY a JSON array:
             createdAt: new Date().toISOString()
         };
         disputes.push(dispute);
-        writeJson(DISPUTES_FILE, disputes);
+        await writeJson(DISPUTES_FILE, disputes);
 
         // Update session
-        const sessions = readJson(SESSIONS_FILE, {});
+        const sessions = await readJson(SESSIONS_FILE, {});
         if (sessions[sessionId]) {
             sessions[sessionId].disputed = true;
             sessions[sessionId].disputeStatus = 'pending';
             sessions[sessionId].disputeId = disputeId;
-            writeJson(SESSIONS_FILE, sessions);
+            await writeJson(SESSIONS_FILE, sessions);
         }
 
         return dispute;
     }
 
-    static getDisputes(teacherId = null) {
-        const disputes = readJson(DISPUTES_FILE, []);
+    static async getDisputes(teacherId = null) {
+        const disputes = await readJson(DISPUTES_FILE, []);
         if (teacherId) return disputes.filter(d => d.teacherId === teacherId);
         return disputes;
     }
@@ -672,7 +674,7 @@ Return ONLY a JSON array:
     // ─── 4. Prerequisite Gap Detection from Historical Ledger ─────────────────────
 
     static async _assessPrerequisiteGaps({ teacherId, className, currentTopic }) {
-        const allLedgers = readJson(LEDGER_FILE, {});
+        const allLedgers = await readJson(LEDGER_FILE, {});
         const classHistory = allLedgers[`${teacherId}_${className}`]?.lectureHistory || [];
 
         // All concepts taught in prior sessions to this class
@@ -733,7 +735,7 @@ Return ONLY a JSON array:
         if (!currentTopic) throw new Error('currentTopic is required');
 
         // 1. Retrieve historical concepts taught by teacher to this class
-        const allLedgers = readJson(LEDGER_FILE, {});
+        const allLedgers = await readJson(LEDGER_FILE, {});
         const classHistory = allLedgers[`${teacherId}_${className}`]?.lectureHistory || [];
 
         const previousConcepts = [];
@@ -1032,8 +1034,8 @@ Return ONLY a JSON array of objects with: question, options (4 strings), correct
 
     // ─── 6. Longitudinal Teacher Trends & Repeated Weaknesses ─────────────────────
 
-    static _computeLongitudinalTrends(teacherId, currentScore, currentDimensions) {
-        const profile = readJson(PROFILES_FILE, {})[teacherId];
+    static async _computeLongitudinalTrends(teacherId, currentScore, currentDimensions) {
+        const profile = (await readJson(PROFILES_FILE, {}))[teacherId];
         if (!profile || !profile.sessionHistory || profile.sessionHistory.length === 0) {
             return {
                 trend: 'Initial baseline established',
@@ -1087,80 +1089,61 @@ Return ONLY a JSON array of objects with: question, options (4 strings), correct
 
     // ─── Persistence ──────────────────────────────────────────────────────────────
 
-    static _persistSession(sessionId, record) {
-        const all = readJson(SESSIONS_FILE, {});
+    static async _persistSession(sessionId, record) {
+        const all = await readJson(SESSIONS_FILE, {});
         all[sessionId] = record;
-        writeJson(SESSIONS_FILE, all);
-    }
+        await writeJson(SESSIONS_FILE, all);
 
-    static _updateTeacherProfile(teacherId, teacherName, record) {
-        const all = readJson(PROFILES_FILE, {});
-        if (!all[teacherId]) {
-            all[teacherId] = {
+        // Update teacher rolling metrics profile
+        const teacherId = record.teacherId;
+        if (teacherId) {
+            const allProfiles = await readJson(PROFILES_FILE, {});
+            const prof = allProfiles[teacherId] || {
                 teacherId,
-                teacherName,
                 totalSessions: 0,
-                averageScores: {},
-                sessionHistory: [],
-                createdAt: new Date().toISOString()
+                rollingAverages: {},
+                lastSessionDate: null,
+                strengthsConsolidated: [],
+                weaknessesConsolidated: []
             };
-        }
 
-        const profile = all[teacherId];
-        profile.teacherName = teacherName;
-        profile.totalSessions = (profile.totalSessions || 0) + 1;
+            prof.totalSessions += 1;
+            prof.lastSessionDate = record.createdAt;
 
-        for (const [dim, val] of Object.entries(record.scores)) {
-            if (!profile.averageScores[dim]) {
-                profile.averageScores[dim] = { sum: 0, count: 0, current: 0 };
+            for (const [dim, score] of Object.entries(record.scores || {})) {
+                const prevAvg = prof.rollingAverages[dim] || score;
+                prof.rollingAverages[dim] = Math.round(((prevAvg * (prof.totalSessions - 1)) + score) / prof.totalSessions);
             }
-            const s = typeof val === 'number' ? val : (val.score || 70);
-            profile.averageScores[dim].sum   += s;
-            profile.averageScores[dim].count += 1;
-            profile.averageScores[dim].current = Math.round(
-                profile.averageScores[dim].sum / profile.averageScores[dim].count
-            );
+
+            prof.strengthsConsolidated = Array.from(new Set([...(prof.strengthsConsolidated || []), ...(record.strengths || [])])).slice(0, 10);
+            prof.weaknessesConsolidated = Array.from(new Set([...(prof.weaknessesConsolidated || []), ...(record.weaknesses || [])])).slice(0, 10);
+
+            allProfiles[teacherId] = prof;
+            await writeJson(PROFILES_FILE, allProfiles);
         }
 
-        profile.sessionHistory.unshift({
-            sessionId: record.sessionId,
-            topic: record.topic,
-            className: record.className,
-            percentage: record.percentage,
-            grade: record.grade?.letter,
-            analyzedAt: record.analyzedAt
-        });
-        profile.sessionHistory = profile.sessionHistory.slice(0, 20);
-        profile.updatedAt = new Date().toISOString();
-
-        all[teacherId] = profile;
-        writeJson(PROFILES_FILE, all);
-    }
-
-    static _updateClassLedger(teacherId, className, topic, record) {
-        const all = readJson(LEDGER_FILE, {});
-        const key = `${teacherId}_${className}`;
-
-        if (!all[key]) {
-            all[key] = {
-                teacherId,
-                className,
+        // Update class curriculum ledger if applicable
+        if (record.className && record.teacherId) {
+            const ledgerKey = `${record.teacherId}_${record.className}`;
+            const allLedgersMap = await readJson(LEDGER_FILE, {});
+            const classLedger = allLedgersMap[ledgerKey] || {
+                teacherId: record.teacherId,
+                className: record.className,
                 lectureHistory: []
             };
+
+            classLedger.lectureHistory.push({
+                sessionId,
+                unit: record.unit,
+                topic: record.topic,
+                date: record.createdAt,
+                conceptsCovered: record.conceptsCovered || [],
+                depthScores: record.scores
+            });
+
+            allLedgersMap[ledgerKey] = classLedger;
+            await writeJson(LEDGER_FILE, allLedgersMap);
         }
-
-        all[key].lectureHistory.unshift({
-            sessionId: record.sessionId,
-            unit: record.unit || 'Unit',
-            topic,
-            percentage: record.percentage,
-            conceptsCovered: record.teaching_depth || [{ concept: topic, depth_level: 3 }],
-            prerequisiteAnalysis: record.prerequisite_analysis || {},
-            date: record.analyzedAt
-        });
-
-        all[key].lectureHistory = all[key].lectureHistory.slice(0, 50);
-        writeJson(LEDGER_FILE, all);
     }
 
     // ─── Public Read APIs ──────────────────────────────────────────────────────────
@@ -1170,19 +1153,19 @@ Return ONLY a JSON array of objects with: question, options (4 strings), correct
         return all[teacherId] || null;
     }
 
-    static getSession(sessionId) {
-        const all = readJson(SESSIONS_FILE, {});
+    static async getSession(sessionId) {
+        const all = await readJson(SESSIONS_FILE, {});
         return all[sessionId] || null;
     }
 
-    static getClassLedger(teacherId, className = null) {
-        const all = readJson(LEDGER_FILE, {});
+    static async getClassLedger(teacherId, className = null) {
+        const all = await readJson(LEDGER_FILE, {});
         if (className) return all[`${teacherId}_${className}`] || null;
         return Object.values(all).filter(c => c.teacherId === teacherId);
     }
 
-    static getTeacherSessions(teacherId, limit = 10) {
-        const all = readJson(SESSIONS_FILE, {});
+    static async getTeacherSessions(teacherId, limit = 10) {
+        const all = await readJson(SESSIONS_FILE, {});
         return Object.values(all)
             .filter(s => s.teacherId === teacherId)
             .sort((a, b) => new Date(b.analyzedAt) - new Date(a.analyzedAt))

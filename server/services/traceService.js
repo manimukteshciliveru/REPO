@@ -21,16 +21,11 @@ class TraceService {
   }
 
   initStorage() {
-    try {
-      if (!fs.existsSync(this.tracesDir)) {
-        fs.mkdirSync(this.tracesDir, { recursive: true });
-      }
-      if (!fs.existsSync(this.manifestPath)) {
-        fs.writeFileSync(this.manifestPath, JSON.stringify({ traces: [] }, null, 2), 'utf-8');
-      }
-    } catch (err) {
-      console.error('[TraceService] Failed to initialize trace storage directory:', err.message);
-    }
+    fs.promises.mkdir(this.tracesDir, { recursive: true })
+      .then(() => fs.promises.writeFile(this.manifestPath, JSON.stringify({ traces: [] }, null, 2), { flag: 'wx' }).catch(() => {}))
+      .catch((err) => {
+        console.error('[TraceService] Failed to initialize trace storage directory:', err.message);
+      });
   }
 
   /**
@@ -135,9 +130,10 @@ class TraceService {
     // Update manifest
     try {
       let manifest = { traces: [] };
-      if (fs.existsSync(this.manifestPath)) {
-        manifest = JSON.parse(fs.readFileSync(this.manifestPath, 'utf-8'));
-      }
+      try {
+        const raw = await fs.promises.readFile(this.manifestPath, 'utf-8');
+        manifest = JSON.parse(raw);
+      } catch (_) {}
 
       const existingIndex = manifest.traces.findIndex(t => t.requestId === requestId);
       const manifestEntry = {
@@ -156,7 +152,7 @@ class TraceService {
         manifest.traces.push(manifestEntry);
       }
 
-      fs.writeFileSync(this.manifestPath, JSON.stringify(manifest, null, 2), 'utf-8');
+      fs.promises.writeFile(this.manifestPath, JSON.stringify(manifest, null, 2), 'utf-8').catch(() => {});
     } catch (err) {
       console.error('[TraceService] Error updating manifest:', err.message);
     } finally {

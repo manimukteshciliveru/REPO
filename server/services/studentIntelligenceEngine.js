@@ -29,35 +29,37 @@ const STORAGE_DIR = path.join(__dirname, '..', 'storage', 'student_intelligence'
 const PROFILES_FILE = path.join(STORAGE_DIR, 'student_knowledge_profiles.json');
 const EVENTS_FILE   = path.join(STORAGE_DIR, 'learning_events.jsonl');
 
+let profilesCache = null;
+
 function ensureDir() {
-    if (!fs.existsSync(STORAGE_DIR)) {
-        fs.mkdirSync(STORAGE_DIR, { recursive: true });
-    }
+    fs.promises.mkdir(STORAGE_DIR, { recursive: true }).catch(() => {});
 }
 
 function readProfiles() {
+    if (profilesCache !== null) return profilesCache;
     ensureDir();
-    if (!fs.existsSync(PROFILES_FILE)) {
-        fs.writeFileSync(PROFILES_FILE, JSON.stringify({}, null, 2), 'utf8');
-        return {};
-    }
-    try {
-        return JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8') || '{}');
-    } catch (_) {
-        return {};
-    }
+    profilesCache = {};
+    fs.promises.readFile(PROFILES_FILE, 'utf8')
+        .then(raw => {
+            try { profilesCache = JSON.parse(raw || '{}'); } catch (_) {}
+        })
+        .catch(() => {
+            fs.promises.writeFile(PROFILES_FILE, JSON.stringify({}, null, 2), { flag: 'wx' }).catch(() => {});
+        });
+    return profilesCache;
 }
 
 function writeProfiles(data) {
     ensureDir();
-    try {
-        const tmp = `${PROFILES_FILE}.tmp.${Date.now()}`;
-        fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-        fs.renameSync(tmp, PROFILES_FILE);
-        return true;
-    } catch (err) {
-        try { fs.writeFileSync(PROFILES_FILE, JSON.stringify(data, null, 2), 'utf8'); return true; } catch (_) { return false; }
-    }
+    profilesCache = data;
+    const tmp = `${PROFILES_FILE}.tmp.${Date.now()}`;
+    fs.promises.writeFile(tmp, JSON.stringify(data, null, 2), 'utf8')
+        .then(() => fs.promises.rename(tmp, PROFILES_FILE))
+        .catch(() => {
+            fs.promises.writeFile(PROFILES_FILE, JSON.stringify(data, null, 2), 'utf8').catch(() => {});
+        });
+    return true;
+}
 }
 
 function appendEvent(event) {
@@ -67,7 +69,7 @@ function appendEvent(event) {
             ...event,
             timestamp: event.timestamp || new Date().toISOString()
         }) + '\n';
-        fs.appendFileSync(EVENTS_FILE, line, 'utf8');
+        fs.promises.appendFile(EVENTS_FILE, line, 'utf8').catch(() => {});
     } catch (_) {}
 }
 

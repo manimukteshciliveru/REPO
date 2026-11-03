@@ -14,12 +14,13 @@ class SourceService {
    * Extract text from a file with L1/L2 asset caching
    */
   async extractTextFromFile(filePath, reqId = 'default') {
-    if (!fs.existsSync(filePath)) {
+    try {
+      await fs.promises.access(filePath);
+    } catch (_) {
       throw new Error(`Source file not found: ${filePath}`);
     }
-
-    const stats = fs.statSync(filePath);
-    const fileBuffer = fs.readFileSync(filePath);
+    const stats = await fs.promises.stat(filePath);
+    const fileBuffer = await fs.promises.readFile(filePath);
     const mimeType = path.extname(filePath).toLowerCase();
 
     // 1. Generate Namespaced Asset Cache Key: asset:${fileHash}
