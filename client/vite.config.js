@@ -30,6 +30,8 @@ export default defineConfig({
           'vendor-charts': ['recharts'],
           // KaTeX math rendering
           'vendor-katex': ['katex'],
+          // Mermaid diagram renderer — large, isolated to its own chunk
+          'vendor-mermaid': ['mermaid'],
         },
       },
     },

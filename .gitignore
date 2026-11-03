@@ -72,3 +72,9 @@ server/data/cache/
 
 # Local Archive of Obsolete Experiments
 archive/
+
+# EduSync / EcoSync runtime data
+server/storage/ecosync/
+server/storage/ecosync_datasets/
+server/storage/teacher_depth/
+

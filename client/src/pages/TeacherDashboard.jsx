@@ -125,6 +125,69 @@ export default function TeacherDashboard() {
                         </button>
                     </div>
                 </div>
+
+                {/* Teacher Depth Analysis Card */}
+                <div className="space-y-4">
+                    <div className="flex items-center gap-2.5 px-2">
+                        <Activity className="text-[var(--text-accent)]" size={18} />
+                        <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">AI Lecture Depth Analysis</h2>
+                    </div>
+
+                    <div className="bg-gradient-to-br from-teal-50 via-white to-cyan-50/60 border-2 border-teal-200/80 rounded-[2.5rem] p-8 sm:p-10 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-8 relative overflow-hidden">
+                        <div className="absolute inset-0 opacity-5 pointer-events-none" style={{ background: 'radial-gradient(circle at 90% 50%, #0d9488 0%, transparent 60%)' }} />
+                        <div className="space-y-4 max-w-2xl z-10">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <div className="p-3.5 rounded-2xl bg-teal-600 text-white shadow-md">
+                                    <Mic size={26} style={{ color: '#ffffff', stroke: '#ffffff' }} />
+                                </div>
+                                <span className="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-teal-100 text-teal-800 border border-teal-200">
+                                    10-Dimension AI Scoring
+                                </span>
+                                <span className="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-cyan-100 text-cyan-800 border border-cyan-200">
+                                    New Feature
+                                </span>
+                            </div>
+                            <div className="space-y-2">
+                                <h3 className="text-2xl sm:text-3xl font-black text-[#0f172a] italic tracking-tight" style={{ color: '#0f172a' }}>
+                                    Teacher <span className="text-teal-600">Depth Analysis</span>
+                                </h3>
+                                <p className="text-sm font-bold text-[#334155] leading-relaxed" style={{ color: '#334155' }}>
+                                    Upload your lecture transcript or audio — get AI-scored feedback on Clarity, Pacing, Depth, Prerequisite Coverage, Misconception Handling, and 6 more dimensions. Know exactly where you excelled and what to improve.
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2 pt-2">
+                                {[
+                                    { label: 'Clarity Score', icon: Sparkles },
+                                    { label: 'Pacing Audit', icon: Activity },
+                                    { label: 'Coverage Gaps', icon: Book },
+                                    { label: 'Improvement Plan', icon: ArrowRight }
+                                ].map((item, i) => (
+                                    <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white border border-slate-300 text-[#0f172a] shadow-2xs">
+                                        <item.icon size={14} className="text-teal-600" />
+                                        <span>{item.label}</span>
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="flex flex-col gap-3 shrink-0 z-10">
+                            <button
+                                onClick={() => navigate('/teacher-depth')}
+                                className="bg-teal-600 hover:bg-teal-700 text-white flex items-center gap-3 px-8 py-5 rounded-2xl active:scale-95 shadow-lg hover:shadow-xl transition-all cursor-pointer group border-none outline-none"
+                                style={{ color: '#ffffff' }}
+                            >
+                                <span className="font-black text-sm tracking-wider uppercase" style={{ color: '#ffffff' }}>Analyze My Lecture</span>
+                                <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform !text-white" style={{ color: '#ffffff' }} />
+                            </button>
+                            <button
+                                onClick={() => navigate('/teacher-depth/history')}
+                                className="bg-white hover:bg-teal-50 text-teal-700 border-2 border-teal-200 flex items-center gap-2 px-6 py-3 rounded-2xl active:scale-95 transition-all cursor-pointer font-black text-xs uppercase tracking-wider outline-none"
+                            >
+                                <Activity size={16} />
+                                View History
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </DashboardLayout>
     );

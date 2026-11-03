@@ -427,7 +427,38 @@ export default function StudentDashboard() {
                         </p>
                     </div>
 
-                    {/* Tab Controls */}
+                    
+                    {/* EduSync AI Classroom Banner */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, delay: 0.15 }}
+                        className="w-full max-w-2xl mx-auto bg-gradient-to-br from-violet-50 via-white to-indigo-50 border-2 border-violet-200/80 rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md relative overflow-hidden"
+                    >
+                        <div className="absolute inset-0 opacity-5 pointer-events-none" style={{ background: 'radial-gradient(circle at 80% 50%, #7c3aed 0%, transparent 60%)' }} />
+                        <div className="flex items-center gap-4 z-10">
+                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md">
+                                <Sparkles size={22} className="text-white" />
+                            </div>
+                            <div>
+                                <div className="flex items-center gap-2 mb-0.5">
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-violet-700 bg-violet-100 px-2.5 py-1 rounded-full border border-violet-200">AI-Powered</span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-indigo-700 bg-indigo-100 px-2.5 py-1 rounded-full border border-indigo-200">New</span>
+                                </div>
+                                <h3 className="text-base font-black text-[#0f172a] tracking-tight">EduSync AI Classroom</h3>
+                                <p className="text-xs text-slate-500 font-semibold mt-0.5">Learn any topic with live 10-stage AI teaching, voice narration and doubt chat.</p>
+                            </div>
+                        </div>
+                        <button
+                            onClick={() => navigate('/edusync')}
+                            className="shrink-0 flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-black text-xs uppercase tracking-wider px-5 py-3 rounded-2xl shadow-md hover:shadow-lg active:scale-95 transition-all border-none outline-none cursor-pointer z-10"
+                            style={{ color: '#ffffff' }}
+                        >
+                            <Sparkles size={14} />
+                            Open AI Classroom
+                        </button>
+                    </motion.div>
+{/* Tab Controls */}
                     <div className="flex justify-center gap-4 max-w-2xl mx-auto pt-2">
                         <button
                             onClick={() => { if (!isLoading) setActiveTab('link'); }}

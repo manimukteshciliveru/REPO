@@ -1,0 +1,147 @@
+/**
+ * server/routes/teacherDepth.js
+ *
+ * Teacher Depth Analysis REST API
+ * Mount: /api/teacher-depth
+ *
+ * Routes:
+ *   POST /api/teacher-depth/analyze       — Analyze lecture transcript (10-dim scoring)
+ *   GET  /api/teacher-depth/profile       — Teacher's full profile + rolling averages
+ *   GET  /api/teacher-depth/session/:id   — Fetch a past analysis session
+ *   GET  /api/teacher-depth/sessions      — List teacher's recent sessions
+ *   GET  /api/teacher-depth/ledger        — Class-level curriculum coverage ledger
+ *   GET  /api/teacher-depth/dimensions    — Scoring rubric dimension definitions
+ */
+
+'use strict';
+
+const express = require('express');
+const router = express.Router();
+const TeacherDepthEngine = require('../services/teacherDepthEngine');
+
+// Reuse auth middleware
+const authMiddleware = require('../middleware/authMiddleware');
+
+// All routes require a logged-in teacher or admin
+router.use(authMiddleware);
+
+// ─── POST /api/teacher-depth/analyze ────────────────────────────────────────
+router.post('/analyze', async (req, res) => {
+    try {
+        const {
+            transcript,
+            topic,
+            className,
+            level = 'intermediate',
+            durationSec = 0,
+            audioTitle = ''
+        } = req.body;
+
+        // Basic validation
+        if (!transcript || typeof transcript !== 'string' || transcript.trim().length < 50) {
+            return res.status(400).json({
+                success: false,
+                error: 'Transcript is required and must be at least 50 characters.'
+            });
+        }
+        if (!topic || !topic.trim()) {
+            return res.status(400).json({ success: false, error: 'Topic is required.' });
+        }
+        if (!className || !className.trim()) {
+            return res.status(400).json({ success: false, error: 'Class name is required.' });
+        }
+
+        const teacherId   = String(req.user.id || req.user._id);
+        const teacherName = req.user.name || req.user.username || 'Teacher';
+
+        const result = await TeacherDepthEngine.analyzeDepth({
+            transcript,
+            topic: topic.trim(),
+            className: className.trim(),
+            teacherId,
+            teacherName,
+            level,
+            durationSec: Number(durationSec) || 0,
+            audioTitle: audioTitle.trim()
+        });
+
+        if (!result.success) {
+            return res.status(400).json(result);
+        }
+
+        return res.json(result);
+    } catch (err) {
+        console.error('[teacherDepth] /analyze error:', err);
+        return res.status(500).json({ success: false, error: 'Analysis pipeline error', details: err.message });
+    }
+});
+
+// ─── GET /api/teacher-depth/profile ─────────────────────────────────────────
+router.get('/profile', (req, res) => {
+    try {
+        const teacherId = String(req.user.id || req.user._id);
+        const profile   = TeacherDepthEngine.getTeacherProfile(teacherId);
+        if (!profile) {
+            return res.json({ success: true, profile: null, message: 'No analysis sessions found yet.' });
+        }
+        return res.json({ success: true, profile });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// ─── GET /api/teacher-depth/session/:id ──────────────────────────────────────
+router.get('/session/:id', (req, res) => {
+    try {
+        const session = TeacherDepthEngine.getSession(req.params.id);
+        if (!session) {
+            return res.status(404).json({ success: false, error: 'Session not found.' });
+        }
+        // Ownership check
+        const teacherId = String(req.user.id || req.user._id);
+        if (session.teacherId !== teacherId && req.user.role !== 'admin') {
+            return res.status(403).json({ success: false, error: 'Access denied.' });
+        }
+        return res.json({ success: true, session });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// ─── GET /api/teacher-depth/sessions ─────────────────────────────────────────
+router.get('/sessions', (req, res) => {
+    try {
+        const teacherId = String(req.user.id || req.user._id);
+        const limit     = Math.min(50, parseInt(req.query.limit, 10) || 10);
+        const sessions  = TeacherDepthEngine.getTeacherSessions(teacherId, limit);
+        return res.json({ success: true, sessions });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// ─── GET /api/teacher-depth/ledger ────────────────────────────────────────────
+router.get('/ledger', (req, res) => {
+    try {
+        const teacherId  = String(req.user.id || req.user._id);
+        const className  = req.query.class || null;
+        const ledger     = TeacherDepthEngine.getClassLedger(teacherId, className);
+        return res.json({ success: true, ledger });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// ─── GET /api/teacher-depth/dimensions ────────────────────────────────────────
+router.get('/dimensions', (_req, res) => {
+    try {
+        return res.json({
+            success: true,
+            dimensions: TeacherDepthEngine.getDimensionDefinitions()
+        });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+module.exports = router;

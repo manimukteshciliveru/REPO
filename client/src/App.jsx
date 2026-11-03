@@ -49,6 +49,15 @@ const AdminStudentImport  = lazyWithSuspense(() => import('./pages/AdminStudentI
 const AdminStudentPromote = lazyWithSuspense(() => import('./pages/AdminStudentPromote'));
 const AdminStudentProfile = lazyWithSuspense(() => import('./pages/AdminStudentProfile'));
 
+// ─── EduSync / EcoSync AI Classroom ─────────────────────────────────────────
+const EcoSyncHub            = lazyWithSuspense(() => import('./pages/EcoSync/EcoSyncHub'));
+const LiveTeachingSession   = lazyWithSuspense(() => import('./pages/EcoSync/LiveTeachingSession'));
+
+// ─── Teacher Depth Analysis ───────────────────────────────────────────────────
+const TeacherDepthUpload  = lazyWithSuspense(() => import('./pages/TeacherDepth/TeacherDepthUpload'));
+const TeacherDepthReport  = lazyWithSuspense(() => import('./pages/TeacherDepth/TeacherDepthReport'));
+const TeacherDepthHistory = lazyWithSuspense(() => import('./pages/TeacherDepth/TeacherDepthHistory'));
+
 // ─── Home redirect ────────────────────────────────────────────────────────────
 const Home = () => {
     const { user, loading } = useContext(AuthContext);
@@ -137,6 +146,15 @@ function AnimatedRoutes() {
 
                     {/* Shared pages */}
                     <Route path="/profile"             element={<PageTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><Profile /></ProtectedRoute></PageTransition>} />
+
+                    {/* ── EduSync / EcoSync AI Classroom ── */}
+                    <Route path="/edusync"             element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><EcoSyncHub /></ProtectedRoute></FadeTransition>} />
+                    <Route path="/edusync/session/:id" element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><LiveTeachingSession /></ProtectedRoute></FadeTransition>} />
+
+                    {/* ── Teacher Depth Analysis ── */}
+                    <Route path="/teacher-depth"            element={<FadeTransition><ProtectedRoute roles={['teacher', 'admin']}><TeacherDepthUpload /></ProtectedRoute></FadeTransition>} />
+                    <Route path="/teacher-depth/report/:id" element={<FadeTransition><ProtectedRoute roles={['teacher', 'admin']}><TeacherDepthReport /></ProtectedRoute></FadeTransition>} />
+                    <Route path="/teacher-depth/history"    element={<FadeTransition><ProtectedRoute roles={['teacher', 'admin']}><TeacherDepthHistory /></ProtectedRoute></FadeTransition>} />
 
                     <Route path="/" element={<Home />} />
 

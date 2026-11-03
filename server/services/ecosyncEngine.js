@@ -1,0 +1,428 @@
+/**
+ * server/services/ecosyncEngine.js
+ * 
+ * Core AI Pipeline Engine for EduSync / EcoSync.
+ * Implements:
+ *  1. Intent Analyzer (deep_teaching, practice_assessment, quick_concept, doubt, code_trace)
+ *  2. Resilient 5-Tier LLM Cascade (Groq 27B -> 120B -> 20B -> Gemini 1.5 Flash -> Ollama LLaMA -> Offline Curated)
+ *  3. Self-Healing JSON Repair & Rescue Engine
+ *  4. Stage Enrichment Engine & Mermaid Sanitizer
+ *  5. Misconception Forensics & Re-Teaching Advice Generator
+ *  6. Instant Live Doubt Interruption Resolver
+ */
+
+'use strict';
+
+const axios = require('axios');
+const Groq = require('groq-sdk');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+const EcoSyncStorage = require('./ecosyncStorage');
+const EcoSyncKnowledgeGraph = require('./ecosyncKnowledgeGraph');
+const EcoSyncCurriculumTemplates = require('./ecosyncCurriculumTemplates');
+
+class EcoSyncEngine {
+    // -------------------------------------------------------------
+    // 1. INTENT ANALYZER & QUERY TOPIC EXTRACTION
+    // -------------------------------------------------------------
+    static extractTopicFromQuery(query = '') {
+        if (!query || typeof query !== 'string') return 'Computer Science Foundations';
+        let cleaned = query.trim()
+            .replace(/^(can you |please )?teach me (about )?/i, '')
+            .replace(/^(what is|explain|how does|why do we need|i don't understand|i dont understand) /i, '')
+            .replace(/(from scratch|in depth|with code|step by step|\?|\.)$/gi, '')
+            .trim();
+
+        if (cleaned.length < 2) return 'Computer Science Foundations';
+        return cleaned;
+    }
+
+    static detectStudentIntent(query = '', teachMode = false, practiceMode = false) {
+        if (practiceMode) return 'practice_assessment';
+        if (teachMode) return 'deep_teaching';
+
+        const q = (query || '').toLowerCase();
+
+        if (q.includes('quiz') || q.includes('practice') || q.includes('test me') || q.includes('mcq') || q.includes('questions')) {
+            return 'practice_assessment';
+        }
+        if (q.includes('trace') || q.includes('dry run') || q.includes('step through code') || q.includes('simulate')) {
+            return 'code_trace';
+        }
+        if (q.includes('teach me') || q.includes('from scratch') || q.includes('in depth') || q.includes('comprehensive') || q.includes('classroom')) {
+            return 'deep_teaching';
+        }
+        if (q.startsWith('why ') || q.startsWith('what is ') || q.startsWith('how to ') || q.includes('difference between')) {
+            return 'quick_concept';
+        }
+        if (q.includes('doubt') || q.includes('confused') || q.includes('stuck') || q.includes('dont get') || q.includes("don't get")) {
+            return 'doubt';
+        }
+
+        return 'deep_teaching';
+    }
+
+    // -------------------------------------------------------------
+    // 2. SELF-HEALING JSON REPAIR & RESCUE ENGINE
+    // -------------------------------------------------------------
+    static cleanAndParseJson(rawText) {
+        if (!rawText || typeof rawText !== 'string') return null;
+
+        // Strip markdown code fences
+        let cleaned = rawText
+            .replace(/^```json\s*/im, '')
+            .replace(/^```\s*/im, '')
+            .replace(/\s*```$/m, '')
+            .trim();
+
+        // Direct parse try
+        try {
+            return JSON.parse(cleaned);
+        } catch (_) {}
+
+        // Extract first { ... } or [ ... ]
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+            const candidate = cleaned.substring(firstBrace, lastBrace + 1);
+            try {
+                return JSON.parse(candidate);
+            } catch (_) {
+                // Remove trailing commas before closing braces/brackets
+                const sanitized = candidate
+                    .replace(/,\s*}/g, '}')
+                    .replace(/,\s*]/g, ']');
+                try {
+                    return JSON.parse(sanitized);
+                } catch (_) {}
+            }
+        }
+
+        // Attempt truncated curriculum JSON repair
+        return this.repairTruncatedCurriculumJson(cleaned);
+    }
+
+    static extractFailedGeneration(errorObj) {
+        if (!errorObj) return null;
+        if (typeof errorObj.error?.failed_generation === 'string') {
+            return errorObj.error.failed_generation;
+        }
+        if (typeof errorObj.message === 'string' && errorObj.message.includes('failed_generation')) {
+            const match = errorObj.message.match(/"failed_generation":\s*"([^"]+)"/);
+            if (match && match[1]) return match[1].replace(/\\n/g, '\n').replace(/\\"/g, '"');
+        }
+        return null;
+    }
+
+    static repairTruncatedCurriculumJson(rawText) {
+        if (!rawText) return null;
+        try {
+            // Find last closing stage brace
+            const lastStageClose = rawText.lastIndexOf('}');
+            if (lastStageClose !== -1) {
+                // Try sealing open arrays and root object
+                const prefixes = [
+                    rawText.substring(0, lastStageClose + 1) + ']}',
+                    rawText.substring(0, lastStageClose + 1) + ']}'
+                ];
+                for (const candidate of prefixes) {
+                    try {
+                        const parsed = JSON.parse(candidate);
+                        if (parsed && (parsed.stages || parsed.topic)) return parsed;
+                    } catch (_) {}
+                }
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    // -------------------------------------------------------------
+    // 3. RESILIENT 5-TIER LLM CASCADE
+    // -------------------------------------------------------------
+    static async callLlm(prompt, systemPrompt = '', options = {}) {
+        const { maxTokens = 3500, temperature = 0.2, jsonMode = true } = options;
+
+        // TIER 1: Groq 'qwen/qwen3.8-27b'
+        if (process.env.GROQ_API_KEY) {
+            try {
+                const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+                const completion = await groq.chat.completions.create({
+                    model: 'qwen/qwen3.8-27b',
+                    messages: [
+                        ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
+                        { role: 'user', content: prompt }
+                    ],
+                    max_tokens: Math.min(3800, maxTokens),
+                    temperature,
+                    response_format: jsonMode ? { type: 'json_object' } : undefined
+                });
+                const res = completion.choices?.[0]?.message?.content;
+                if (res) return { text: res, tier: 'Tier 1: Groq qwen3.8-27b' };
+            } catch (err1) {
+                console.warn('[ecosyncEngine] Tier 1 (Groq qwen3.8-27b) failed:', err1.message);
+                const rescued = this.extractFailedGeneration(err1);
+                if (rescued) {
+                    const parsed = this.cleanAndParseJson(rescued);
+                    if (parsed) return { text: JSON.stringify(parsed), tier: 'Tier 1 Rescued: Groq qwen3.8-27b' };
+                }
+            }
+
+            // TIER 2: Groq 'openai/gpt-oss-120b'
+            try {
+                const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+                const completion = await groq.chat.completions.create({
+                    model: 'openai/gpt-oss-120b',
+                    messages: [
+                        ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
+                        { role: 'user', content: prompt }
+                    ],
+                    max_tokens: Math.min(3500, maxTokens),
+                    temperature,
+                    response_format: jsonMode ? { type: 'json_object' } : undefined
+                });
+                const res = completion.choices?.[0]?.message?.content;
+                if (res) return { text: res, tier: 'Tier 2: Groq gpt-oss-120b' };
+            } catch (err2) {
+                console.warn('[ecosyncEngine] Tier 2 (Groq gpt-oss-120b) failed:', err2.message);
+            }
+
+            // TIER 3: Groq 'openai/gpt-oss-20b' (or llama-3.3-70b-versatile)
+            try {
+                const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+                const completion = await groq.chat.completions.create({
+                    model: 'llama-3.3-70b-versatile',
+                    messages: [
+                        ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
+                        { role: 'user', content: prompt }
+                    ],
+                    max_tokens: Math.min(2500, maxTokens),
+                    temperature
+                });
+                const res = completion.choices?.[0]?.message?.content;
+                if (res) return { text: res, tier: 'Tier 3: Groq llama-3.3-70b' };
+            } catch (err3) {
+                console.warn('[ecosyncEngine] Tier 3 failed:', err3.message);
+            }
+        }
+
+        // TIER 4: Google Generative AI 'gemini-1.5-flash'
+        if (process.env.GEMINI_API_KEY) {
+            try {
+                const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+                const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+                const fullPrompt = systemPrompt ? `${systemPrompt}\n\nTask:\n${prompt}` : prompt;
+                const result = await model.generateContent(fullPrompt);
+                const res = result.response?.text();
+                if (res) return { text: res, tier: 'Tier 4: Gemini 1.5 Flash' };
+            } catch (err4) {
+                console.warn('[ecosyncEngine] Tier 4 (Gemini 1.5 Flash) failed:', err4.message);
+            }
+        }
+
+        // TIER 5: Local LLaMA / Ollama endpoint :11434
+        try {
+            const ollamaUrl = process.env.LLAMA_API_URL || 'http://localhost:11434/api/generate';
+            const resp = await axios.post(ollamaUrl, {
+                model: 'llama3:latest',
+                prompt: `${systemPrompt}\n\n${prompt}`,
+                stream: false,
+                format: jsonMode ? 'json' : undefined
+            }, { timeout: 4000 });
+            if (resp.data?.response) {
+                return { text: resp.data.response, tier: 'Tier 5: Local LLaMA' };
+            }
+        } catch (_) {}
+
+        // TIER 6: Deterministic Offline Fallback
+        return { text: null, tier: 'Tier 6: Offline Curated Fallback' };
+    }
+
+    // -------------------------------------------------------------
+    // 4. SANITIZATION & STAGE ENRICHMENT
+    // -------------------------------------------------------------
+    static sanitizeMermaid(rawCode) {
+        if (!rawCode || typeof rawCode !== 'string') return '';
+        let cleaned = rawCode
+            .replace(/```mermaid\s*/i, '')
+            .replace(/```\s*$/i, '')
+            .trim();
+
+        // Ensure graph header exists
+        if (!cleaned.startsWith('graph ') && !cleaned.startsWith('flowchart ') && !cleaned.startsWith('stateDiagram') && !cleaned.startsWith('sequenceDiagram')) {
+            cleaned = `graph LR\n${cleaned}`;
+        }
+
+        // Remove problematic characters inside labels
+        cleaned = cleaned.replace(/\[([^\]]+)\]/g, (match, inner) => {
+            const safe = inner.replace(/["']/g, '').replace(/[\n\r]+/g, '\\n');
+            return `["${safe}"]`;
+        });
+
+        return cleaned;
+    }
+
+    // -------------------------------------------------------------
+    // 5. CURRICULUM GENERATION OR RETRIEVAL
+    // -------------------------------------------------------------
+    static async generateCurriculum(topicStr, studentProfile = {}, intent = 'deep_teaching') {
+        const canonicalTopic = this.extractTopicFromQuery(topicStr);
+
+        // 1. Check warm-cache first
+        const cached = EcoSyncStorage.getCurriculumCache(canonicalTopic);
+        if (cached && Array.isArray(cached.stages) && cached.stages.length >= 8) {
+            return {
+                curriculum: cached,
+                source: 'warm_cache',
+                topic: canonicalTopic
+            };
+        }
+
+        // 2. Fetch curated template
+        const curated = EcoSyncCurriculumTemplates.getCurriculum(canonicalTopic);
+
+        // 3. Attempt LLM enhancement if API is available, else use curated
+        let activeCurriculum = curated;
+        let sourceUsed = 'curated_offline';
+
+        if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
+            const systemPrompt = `You are EduSync / EcoSync, an elite multimodal learning faculty modeled after W3Schools (crystal-clear syntax blueprints, parameter tables, line-by-line breakdowns), GeeksforGeeks (algorithmic rigor, dry-run state trace tables, Big-O complexity matrices), and Feynman (physical real-world analogies with 1-to-1 concept mapping).
+Return a strict JSON object with:
+{
+  "topic": "${canonicalTopic}",
+  "stages": [
+    10 stages strictly matching the IDs: "fundamentals", "intuition", "analogy", "visual", "examples", "complexity", "code", "mistakes", "practice", "summary"
+  ]
+}`;
+            const userPrompt = `Generate a 10-stage universal learning curriculum for "${canonicalTopic}" tailored for a student with preferred method "${studentProfile.preferredMethod || 'visual'}". Include Mermaid graph code in stage 4, 5 graduated worked examples in stage 5, 5 production code snippets (C++, Java, Python, JS, MATLAB) in stage 7, 2 wrong-vs-right gotchas in stage 8, and 5 MCQs with misconception maps in stage 9.`;
+
+            try {
+                const llmRes = await this.callLlm(userPrompt, systemPrompt, { maxTokens: 3800, jsonMode: true });
+                if (llmRes && llmRes.text) {
+                    const parsed = this.cleanAndParseJson(llmRes.text);
+                    if (parsed && Array.isArray(parsed.stages) && parsed.stages.length >= 8) {
+                        activeCurriculum = parsed;
+                        sourceUsed = llmRes.tier;
+                    }
+                }
+            } catch (err) {
+                console.warn('[ecosyncEngine] LLM curriculum synthesis fell back to curated template:', err.message);
+            }
+        }
+
+        // Ensure mermaid is sanitized
+        if (activeCurriculum && Array.isArray(activeCurriculum.stages)) {
+            const visualStage = activeCurriculum.stages.find(s => s.id === 'visual');
+            if (visualStage && visualStage.content?.mermaidCode) {
+                visualStage.content.mermaidCode = this.sanitizeMermaid(visualStage.content.mermaidCode);
+            }
+        }
+
+        // Save to warm cache
+        EcoSyncStorage.saveCurriculumCache(canonicalTopic, activeCurriculum);
+
+        // Log record to dataset
+        EcoSyncStorage.appendFineTuningRecord({
+            instruction: `Generate the 10-stage EduSync curriculum for: ${canonicalTopic}`,
+            input: `Student learning preference: ${studentProfile.preferredMethod || 'visual'}`,
+            output: activeCurriculum
+        });
+
+        return {
+            curriculum: activeCurriculum,
+            source: sourceUsed,
+            topic: canonicalTopic
+        };
+    }
+
+    // -------------------------------------------------------------
+    // 6. MISCONCEPTION FORENSICS & RE-TEACHING ENGINE
+    // -------------------------------------------------------------
+    static async diagnoseMisconception(topic, questionObj, selectedIndex, correctIndex, userId = 'guest') {
+        const questionText = questionObj.question || '';
+        const selectedOptionText = (questionObj.options && questionObj.options[selectedIndex]) || `Option ${selectedIndex}`;
+        const correctOptionText = (questionObj.options && questionObj.options[correctIndex]) || `Option ${correctIndex}`;
+        const mappedTrap = questionObj.misconceptionMap?.[selectedIndex] || null;
+
+        let detectedMisconception = mappedTrap || `Confusing core mechanism of ${topic} with alternate algorithmic behavior.`;
+        let reTeachingAdvice = `Let us revisit this with a concrete physical analogy. When dealing with "${topic}", notice why "${correctOptionText}" preserves the invariant, whereas choosing "${selectedOptionText}" violates the underlying memory or state contract.`;
+
+        // Attempt LLM diagnosis for deep forensics
+        if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
+            const prompt = `Student made an incorrect choice on topic "${topic}".
+Question: "${questionText}"
+Student Selected: "${selectedOptionText}" (Index ${selectedIndex})
+Correct Answer: "${correctOptionText}" (Index ${correctIndex})
+
+Perform cognitive forensics:
+1. Identify the EXACT cognitive misconception causing this mistake.
+2. Provide a gentle, supportive Re-Teaching Advice Card (2-3 sentences) using an alternate mental model or analogy to permanently clear the confusion.
+Return JSON: { "misconception": "string", "reTeachingAdvice": "string" }`;
+
+            try {
+                const res = await this.callLlm(prompt, 'You are an empathetic AI learning diagnostician.', { maxTokens: 400, jsonMode: true });
+                if (res && res.text) {
+                    const parsed = this.cleanAndParseJson(res.text);
+                    if (parsed?.misconception) detectedMisconception = parsed.misconception;
+                    if (parsed?.reTeachingAdvice) reTeachingAdvice = parsed.reTeachingAdvice;
+                }
+            } catch (_) {}
+        }
+
+        // Commit misconception to persistent cognitive memory
+        EcoSyncStorage.recordMisconception(userId, topic, detectedMisconception, {
+            question: questionText,
+            selected: selectedOptionText,
+            correct: correctOptionText
+        });
+
+        return {
+            topic,
+            misconception: detectedMisconception,
+            reTeachingAdvice,
+            correctAnswer: correctOptionText,
+            explanation: questionObj.explanation || 'Review the state invariant for this operation.'
+        };
+    }
+
+    // -------------------------------------------------------------
+    // 7. INSTANT LIVE DOUBT INTERRUPTION RESOLUTION
+    // -------------------------------------------------------------
+    static async resolveLiveDoubt(session, doubtText, currentStageIndex = 0) {
+        const topic = session.topic || 'Computer Science';
+        const currentStage = session.curriculum?.stages?.[currentStageIndex] || {};
+        const stageTitle = currentStage.title || 'Current Concept';
+
+        let answer = `Regarding "${doubtText}" in the context of ${stageTitle}: Focus on the state invariant. In ${topic}, every step guarantees that memory addresses and structural boundaries remain safely bounded.`;
+
+        if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
+            const prompt = `A student in a live virtual classroom interrupted the lecture on "${topic}" during stage "${stageTitle}".
+Student's Live Doubt: "${doubtText}"
+Provide a direct, crystal-clear 2 to 3 sentence answer using a concise physical analogy or concrete state example.
+Return JSON: { "answer": "string", "quickTip": "string" }`;
+
+            try {
+                const res = await this.callLlm(prompt, 'You are a warm, world-class computer science professor answering a student doubt in real time.', { maxTokens: 350, jsonMode: true });
+                if (res && res.text) {
+                    const parsed = this.cleanAndParseJson(res.text);
+                    if (parsed?.answer) answer = parsed.answer;
+                }
+            } catch (_) {}
+        }
+
+        // Persist doubt in session log
+        EcoSyncStorage.appendDoubt(session.id, {
+            doubt: doubtText,
+            stageIndex: currentStageIndex,
+            stageTitle,
+            answer
+        });
+
+        return {
+            doubt: doubtText,
+            answer,
+            stageTitle,
+            timestamp: new Date().toISOString()
+        };
+    }
+}
+
+module.exports = EcoSyncEngine;

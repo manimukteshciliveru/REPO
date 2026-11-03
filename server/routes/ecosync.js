@@ -1,0 +1,279 @@
+/**
+ * server/routes/ecosync.js
+ * 
+ * Core EduSync / EcoSync REST API Routes.
+ * Mount points:
+ *   /api/edusync
+ *   /api/ecosync
+ */
+
+'use strict';
+
+const express = require('express');
+const router = express.Router();
+const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+
+const EcoSyncStorage = require('../services/ecosyncStorage');
+const EcoSyncKnowledgeGraph = require('../services/ecosyncKnowledgeGraph');
+const EcoSyncEngine = require('../services/ecosyncEngine');
+
+// -------------------------------------------------------------
+// Optional Auth Middleware
+// Supports JWT via cookie, x-auth-token, or Authorization: Bearer
+// Falls back gracefully to a consistent guest session
+// -------------------------------------------------------------
+function optionalAuth(req, res, next) {
+    try {
+        const token = req.cookies?.token || 
+                      req.header('x-auth-token') || 
+                      req.header('authorization')?.replace(/^Bearer\s+/i, '');
+
+        if (token && process.env.JWT_SECRET) {
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                req.user = decoded.user || decoded;
+                req.userId = String(req.user.id || req.user._id || 'guest');
+                return next();
+            } catch (_) {}
+        }
+    } catch (_) {}
+
+    // Fallback: Guest User based on IP or fingerprint
+    const ip = req.ip || req.connection?.remoteAddress || 'local';
+    const guestId = `guest_${crypto.createHash('md5').update(ip).digest('hex').substring(0, 8)}`;
+    req.user = {
+        id: guestId,
+        role: 'guest',
+        name: 'Guest Learner'
+    };
+    req.userId = guestId;
+    next();
+}
+
+router.use(optionalAuth);
+
+// -------------------------------------------------------------
+// 1. UNIFIED EDUCATIONAL ENTRYPOINT
+// POST /api/edusync/learn
+// -------------------------------------------------------------
+router.post('/learn', async (req, res) => {
+    try {
+        const { query, teachMode = false, practiceMode = false } = req.body;
+        if (!query || typeof query !== 'string' || !query.trim()) {
+            return res.status(400).json({ success: false, error: 'Query string is required.' });
+        }
+
+        const userId = req.userId;
+        const studentProfile = EcoSyncStorage.getProfile(userId);
+
+        // 1. Extract canonical topic
+        const topic = EcoSyncEngine.extractTopicFromQuery(query);
+
+        // 2. Detect student intent
+        const intent = EcoSyncEngine.detectStudentIntent(query, teachMode, practiceMode);
+
+        // 3. Assess prerequisite readiness
+        const prereqAssessment = EcoSyncKnowledgeGraph.assessPrerequisites(topic, studentProfile);
+
+        // 4. Generate/fetch full 10-stage universal curriculum
+        const { curriculum, source } = await EcoSyncEngine.generateCurriculum(topic, studentProfile, intent);
+
+        // 5. Create active session
+        const sessionId = `session_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+        const newSession = {
+            id: sessionId,
+            userId,
+            query,
+            topic,
+            intent,
+            source,
+            prerequisites: prereqAssessment,
+            curriculum,
+            currentStageIndex: 0,
+            stageProgress: {},
+            doubts: [],
+            createdAt: new Date().toISOString()
+        };
+
+        EcoSyncStorage.saveSession(sessionId, newSession);
+
+        // Response tailored to intent
+        return res.json({
+            success: true,
+            sessionId,
+            topic,
+            intent,
+            session: newSession,
+            prerequisites: prereqAssessment,
+            curriculum
+        });
+    } catch (err) {
+        console.error('[ecosync] Error in /learn endpoint:', err);
+        return res.status(500).json({ success: false, error: 'Internal educational pipeline error', details: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// 2. MISCONCEPTION FORENSICS & RE-TEACHING
+// POST /api/edusync/diagnose-misconception
+// -------------------------------------------------------------
+router.post('/diagnose-misconception', async (req, res) => {
+    try {
+        const { topic, question, selectedIndex, correctIndex, sessionId } = req.body;
+        if (!topic || question === undefined || selectedIndex === undefined) {
+            return res.status(400).json({ success: false, error: 'Missing required parameters.' });
+        }
+
+        const diagnosis = await EcoSyncEngine.diagnoseMisconception(
+            topic,
+            question,
+            selectedIndex,
+            correctIndex,
+            req.userId
+        );
+
+        return res.json({
+            success: true,
+            diagnosis
+        });
+    } catch (err) {
+        console.error('[ecosync] Error in /diagnose-misconception:', err);
+        return res.status(500).json({ success: false, error: 'Diagnostic forensics failed', details: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// 3. LIVE DOUBT RESOLUTION
+// POST /api/edusync/doubt
+// -------------------------------------------------------------
+router.post('/doubt', async (req, res) => {
+    try {
+        const { sessionId, doubt, currentStageIndex = 0 } = req.body;
+        if (!sessionId || !doubt) {
+            return res.status(400).json({ success: false, error: 'Session ID and doubt text are required.' });
+        }
+
+        const session = EcoSyncStorage.getSession(sessionId);
+        if (!session) {
+            return res.status(404).json({ success: false, error: 'Session not found.' });
+        }
+
+        const resolution = await EcoSyncEngine.resolveLiveDoubt(session, doubt, currentStageIndex);
+
+        return res.json({
+            success: true,
+            resolution
+        });
+    } catch (err) {
+        console.error('[ecosync] Error in /doubt:', err);
+        return res.status(500).json({ success: false, error: 'Failed to resolve live doubt', details: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// 4. GET SESSION DETAILS
+// GET /api/edusync/session/:id
+// -------------------------------------------------------------
+router.get('/session/:id', (req, res) => {
+    try {
+        const session = EcoSyncStorage.getSession(req.params.id);
+        if (!session) {
+            return res.status(404).json({ success: false, error: 'Session not found.' });
+        }
+        return res.json({ success: true, session });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// 5. UPDATE SESSION STAGE & PROGRESS
+// POST /api/edusync/session/:id/progress
+// -------------------------------------------------------------
+router.post('/session/:id/progress', (req, res) => {
+    try {
+        const { stageIndex, completed = true, timeSpentSeconds = 0, score = null } = req.body;
+        const session = EcoSyncStorage.updateSessionStage(req.params.id, stageIndex, {
+            completed,
+            timeSpentSeconds,
+            score
+        });
+
+        if (!session) {
+            return res.status(404).json({ success: false, error: 'Session not found.' });
+        }
+
+        // If stage is summary or last stage, record mastery
+        const totalStages = session.curriculum?.stages?.length || 10;
+        if (stageIndex >= totalStages - 1) {
+            EcoSyncStorage.recordSessionCompletion(req.userId, session.topic, score);
+        }
+
+        return res.json({ success: true, session });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// 6. GET STUDENT PROFILE & COGNITIVE MEMORY
+// GET /api/edusync/profile
+// -------------------------------------------------------------
+router.get('/profile', (req, res) => {
+    try {
+        const profile = EcoSyncStorage.getProfile(req.userId);
+        return res.json({ success: true, profile });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// 7. UPDATE STUDENT TEACHING STYLE PREFERENCE
+// POST /api/edusync/profile/preference
+// -------------------------------------------------------------
+router.post('/profile/preference', (req, res) => {
+    try {
+        const { preferredMethod } = req.body;
+        const valid = ['visual', 'analogy', 'simple', 'code'];
+        if (!valid.includes(preferredMethod)) {
+            return res.status(400).json({ success: false, error: `Invalid method. Must be one of: ${valid.join(', ')}` });
+        }
+
+        const profile = EcoSyncStorage.saveProfile(req.userId, { preferredMethod });
+        return res.json({ success: true, profile });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// 8. CONCEPT RADAR TOPIC LOOKUP
+// GET /api/edusync/concept-radar/:topic
+// -------------------------------------------------------------
+router.get('/concept-radar/:topic', (req, res) => {
+    try {
+        const profile = EcoSyncStorage.getProfile(req.userId);
+        const radar = EcoSyncKnowledgeGraph.assessPrerequisites(req.params.topic, profile);
+        return res.json({ success: true, radar });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// 9. LIST RECENT SESSIONS
+// GET /api/edusync/recent-sessions
+// -------------------------------------------------------------
+router.get('/recent-sessions', (req, res) => {
+    try {
+        const limit = parseInt(req.query.limit, 10) || 10;
+        const sessions = EcoSyncStorage.listRecentSessions(req.userId, limit);
+        return res.json({ success: true, sessions });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+module.exports = router;

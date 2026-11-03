@@ -287,6 +287,9 @@ app.use('/api/broadcast', require('./routes/broadcast'));
 app.use('/api/developer', require('./routes/developer'));
 app.use('/api/knowledge', require('./routes/knowledge'));
 app.use('/api/pipeline', require('./routes/telemetry'));
+app.use('/api/edusync', require('./routes/edusync'));
+app.use('/api/ecosync', require('./routes/ecosync'));
+app.use('/api/teacher-depth', require('./routes/teacherDepth'));
 
 // Global Express Error Middleware Isolation
 app.use(errorMiddleware);
