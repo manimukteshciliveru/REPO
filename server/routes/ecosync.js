@@ -418,4 +418,102 @@ router.get('/connected-quizzes', async (req, res) => {
     }
 });
 
+// -------------------------------------------------------------
+// 9. STUDENT COGNITIVE PROFILE & ADAPTIVE STUDY PLAN
+// GET /api/edusync/profile
+// -------------------------------------------------------------
+router.get('/profile', async (req, res) => {
+    try {
+        const userId = req.userId || 'guest';
+        const profile = EcoSyncStorage.getProfile(userId);
+        const recentSessions = EcoSyncStorage.listRecentSessions(userId, 6);
+
+        // Derive strengths & weaknesses
+        const mastered = profile.topicsMastered || [];
+        const weaknesses = profile.weaknesses || [];
+        const misconceptions = profile.misconceptions || [];
+
+        // Synthesize dynamic personalized recommendations
+        const whatToRevise = weaknesses.length > 0
+            ? weaknesses.slice(0, 3)
+            : ['Fundamentals of Data Structures', 'Time Complexity Analysis'];
+
+        const whatToPractice = weaknesses.length > 0
+            ? weaknesses.map(w => `${w} Diagnostic MCQ Drill`)
+            : ['Array & Pointer Manipulation', 'Recursion & Call Stack Tracing'];
+
+        const whatToLearnNext = mastered.length > 0
+            ? mastered.map(m => `Advanced ${m} & System Design Applications`)
+            : ['Linked Lists & Dynamic Memory', 'Binary Search & Divide-and-Conquer', 'Tree Traversals'];
+
+        // Build personalized study plan
+        const studyPlan = [
+            {
+                step: 1,
+                action: 'Immediate Revision',
+                topic: whatToRevise[0] || 'Core Memory Concepts',
+                goal: 'Eliminate active cognitive misconceptions and address recorded traps',
+                method: profile.preferredMethod || 'visual'
+            },
+            {
+                step: 2,
+                action: 'Diagnostic Practice',
+                topic: whatToPractice[0] || 'Interactive MCQ Arena',
+                goal: 'Reinforce mental models and verify invariant understanding',
+                method: 'practice'
+            },
+            {
+                step: 3,
+                action: 'Next Milestone',
+                topic: whatToLearnNext[0] || 'Graph Algorithms & BFS/DFS',
+                goal: 'Expand knowledge graph frontier into downstream concepts',
+                method: 'live_teacher'
+            }
+        ];
+
+        return res.json({
+            success: true,
+            profile: {
+                userId,
+                preferredMethod: profile.preferredMethod || 'visual',
+                totalSessionsCompleted: profile.totalSessionsCompleted || 0,
+                topicsMastered: mastered,
+                weaknesses,
+                repeatedMistakes: profile.repeatedMistakes || {},
+                misconceptions
+            },
+            recommendations: {
+                whatToRevise,
+                whatToPractice,
+                whatToLearnNext,
+                recommendedMethod: profile.preferredMethod || 'visual',
+                studyPlan
+            },
+            recentSessions
+        });
+    } catch (err) {
+        console.error('[ecosync] /profile error:', err);
+        return res.status(500).json({ success: false, error: 'Failed to retrieve student profile' });
+    }
+});
+
+// -------------------------------------------------------------
+// POST /api/edusync/profile/preference
+// -------------------------------------------------------------
+router.post('/profile/preference', async (req, res) => {
+    try {
+        const userId = req.userId || 'guest';
+        const { preferredMethod } = req.body;
+        if (!preferredMethod) {
+            return res.status(400).json({ success: false, error: 'preferredMethod required' });
+        }
+
+        const updated = EcoSyncStorage.saveProfile(userId, { preferredMethod });
+        return res.json({ success: true, profile: updated });
+    } catch (err) {
+        console.error('[ecosync] /profile/preference error:', err);
+        return res.status(500).json({ success: false, error: 'Failed to update preferences' });
+    }
+});
+
 module.exports = router;

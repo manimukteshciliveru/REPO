@@ -239,11 +239,21 @@ export default function EcoSyncHub() {
 
                 {/* ── Hero Banner ── */}
                 <div className="text-center max-w-3xl mx-auto space-y-4 pt-2">
-                    <div className="inline-flex items-center gap-2 bg-orange-100 text-orange-800 border border-orange-200 px-4 py-1.5 rounded-full shadow-2xs">
-                        <Sparkles size={14} className="text-[#ea580c]" />
-                        <span className="text-[10px] font-black uppercase tracking-widest">
-                            Universal AI Virtual Classroom
-                        </span>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                        <div className="inline-flex items-center gap-2 bg-orange-100 text-orange-800 border border-orange-200 px-4 py-1.5 rounded-full shadow-2xs">
+                            <Sparkles size={14} className="text-[#ea580c]" />
+                            <span className="text-[10px] font-black uppercase tracking-widest">
+                                Universal AI Virtual Classroom
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => navigate('/edusync/profile')}
+                            className="inline-flex items-center gap-1.5 bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-900 border-2 border-slate-200 hover:border-orange-300 px-3.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs"
+                        >
+                            <Brain size={13} className="text-[#ea580c]" />
+                            <span>Cognitive Profile & Study Plan</span>
+                        </button>
                     </div>
 
                     <h1 className="type-page-title font-black text-[#0f172a] italic tracking-tight">

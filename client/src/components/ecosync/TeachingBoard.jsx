@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle, XCircle, Loader2, Sparkles, BookOpen, AlertTriangle, ArrowRight } from 'lucide-react';
@@ -6,6 +6,7 @@ import api from '../../utils/api';
 import { ecosyncToast } from '../../utils/ecosyncToast';
 import DiagramViewer from './DiagramViewer';
 import CodeSnippetViewer from './CodeSnippetViewer';
+import WhiteboardCanvas from './WhiteboardCanvas';
 
 const STAGE_ICONS = {
     fundamentals: '📋',
@@ -31,6 +32,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
     const [mcqFeedback, setMcqFeedback] = useState({});
     const [diagnosing, setDiagnosing] = useState(null);
     const [connectedQuizzes, setConnectedQuizzes] = useState([]);
+    const boardContainerRef = useRef(null);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -118,7 +120,9 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
     };
 
     return (
-        <div className={`space-y-6 ${className}`}>
+        <div ref={boardContainerRef} className={`relative space-y-6 ${className}`}>
+            {/* ── Interactive Whiteboard Layer (Draw, Highlight, Eraser, Snapshot) ── */}
+            <WhiteboardCanvas containerRef={boardContainerRef} />
 
             {/* Stage Header */}
             <div className="flex items-center gap-3 pb-4 border-b-2 border-slate-100">

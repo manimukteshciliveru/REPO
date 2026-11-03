@@ -50,8 +50,9 @@ const AdminStudentPromote = lazyWithSuspense(() => import('./pages/AdminStudentP
 const AdminStudentProfile = lazyWithSuspense(() => import('./pages/AdminStudentProfile'));
 
 // ─── EduSync / EcoSync AI Classroom ─────────────────────────────────────────
-const EcoSyncHub            = lazyWithSuspense(() => import('./pages/EcoSync/EcoSyncHub'));
-const LiveTeachingSession   = lazyWithSuspense(() => import('./pages/EcoSync/LiveTeachingSession'));
+const EcoSyncHub              = lazyWithSuspense(() => import('./pages/EcoSync/EcoSyncHub'));
+const LiveTeachingSession     = lazyWithSuspense(() => import('./pages/EcoSync/LiveTeachingSession'));
+const StudentCognitiveProfile = lazyWithSuspense(() => import('./pages/EcoSync/StudentCognitiveProfile'));
 
 // ─── Teacher Depth Analysis ───────────────────────────────────────────────────
 const TeacherDepthUpload  = lazyWithSuspense(() => import('./pages/TeacherDepth/TeacherDepthUpload'));
@@ -150,6 +151,7 @@ function AnimatedRoutes() {
                     {/* ── EduSync / EcoSync AI Classroom ── */}
                     <Route path="/edusync"             element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><EcoSyncHub /></ProtectedRoute></FadeTransition>} />
                     <Route path="/edusync/session/:id" element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><LiveTeachingSession /></ProtectedRoute></FadeTransition>} />
+                    <Route path="/edusync/profile"     element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><StudentCognitiveProfile /></ProtectedRoute></FadeTransition>} />
 
                     {/* ── Teacher Depth Analysis ── */}
                     <Route path="/teacher-depth"            element={<FadeTransition><ProtectedRoute roles={['teacher', 'admin']}><TeacherDepthUpload /></ProtectedRoute></FadeTransition>} />
