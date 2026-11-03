@@ -184,3 +184,4 @@ See `server/.env.example` for the complete list with descriptions. Key variables
 | `/api/me/data-export` | GET | GDPR data export |
 | `/api/me/data` | DELETE | GDPR data deletion |
 | `/api/me/consent` | POST | GDPR consent management |
+
