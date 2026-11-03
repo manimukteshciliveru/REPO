@@ -1,0 +1,79 @@
+{
+  "test_s1": {
+    "studentId": "test_s1",
+    "studentName": "Learner",
+    "createdAt": "2026-11-03T12:02:19.852Z",
+    "concepts": {
+      "Polymorphism": {
+        "concept": "Polymorphism",
+        "unit": "General",
+        "masteryScore": 96,
+        "status": "INTRODUCED",
+        "attempts": 1,
+        "correctCount": 1,
+        "recentWindow": [
+          1
+        ],
+        "historicalAccuracy": 100,
+        "difficultyBreakdown": {
+          "easy": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "medium": {
+            "attempts": 1,
+            "correct": 1
+          },
+          "hard": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "cognitiveLevels": {
+          "Remember": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Understand": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Apply": {
+            "attempts": 1,
+            "correct": 1
+          },
+          "Analyze": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Evaluate": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "sources": [
+          "quiz"
+        ],
+        "misconceptions": [],
+        "distractorErrors": {},
+        "lastAttemptedAt": "2026-11-03T12:02:19.852Z"
+      }
+    },
+    "timeline": [
+      {
+        "timestamp": "2026-11-03T12:02:19.852Z",
+        "concept": "Polymorphism",
+        "source": "quiz",
+        "isCorrect": true,
+        "unit": "General"
+      }
+    ],
+    "stats": {
+      "totalEvents": 1,
+      "quizzesAttempted": 1,
+      "assignmentsCompleted": 0,
+      "gamesPlayed": 0
+    },
+    "updatedAt": "2026-11-03T12:02:19.852Z"
+  }
+}

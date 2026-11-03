@@ -189,15 +189,15 @@ router.post('/generate-quiz', async (req, res) => {
             targetConcepts = [topic.trim()];
         }
 
-        // Synthesize questions
-        const questions = await TeacherDepthEngine.generateQuizQuestions({
-            topic: topic.trim(),
+        // Synthesize Prerequisite-Aware questions using Context Hierarchy
+        const questions = await TeacherDepthEngine.generatePrerequisiteAwareMCQs({
+            teacherId,
             className: className.trim(),
-            mode,
-            concepts: targetConcepts,
-            transcript,
+            currentUnit: req.body.unit || 'Current Unit',
+            currentTopic: topic.trim(),
             count: Math.min(15, Math.max(3, parseInt(questionCount, 10) || 5)),
-            difficulty
+            difficulty: difficulty || 'Medium',
+            prerequisiteThreshold: 0.70
         });
 
         // Generate unique 6-digit join code

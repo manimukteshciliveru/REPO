@@ -117,9 +117,14 @@ export default function GenerateQuizModal({
                             <>
                                 {/* Mode Selector */}
                                 <div className="space-y-2">
-                                    <label className="text-xs font-black uppercase tracking-wider text-[#334155] block">
-                                        Assessment Strategy
-                                    </label>
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-xs font-black uppercase tracking-wider text-[#334155] block">
+                                            Assessment Strategy
+                                        </label>
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-[#ea580c] bg-orange-100 border border-orange-200 px-2 py-0.5 rounded-full">
+                                            80/20 Context Hierarchy
+                                        </span>
+                                    </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <button
                                             type="button"
@@ -135,7 +140,7 @@ export default function GenerateQuizModal({
                                                 <span>Taught Concepts</span>
                                             </div>
                                             <p className={`text-[11px] font-semibold mt-1 leading-tight ${mode === 'covered' ? 'text-orange-100' : 'text-slate-500'}`}>
-                                                Test concepts explained in this class ({availableCovered.length || 'All'} topics)
+                                                Current unit ({availableCovered.length || 'All'}) + historical prerequisites
                                             </p>
                                         </button>
 
@@ -157,6 +162,17 @@ export default function GenerateQuizModal({
                                             </p>
                                         </button>
                                     </div>
+                                </div>
+
+                                {/* Prerequisite-Aware Context Hierarchy Info */}
+                                <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950 font-semibold space-y-1">
+                                    <div className="flex items-center gap-1.5 font-black text-amber-900">
+                                        <span>🔗</span>
+                                        <span>Prerequisite-Aware Context Hierarchy Active</span>
+                                    </div>
+                                    <p className="text-[11px] text-amber-900/80 leading-relaxed">
+                                        Synthesizes 80–90% questions on <strong>{topic}</strong> while automatically anchoring relevant prerequisites from previous class lectures (Relevance threshold &ge; 0.70).
+                                    </p>
                                 </div>
 
                                 {/* Active Concepts Preview */}
@@ -282,6 +298,22 @@ export default function GenerateQuizModal({
                                         </button>
                                     </div>
                                 </div>
+
+                                {/* Prerequisites Anchored Telemetry */}
+                                {generatedQuiz.prerequisitesUsed?.length > 0 && (
+                                    <div className="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 text-left space-y-1.5">
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-orange-950 block">
+                                            🔗 Context Hierarchy — Prerequisites Anchored:
+                                        </span>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {generatedQuiz.prerequisitesUsed.map((p, i) => (
+                                                <span key={i} className="text-xs font-bold bg-white text-orange-900 border border-orange-200 px-2.5 py-0.5 rounded-xl shadow-2xs">
+                                                    {p}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Action Buttons */}
                                 <div className="space-y-3 pt-2">
