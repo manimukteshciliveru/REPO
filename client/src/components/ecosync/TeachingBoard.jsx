@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle, XCircle, Loader2, Sparkles, BookOpen, AlertTriangle, ArrowRight } from 'lucide-react';
 import api from '../../utils/api';
@@ -29,6 +30,22 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, classNa
     const [mcqAnswers, setMcqAnswers] = useState({});
     const [mcqFeedback, setMcqFeedback] = useState({});
     const [diagnosing, setDiagnosing] = useState(null);
+    const [connectedQuizzes, setConnectedQuizzes] = useState([]);
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        if (stage?.id === 'summary' && topic) {
+            let active = true;
+            api.get('/edusync/connected-quizzes?topic=' + encodeURIComponent(topic))
+                .then(res => {
+                    if (active && res.data?.quizzes) {
+                        setConnectedQuizzes(res.data.quizzes);
+                    }
+                })
+                .catch(() => {});
+            return () => { active = false; };
+        }
+    }, [stage?.id, topic]);
 
     if (!stage) {
         return (
@@ -428,6 +445,44 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, classNa
                             </div>
                         </div>
                     )}
+                    
+                    {/* Real Faculty Quizzes & Assignments */}
+                    {connectedQuizzes.length > 0 && (
+                        <div>
+                            <SectionLabel>📝 Real Faculty Quizzes & Assignments</SectionLabel>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {connectedQuizzes.map((q, i) => (
+                                    <div
+                                        key={q.id || i}
+                                        className="p-4 rounded-2xl bg-orange-50/80 border-2 border-orange-200 shadow-2xs space-y-2 hover:border-orange-300 transition-all"
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <span className="font-mono text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded-lg border border-slate-800">
+                                                PIN: {q.joinCode}
+                                            </span>
+                                            <span className="text-[10px] font-black uppercase text-orange-900 bg-orange-100 border border-orange-200 px-2 py-0.5 rounded-full">
+                                                {q.difficulty || 'Medium'}
+                                            </span>
+                                        </div>
+                                        <h4 className="text-xs font-black text-[#0f172a] line-clamp-1">{q.title}</h4>
+                                        <div className="pt-2 flex items-center justify-between border-t border-orange-200/60">
+                                            <span className="text-[11px] text-slate-500 font-bold">{q.questionCount || 5} Questions</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => navigate('/live-room-student/' + q.joinCode)}
+                                                className="px-3.5 py-1.5 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center gap-1 cursor-pointer border-none"
+                                                style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                            >
+                                                <span>Attempt</span>
+                                                <ArrowRight size={12} className="text-white" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {content.cheatSheet?.length > 0 && (
                         <div>
                             <SectionLabel>📋 Quick Cheat Sheet</SectionLabel>

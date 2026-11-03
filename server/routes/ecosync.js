@@ -276,4 +276,78 @@ router.get('/recent-sessions', (req, res) => {
     }
 });
 
+
+// -------------------------------------------------------------
+// 10. CONNECTED QUIZZES & ASSIGNMENTS FOR A TOPIC
+// GET /api/edusync/connected-quizzes
+// -------------------------------------------------------------
+router.get('/connected-quizzes', async (req, res) => {
+    try {
+        const topic = (req.query.topic || '').trim();
+        const prisma = require('../lib/prisma');
+
+        let quizzes = [];
+        if (topic) {
+            quizzes = await prisma.quiz.findMany({
+                where: {
+                    isActive: true,
+                    isTemplate: false,
+                    OR: [
+                        { title: { contains: topic, mode: 'insensitive' } },
+                        { description: { contains: topic, mode: 'insensitive' } }
+                    ]
+                },
+                select: {
+                    id: true,
+                    title: true,
+                    description: true,
+                    joinCode: true,
+                    difficulty: true,
+                    timerPerQuestion: true,
+                    questions: true,
+                    createdAt: true
+                },
+                take: 6,
+                orderBy: { createdAt: 'desc' }
+            });
+        }
+
+        // If none found by strict topic, get general active quizzes
+        if (quizzes.length === 0) {
+            quizzes = await prisma.quiz.findMany({
+                where: { isActive: true, isTemplate: false },
+                select: {
+                    id: true,
+                    title: true,
+                    description: true,
+                    joinCode: true,
+                    difficulty: true,
+                    timerPerQuestion: true,
+                    questions: true,
+                    createdAt: true
+                },
+                take: 4,
+                orderBy: { createdAt: 'desc' }
+            });
+        }
+
+        const formatted = quizzes.map(q => ({
+            id: q.id,
+            title: q.title,
+            description: q.description,
+            joinCode: q.joinCode,
+            difficulty: q.difficulty,
+            timerPerQuestion: q.timerPerQuestion,
+            questionCount: Array.isArray(q.questions) ? q.questions.length : 5,
+            createdAt: q.createdAt
+        }));
+
+        return res.json({ success: true, quizzes: formatted });
+    } catch (err) {
+        console.error('[ecosync] /connected-quizzes error:', err);
+        console.warn('[ecosync] /connected-quizzes db unavailable, returning empty list:', err.message);
+        return res.json({ success: true, quizzes: [] });
+    }
+});
+
 module.exports = router;

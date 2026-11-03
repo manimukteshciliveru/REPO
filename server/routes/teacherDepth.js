@@ -144,5 +144,110 @@ router.get('/dimensions', (_req, res) => {
     }
 });
 
+
+// ─── POST /api/teacher-depth/generate-quiz ───────────────────────────────────
+// Automatically synthesize and store a live assessment in Prisma from lecture topics
+router.post('/generate-quiz', async (req, res) => {
+    try {
+        const {
+            sessionId,
+            topic,
+            className,
+            mode = 'covered', // 'covered' | 'missed' | 'full'
+            concepts = [],
+            questionCount = 5,
+            difficulty = 'Medium'
+        } = req.body;
+
+        if (!topic || !topic.trim()) {
+            return res.status(400).json({ success: false, error: 'Topic is required.' });
+        }
+        if (!className || !className.trim()) {
+            return res.status(400).json({ success: false, error: 'Class name is required.' });
+        }
+
+        const teacherId = String(req.user.id || req.user._id);
+        const prisma = require('../lib/prisma');
+
+        // Extract concepts & transcript from session if available
+        let targetConcepts = Array.isArray(concepts) ? [...concepts] : [];
+        let transcript = '';
+        if (sessionId) {
+            const session = TeacherDepthEngine.getSession(sessionId);
+            if (session) {
+                transcript = session.transcript || '';
+                if (targetConcepts.length === 0) {
+                    if (mode === 'missed') {
+                        targetConcepts = session.coverageGaps?.missed || [];
+                    } else if (mode === 'covered') {
+                        targetConcepts = session.coverageGaps?.covered || [];
+                    }
+                }
+            }
+        }
+        if (targetConcepts.length === 0) {
+            targetConcepts = [topic.trim()];
+        }
+
+        // Synthesize questions
+        const questions = await TeacherDepthEngine.generateQuizQuestions({
+            topic: topic.trim(),
+            className: className.trim(),
+            mode,
+            concepts: targetConcepts,
+            transcript,
+            count: Math.min(15, Math.max(3, parseInt(questionCount, 10) || 5)),
+            difficulty
+        });
+
+        // Generate unique 6-digit join code
+        let joinCode;
+        for (let attempt = 0; attempt < 10; attempt++) {
+            const candidate = Math.floor(100000 + Math.random() * 900000).toString();
+            const exists = await prisma.quiz.findUnique({ where: { joinCode: candidate } });
+            if (!exists) {
+                joinCode = candidate;
+                break;
+            }
+        }
+        if (!joinCode) joinCode = Date.now().toString().slice(-6);
+
+        const quizTitle = `${topic.trim()} — ${mode === 'missed' ? 'Catch-Up Quiz' : 'Lecture Assessment'} (${className.trim()})`;
+        const quizDescription = `Generated from Teacher Depth Analysis for ${className.trim()}. Focus: ${mode === 'missed' ? 'Missed concepts reinforcement' : 'Core lecture mastery'}. Concepts: ${targetConcepts.slice(0, 4).join(', ')}`;
+
+        const newQuiz = await prisma.quiz.create({
+            data: {
+                title: quizTitle,
+                description: quizDescription,
+                questions,
+                createdById: teacherId,
+                isActive: true,
+                isTemplate: false,
+                joinCode,
+                difficulty: difficulty || 'Medium',
+                timerPerQuestion: 30,
+                duration: 0,
+                timerType: 'timePerQuestion',
+                accessType: 'private'
+            }
+        });
+
+        return res.json({
+            success: true,
+            quiz: {
+                id: newQuiz.id,
+                title: newQuiz.title,
+                joinCode: newQuiz.joinCode,
+                questionsCount: questions.length,
+                difficulty: newQuiz.difficulty
+            },
+            message: `Quiz generated successfully with PIN: ${newQuiz.joinCode}`
+        });
+    } catch (err) {
+        console.error('[teacherDepth] /generate-quiz error:', err);
+        return res.status(500).json({ success: false, error: 'Failed to generate quiz', details: err.message });
+    }
+});
+
 module.exports = router;
 

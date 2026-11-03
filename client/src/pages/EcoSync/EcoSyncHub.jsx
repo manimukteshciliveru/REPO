@@ -74,6 +74,7 @@ export default function EcoSyncHub() {
     const [error, setError] = useState(null);
     const [isListening, setIsListening] = useState(false);
     const [recentSessions, setRecentSessions] = useState([]);
+    const [connectedQuizzes, setConnectedQuizzes] = useState([]);
 
     const inputRef = useRef(null);
     const recognitionRef = useRef(null);
@@ -88,6 +89,18 @@ export default function EcoSyncHub() {
         }
         fetchRecent();
     }, []);
+
+    // Fetch connected quizzes matching student topics
+    useEffect(() => {
+        async function fetchQuizzes() {
+            try {
+                const res = await api.get('/edusync/connected-quizzes' + (query.trim() ? '?topic=' + encodeURIComponent(query.trim()) : ''));
+                if (res.data?.quizzes) setConnectedQuizzes(res.data.quizzes);
+            } catch (_) {}
+        }
+        fetchQuizzes();
+    }, [query]);
+
 
     const handleModeToggle = (mode) => {
         if (mode === 'teach') {
@@ -360,6 +373,67 @@ export default function EcoSyncHub() {
                         ))}
                     </div>
                 </div>
+
+                
+                {/* ── Connected Class Quizzes & Assignments ── */}
+                {connectedQuizzes.length > 0 && (
+                    <div className="space-y-4 pt-2">
+                        <div className="flex items-center justify-between px-1">
+                            <div className="flex items-center gap-2">
+                                <BookOpen size={16} className="text-[#ea580c]" />
+                                <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                                    Class Quizzes & Assignments for Your Topics
+                                </h2>
+                            </div>
+                            <span className="text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-800 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                                Tested by Faculty
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {connectedQuizzes.map((q, i) => (
+                                <div
+                                    key={q.id || i}
+                                    className="bg-white border-2 border-slate-200 hover:border-orange-300 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4 group"
+                                >
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <span className="font-mono text-xs font-black bg-slate-900 text-white px-2.5 py-0.5 rounded-lg border border-slate-800 shadow-2xs">
+                                                PIN: {q.joinCode}
+                                            </span>
+                                            <span className="text-[10px] font-black uppercase tracking-wider bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">
+                                                {q.difficulty || 'Medium'}
+                                            </span>
+                                        </div>
+                                        <h3 className="text-sm font-black text-[#0f172a] line-clamp-2 group-hover:text-orange-600 transition-colors">
+                                            {q.title}
+                                        </h3>
+                                        {q.description && (
+                                            <p className="text-xs text-slate-500 font-semibold line-clamp-2">
+                                                {q.description}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                                        <span className="text-[11px] text-slate-500 font-bold">
+                                            {q.questionCount || 5} Questions
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate('/live-room-student/' + q.joinCode)}
+                                            className="px-4 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center gap-1.5 cursor-pointer border-none"
+                                            style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                        >
+                                            <span>Attempt</span>
+                                            <ArrowRight size={12} className="text-white" />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* ── Recent Sessions (if available) ── */}
                 {recentSessions.length > 0 && (

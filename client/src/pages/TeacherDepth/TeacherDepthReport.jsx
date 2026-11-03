@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import api from '../../utils/api';
+import GenerateQuizModal from '../../components/ecosync/GenerateQuizModal';
+import { Sparkles, Target } from 'lucide-react';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -200,7 +202,17 @@ export default function TeacherDepthReport() {
           <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-slate-500 font-semibold">Loading report…</p>
         </div>
-      </DashboardLayout>
+        <GenerateQuizModal
+        isOpen={quizModalOpen}
+        onClose={() => setQuizModalOpen(false)}
+        topic={report.topic}
+        className={report.className}
+        sessionId={report.sessionId}
+        defaultMode={quizModalMode}
+        availableCovered={report.coverageGaps?.covered || []}
+        availableMissed={report.coverageGaps?.missed || []}
+      />
+    </DashboardLayout>
     );
   }
 
@@ -339,6 +351,48 @@ export default function TeacherDepthReport() {
 
         {/* ── Content ── */}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col gap-8">
+
+          {/* ── Auto-Assessment & Quiz Generator ── */}
+          <div className="bg-gradient-to-r from-orange-50/80 via-white to-amber-50/60 border-2 border-orange-200/90 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <div className="flex items-center gap-2">
+                <span className="p-1.5 rounded-xl bg-orange-100 text-[#ea580c]">
+                  <Sparkles size={16} />
+                </span>
+                <span className="text-[10px] font-black uppercase tracking-wider text-orange-800 bg-orange-100 px-2.5 py-0.5 rounded-full border border-orange-200">
+                  Classroom Assessment Generator
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black text-[#0f172a] italic tracking-tight">
+                Turn This Lecture Into an Assessment
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
+                Automatically generate a live assessment from the concepts explained in this class ({report.coverageGaps?.covered?.length || 0} covered) or create a reinforcement quiz on missed topics ({report.coverageGaps?.missed?.length || 0} gaps).
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full md:w-auto">
+              <button
+                type="button"
+                onClick={() => openQuizModal('covered')}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-md hover:shadow-xl transition-all cursor-pointer border-none"
+                style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+              >
+                <Zap size={16} className="text-white fill-white" />
+                <span>Quiz on Taught Topics</span>
+              </button>
+              {report.coverageGaps?.missed?.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => openQuizModal('missed')}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-orange-50 text-orange-800 border-2 border-orange-300 font-black text-xs uppercase tracking-wider shadow-2xs transition-all cursor-pointer"
+                >
+                  <Target size={16} className="text-[#ea580c]" />
+                  <span>Catch-Up Quiz ({report.coverageGaps.missed.length} Gaps)</span>
+                </button>
+              )}
+            </div>
+          </div>
 
           {/* Radar chart */}
           <Section icon={Activity} title="Dimension Radar" accent>

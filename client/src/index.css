@@ -247,7 +247,7 @@ body.sidebar-open {
 [data-theme="india"] .bg-\[\#133E87\]\/10,
 [data-theme="india"] .bg-\[\#133E87\]\/15,
 [data-theme="india"] .bg-\[\#133E87\]\/20,
-[data-theme="india"] [class*="bg-blue-"]:not(.bg-white) {
+[data-theme="india"] [class*="bg-blue-"]:not(.bg-white):not(button):not([role="button"]):not(.btn-solid):not(.btn) {
   background-color: #FFF7ED !important;
 }
 
@@ -2453,7 +2453,7 @@ input.global-search-input:focus,
 [data-theme="india"] .bg-teal-500\/10,
 [data-theme="india"] .bg-teal-400\/10,
 [data-theme="india"] .bg-teal-300\/10,
-[data-theme="india"] [class*="bg-teal-"] {
+[data-theme="india"] [class*="bg-teal-"]:not(button):not([role="button"]):not(.btn-solid):not(.btn):not(.bg-teal-600):not(.bg-teal-700):not(.bg-teal-800) {
   background-color: rgba(15, 117, 71, 0.08) !important;
 }
 
@@ -2472,7 +2472,7 @@ input.global-search-input:focus,
 
 [data-theme="india"] .bg-purple-500\/10,
 [data-theme="india"] .bg-purple-400\/10,
-[data-theme="india"] [class*="bg-purple-"]:not(.bg-white) {
+[data-theme="india"] [class*="bg-purple-"]:not(.bg-white):not(button):not([role="button"]):not(.btn-solid):not(.btn) {
   background-color: rgba(217, 107, 39, 0.08) !important;
 }
 
@@ -2502,6 +2502,30 @@ input.global-search-input:focus,
 
 [data-theme="india"] .border-white\/20 {
   border-color: rgba(217, 107, 39, 0.2) !important;
+}
+
+/* Ensure buttons and action pills ALWAYS retain solid vibrant colors */
+button.bg-teal-600,
+button[class*="bg-teal-6"],
+button[class*="bg-teal-7"],
+[role="button"].bg-teal-600 {
+  background-color: #0d9488 !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+button.bg-orange-600,
+button[class*="bg-orange-"],
+button[class*="bg-[#ea580c]"],
+.btn-solid-orange {
+  background-color: #ea580c !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+.icon-box-solid {
+  opacity: 1 !important;
+  color: #ffffff !important;
 }
 
 /* ─── CELESTIAL THEME — Additional consistency overrides ──────────────── */
@@ -3188,4 +3212,27 @@ button:disabled .option-shape-icon {
   font-variant-ligatures: none;
   -webkit-font-variant-ligatures: none;
   text-rendering: optimizeLegibility;
+}
+
+/* ─── UNIVERSAL BUTTON & ICON COLOR VIBRANCY PROTECTION ─────────────────── */
+/* Prevents any container-level or theme-level opacity/washout on buttons & icons */
+button:not(:disabled):not(.btn-ghost):not(.btn-outline),
+[role="button"]:not([aria-disabled="true"]):not(.btn-ghost):not(.btn-outline),
+.btn-solid,
+.btn-primary,
+.btn-solid-orange {
+  opacity: 1 !important;
+}
+
+/* Ensure SVG icons inside active buttons and badges stay vivid */
+button:not(:disabled) svg,
+[role="button"] svg,
+.icon-box-solid svg {
+  opacity: 1 !important;
+}
+
+/* Fix any remaining diamond question mark corrupted font renders */
+body, button, input, textarea, select {
+  font-family: inherit;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }

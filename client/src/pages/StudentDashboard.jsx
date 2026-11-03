@@ -433,29 +433,29 @@ export default function StudentDashboard() {
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.5, delay: 0.15 }}
-                        className="w-full max-w-2xl mx-auto bg-gradient-to-br from-violet-50 via-white to-indigo-50 border-2 border-violet-200/80 rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md relative overflow-hidden"
+                        className="w-full max-w-2xl mx-auto bg-gradient-to-br from-orange-50 via-white to-amber-50 border-2 border-orange-200/90 rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md relative overflow-hidden"
                     >
-                        <div className="absolute inset-0 opacity-5 pointer-events-none" style={{ background: 'radial-gradient(circle at 80% 50%, #7c3aed 0%, transparent 60%)' }} />
+                        <div className="absolute inset-0 opacity-5 pointer-events-none" style={{ background: 'radial-gradient(circle at 80% 50%, #ea580c 0%, transparent 60%)' }} />
                         <div className="flex items-center gap-4 z-10">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md">
-                                <Sparkles size={22} className="text-white" />
+                            <div className="w-12 h-12 rounded-2xl bg-[#ea580c] text-white flex items-center justify-center shrink-0 shadow-md" style={{ backgroundColor: '#ea580c', color: '#ffffff' }}>
+                                <Sparkles size={22} className="text-white fill-white" style={{ color: '#ffffff' }} />
                             </div>
                             <div>
                                 <div className="flex items-center gap-2 mb-0.5">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-violet-700 bg-violet-100 px-2.5 py-1 rounded-full border border-violet-200">AI-Powered</span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-indigo-700 bg-indigo-100 px-2.5 py-1 rounded-full border border-indigo-200">New</span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-orange-800 bg-orange-100 px-2.5 py-0.5 rounded-full border border-orange-200">AI-Powered</span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-200">Live Classroom</span>
                                 </div>
                                 <h3 className="text-base font-black text-[#0f172a] tracking-tight">EduSync AI Classroom</h3>
-                                <p className="text-xs text-slate-500 font-semibold mt-0.5">Learn any topic with live 10-stage AI teaching, voice narration and doubt chat.</p>
+                                <p className="text-xs text-slate-500 font-semibold mt-0.5">Learn any topic with 10-stage blueprints, voice narration, and real class quizzes.</p>
                             </div>
                         </div>
                         <button
                             onClick={() => navigate('/edusync')}
-                            className="shrink-0 flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-black text-xs uppercase tracking-wider px-5 py-3 rounded-2xl shadow-md hover:shadow-lg active:scale-95 transition-all border-none outline-none cursor-pointer z-10"
-                            style={{ color: '#ffffff' }}
+                            className="shrink-0 flex items-center gap-2 bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider px-5 py-3.5 rounded-2xl shadow-md hover:shadow-lg active:scale-95 transition-all border-none outline-none cursor-pointer z-10"
+                            style={{ backgroundColor: '#ea580c', color: '#ffffff', opacity: 1 }}
                         >
-                            <Sparkles size={14} />
-                            Open AI Classroom
+                            <Sparkles size={14} className="text-white fill-white" />
+                            <span>Open AI Classroom</span>
                         </button>
                     </motion.div>
 {/* Tab Controls */}

@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import api from '../../utils/api';
+import GenerateQuizModal from '../../components/ecosync/GenerateQuizModal';
+import { Zap, Target, Sparkles } from 'lucide-react';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -292,7 +294,7 @@ function SessionHistory() {
 
 // ─── Tab 2: Class Ledger ───────────────────────────────────────────────────────
 
-function ClassLedger() {
+function ClassLedger({ onGenerateQuiz }) {
   const [ledger, setLedger] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -448,6 +450,32 @@ function ClassLedger() {
                 )}
               </div>
             )}
+
+            {/* Quick Assessment Actions */}
+            {!isEmpty && (
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                {taught.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onGenerateQuiz && onGenerateQuiz(cls, 'covered', taught, missed)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#ea580c] border border-orange-200 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
+                  >
+                    <Zap size={12} />
+                    <span>Create Quiz for {cls}</span>
+                  </button>
+                )}
+                {missed.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onGenerateQuiz && onGenerateQuiz(cls, 'missed', taught, missed)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
+                  >
+                    <Target size={12} />
+                    <span>Create Gap-Fill Quiz</span>
+                  </button>
+                )}
+              </div>
+            )}
           </motion.div>
         );
       })}
@@ -465,6 +493,25 @@ const TABS = [
 export default function TeacherDepthHistory() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('sessions');
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    className: '',
+    topic: '',
+    mode: 'covered',
+    availableCovered: [],
+    availableMissed: []
+  });
+
+  const handleOpenQuizModal = (cls, mode, covered, missed) => {
+    setModalConfig({
+      isOpen: true,
+      className: cls,
+      topic: covered[0] || missed[0] || cls,
+      mode,
+      availableCovered: covered,
+      availableMissed: missed
+    });
+  };
 
   return (
     <DashboardLayout role="teacher">
@@ -519,11 +566,20 @@ export default function TeacherDepthHistory() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
             >
-              {activeTab === 'sessions' ? <SessionHistory /> : <ClassLedger />}
+              {activeTab === 'sessions' ? <SessionHistory /> : <ClassLedger onGenerateQuiz={handleOpenQuizModal} />}
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
+      <GenerateQuizModal
+        isOpen={modalConfig.isOpen}
+        onClose={() => setModalConfig(prev => ({ ...prev, isOpen: false }))}
+        topic={modalConfig.topic}
+        className={modalConfig.className}
+        defaultMode={modalConfig.mode}
+        availableCovered={modalConfig.availableCovered}
+        availableMissed={modalConfig.availableMissed}
+      />
     </DashboardLayout>
   );
 }
