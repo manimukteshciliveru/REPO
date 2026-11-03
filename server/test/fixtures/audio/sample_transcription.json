@@ -1,0 +1,23 @@
+{
+  "text": "Welcome everyone. In today's session we will discuss polymorphism, dynamic method dispatch, and interface segregation. For instance, when a method is invoked on a base reference pointing to a derived object, runtime polymorphism ensures the derived implementation is executed.",
+  "words": [
+    { "w": "Welcome", "start": 0.5, "end": 0.9 },
+    { "w": "everyone.", "start": 0.95, "end": 1.4 },
+    { "w": "In", "start": 1.5, "end": 1.7 },
+    { "w": "today's", "start": 1.75, "end": 2.1 },
+    { "w": "session", "start": 2.15, "end": 2.6 },
+    { "w": "we", "start": 2.65, "end": 2.8 },
+    { "w": "will", "start": 2.85, "end": 3.0 },
+    { "w": "discuss", "start": 3.05, "end": 3.5 },
+    { "w": "polymorphism,", "start": 3.55, "end": 4.3 },
+    { "w": "dynamic", "start": 4.35, "end": 4.8 },
+    { "w": "method", "start": 4.85, "end": 5.2 },
+    { "w": "dispatch,", "start": 5.25, "end": 5.8 },
+    { "w": "and", "start": 5.85, "end": 6.0 },
+    { "w": "interface", "start": 6.05, "end": 6.6 },
+    { "w": "segregation.", "start": 6.65, "end": 7.4 }
+  ],
+  "durationSec": 15,
+  "language": "en",
+  "provider": "mock:fixture"
+}

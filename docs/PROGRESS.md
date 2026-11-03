@@ -10,4 +10,5 @@
 | 1.5 | DONE | 88d513b | Enforced 80/20 bucketing in code, item validation, option shuffle, and seeded-ledger integration test |
 | 1.6 | DONE | 02f3f8c | Prompt injection defense with delimited data, PII scrubbing (Indian names/IDs), signed guest token, token budget rate limiter, and GDPR endpoints |
 | 2.1 | DONE | 8a9f740 | PostgreSQL event-sourced storage with 14 Prisma models, resilient repository layer, advisory locking, migration/replay scripts, and 200-event concurrency test |
-| 2.2 | DONE | pending | Resilient LLM Gateway with per-provider circuit breakers, model whitelist, timeouts, token accounting, and sub-5ms semantic cache |
+| 2.2 | DONE | 294d5d3 | Resilient LLM Gateway with per-provider circuit breakers, model whitelist, timeouts, token accounting, and sub-5ms semantic cache |
+| 2.3 | DONE | pending | Heavy async job processing (202 Accepted), SSE stage streaming, resilient queue with DLQ, and Whisper transcription pipeline |

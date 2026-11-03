@@ -18,6 +18,19 @@
 const express = require('express');
 const router = express.Router();
 const TeacherDepthEngine = require('../services/teacherDepthEngine');
+const { defaultQueue } = require('../services/queue/jobQueue');
+
+// Register async background worker for teacher depth analysis
+defaultQueue.registerWorker('TEACHER_DEPTH_ANALYSIS', async (job, { setProgress, complete }) => {
+    setProgress('TRANSCRIBING', 20);
+    setProgress('EVALUATING', 60);
+    const result = await TeacherDepthEngine.analyzeDepth(job.payload);
+    setProgress('GENERATING_MCQS', 85);
+    complete({
+        ...result,
+        resultUrl: `/api/teacher-depth/session/${result.sessionId}`
+    });
+});
 
 // Reuse auth middleware
 const authMiddleware = require('../middleware/authMiddleware');
@@ -73,6 +86,52 @@ router.post('/analyze', async (req, res) => {
     } catch (err) {
         console.error('[teacherDepth] /analyze error:', err);
         return res.status(500).json({ success: false, error: 'Analysis pipeline error', details: err.message });
+    }
+});
+
+// ─── POST /api/teacher-depth/sessions (Async Job Submission) ─────────────────
+router.post('/sessions', async (req, res) => {
+    try {
+        const {
+            transcript,
+            topic,
+            className,
+            level = 'intermediate',
+            durationSec = 0,
+            audioTitle = ''
+        } = req.body;
+
+        if (!transcript || typeof transcript !== 'string' || transcript.trim().length < 50) {
+            return res.status(400).json({
+                success: false,
+                error: 'Transcript is required and must be at least 50 characters.'
+            });
+        }
+
+        const teacherId   = String(req.user?.id || req.user?._id || 'teacher_default');
+        const teacherName = req.user?.name || req.user?.username || 'Teacher';
+
+        const jobHandle = await defaultQueue.addJob('TEACHER_DEPTH_ANALYSIS', {
+            transcript,
+            topic: (topic || 'General Topic').trim(),
+            className: (className || 'General Class').trim(),
+            teacherId,
+            teacherName,
+            level,
+            durationSec: Number(durationSec) || 0,
+            audioTitle: (audioTitle || '').trim()
+        });
+
+        return res.status(202).json({
+            success: true,
+            status: 'QUEUED',
+            jobId: jobHandle.jobId,
+            pollUrl: jobHandle.pollUrl,
+            streamUrl: jobHandle.streamUrl
+        });
+    } catch (err) {
+        console.error('[teacherDepth] /sessions error:', err);
+        return res.status(500).json({ success: false, error: 'Job creation failed', details: err.message });
     }
 });
 

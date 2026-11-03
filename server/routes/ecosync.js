@@ -17,6 +17,20 @@ const crypto = require('crypto');
 const EcoSyncStorage = require('../services/ecosyncStorage');
 const EcoSyncKnowledgeGraph = require('../services/ecosyncKnowledgeGraph');
 const EcoSyncEngine = require('../services/ecosyncEngine');
+const { defaultQueue } = require('../services/queue/jobQueue');
+
+// Background worker for curriculum generation jobs
+defaultQueue.registerWorker('CURRICULUM_GENERATION', async (job, { setProgress, complete }) => {
+    setProgress('INDEXING', 25);
+    setProgress('CHUNKING', 50);
+    setProgress('GENERATING', 75);
+    const curriculum = await EcoSyncKnowledgeGraph.getCurriculumForTopic(job.payload.topic || 'Computer Science');
+    complete({
+        curriculum,
+        unitsCount: job.payload.unitsCount || 4,
+        resultUrl: `/api/ecosync/curriculum/${encodeURIComponent(job.payload.topic || 'CS')}`
+    });
+});
 
 // -------------------------------------------------------------
 // Optional Auth Middleware
@@ -536,6 +550,38 @@ router.post('/profile/preference', async (req, res) => {
     } catch (err) {
         console.error('[ecosync] /profile/preference error:', err);
         return res.status(500).json({ success: false, error: 'Failed to update preferences' });
+    }
+});
+
+// -------------------------------------------------------------
+// POST /api/edusync/curriculum/generate (Async Job for >3 Units)
+// -------------------------------------------------------------
+router.post('/curriculum/generate', async (req, res) => {
+    try {
+        const { topic = 'Data Structures', units = [], requestedUnits = 4 } = req.body;
+        const totalUnits = (units && units.length > 0) ? units.length : Number(requestedUnits);
+
+        if (totalUnits > 3) {
+            const jobHandle = await defaultQueue.addJob('CURRICULUM_GENERATION', {
+                topic,
+                unitsCount: totalUnits
+            });
+
+            return res.status(202).json({
+                success: true,
+                status: 'QUEUED',
+                jobId: jobHandle.jobId,
+                pollUrl: jobHandle.pollUrl,
+                streamUrl: jobHandle.streamUrl
+            });
+        }
+
+        // Direct sync generation for small 1-3 unit requests
+        const curriculum = await EcoSyncKnowledgeGraph.getCurriculumForTopic(topic);
+        return res.json({ success: true, curriculum });
+    } catch (err) {
+        console.error('[ecosync] /curriculum/generate error:', err);
+        return res.status(500).json({ success: false, error: err.message });
     }
 });
 
