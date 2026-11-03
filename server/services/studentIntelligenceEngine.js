@@ -22,6 +22,8 @@
 const fs = require('fs');
 const path = require('path');
 const EcoSyncKnowledgeGraph = require('./ecosyncKnowledgeGraph');
+const { recomputeConcept } = require('./mastery/masteryModel');
+const { KNOWLEDGE_STATES, deriveKnowledgeState } = require('./mastery/stateMachine');
 
 const STORAGE_DIR = path.join(__dirname, '..', 'storage', 'student_intelligence');
 const PROFILES_FILE = path.join(STORAGE_DIR, 'student_knowledge_profiles.json');
@@ -70,17 +72,7 @@ function appendEvent(event) {
 }
 
 // ─── 9 Knowledge Status Enums ────────────────────────────────────────────────
-const KNOWLEDGE_STATUS = {
-    NOT_STARTED: 'NOT_STARTED',
-    INTRODUCED: 'INTRODUCED',
-    LEARNING: 'LEARNING',
-    DEVELOPING: 'DEVELOPING',
-    PRACTICING: 'PRACTICING',
-    PROFICIENT: 'PROFICIENT',
-    MASTERED: 'MASTERED',
-    REQUIRES_REVIEW: 'REQUIRES_REVIEW',
-    PREREQUISITE_GAP: 'PREREQUISITE_GAP'
-};
+const KNOWLEDGE_STATUS = KNOWLEDGE_STATES;
 
 class StudentIntelligenceEngine {
 
@@ -148,6 +140,7 @@ class StudentIntelligenceEngine {
                 correctCount: 0,
                 recentWindow: [], // last 5 attempts (boolean)
                 historicalAccuracy: 0,
+                events: [], // detailed event stream for time-decayed mastery model
                 difficultyBreakdown: {
                     easy: { attempts: 0, correct: 0 },
                     medium: { attempts: 0, correct: 0 },
@@ -171,6 +164,7 @@ class StudentIntelligenceEngine {
         c.unit = unit || c.unit;
         c.lastAttemptedAt = new Date().toISOString();
         if (!c.sources.includes(source)) c.sources.push(source);
+        if (!Array.isArray(c.events)) c.events = [];
 
         // Update accuracy telemetry if question answered
         if (isCorrect !== null) {
@@ -180,6 +174,17 @@ class StudentIntelligenceEngine {
             // Rolling recent window (max 5)
             c.recentWindow.push(isCorrect ? 1 : 0);
             if (c.recentWindow.length > 5) c.recentWindow.shift();
+
+            // Append to events stream for empirical mastery calculation
+            c.events.push({
+                isCorrect,
+                difficulty: (difficulty || 'medium').toLowerCase(),
+                source,
+                cognitiveLevel: cognitiveLevel || 'Understand',
+                score,
+                timestamp: new Date().toISOString()
+            });
+            if (c.events.length > 100) c.events.shift();
 
             // Difficulty breakdown
             const diffKey = (difficulty || 'medium').toLowerCase();
@@ -226,74 +231,67 @@ class StudentIntelligenceEngine {
 
     /**
      * Multi-Factor Mastery Score Formula:
-     * 30% Recent + 20% Historical + 15% Difficulty + 15% Consistency + 10% Assignment + 10% Game
+     * Integrates time decay, difficulty scaling, consistency, and multi-source evidence
+     * via masteryModel and determines deterministic status via stateMachine.
      */
     static _recomputeConceptMastery(conceptData) {
         if (!conceptData.attempts || conceptData.attempts === 0) {
             conceptData.masteryScore = 50;
             conceptData.status = KNOWLEDGE_STATUS.NOT_STARTED;
+            conceptData.contributions = [];
+            conceptData.auditText = 'No attempts recorded. Baseline score: 50%.';
             return;
         }
 
-        // 1. Recent accuracy (30%)
-        const recentSum = conceptData.recentWindow.reduce((a, b) => a + b, 0);
-        const recentPct = conceptData.recentWindow.length > 0 ? (recentSum / conceptData.recentWindow.length) * 100 : 50;
+        // Prepare events array: use stored events or reconstruct from telemetry breakdown
+        let events = Array.isArray(conceptData.events) && conceptData.events.length > 0
+            ? conceptData.events
+            : [];
 
-        // 2. Historical accuracy (20%)
-        const histPct = (conceptData.correctCount / conceptData.attempts) * 100;
-        conceptData.historicalAccuracy = Math.round(histPct);
-
-        // 3. Difficulty-adjusted score (15%)
-        // Easy = 1x, Medium = 1.3x, Hard = 1.6x weight
-        const d = conceptData.difficultyBreakdown;
-        let weightedCorrect = (d.easy.correct * 1.0) + (d.medium.correct * 1.3) + (d.hard.correct * 1.6);
-        let weightedTotal = (d.easy.attempts * 1.0) + (d.medium.attempts * 1.3) + (d.hard.attempts * 1.6);
-        const diffPct = weightedTotal > 0 ? Math.min(100, (weightedCorrect / weightedTotal) * 100) : histPct;
-
-        // 4. Consistency metric (15%)
-        // High if last 3 match recent trend, penalizes wild alternating (wrong-correct-wrong-correct)
-        let consistency = 70;
-        if (conceptData.recentWindow.length >= 3) {
-            const allSame = conceptData.recentWindow.every(v => v === conceptData.recentWindow[0]);
-            consistency = allSame ? 95 : 60;
+        if (events.length === 0 && conceptData.attempts > 0) {
+            // Reconstruct synthetic events from breakdown if legacy profile
+            const now = Date.now();
+            const recent = conceptData.recentWindow || [];
+            recent.forEach((isCorr, idx) => {
+                events.push({
+                    isCorrect: Boolean(isCorr),
+                    difficulty: 'medium',
+                    source: conceptData.sources?.[0] || 'quiz',
+                    timestamp: new Date(now - (recent.length - idx) * 60000).toISOString()
+                });
+            });
         }
 
-        // 5. Assignment performance (10%)
-        const hasAssignment = conceptData.sources.includes('assignment');
-        const assignPct = hasAssignment ? 85 : histPct;
+        const masteryEval = recomputeConcept(events, new Date());
+        conceptData.masteryScore = masteryEval.score;
+        conceptData.rawScore = masteryEval.rawScore;
+        conceptData.contributions = masteryEval.contributions;
+        conceptData.effectiveWeights = masteryEval.effectiveWeights;
+        conceptData.factors = masteryEval.factors;
+        conceptData.auditText = masteryEval.auditText;
 
-        // 6. Game/Application performance (10%)
-        const hasGame = conceptData.sources.includes('game');
-        const gamePct = hasGame ? 80 : histPct;
+        // Historical accuracy percentage
+        conceptData.historicalAccuracy = conceptData.attempts > 0
+            ? Math.round((conceptData.correctCount / conceptData.attempts) * 100)
+            : 50;
 
-        // Composite calculation
-        const score = Math.round(
-            (recentPct * 0.30) +
-            (histPct * 0.20) +
-            (diffPct * 0.15) +
-            (consistency * 0.15) +
-            (assignPct * 0.10) +
-            (gamePct * 0.10)
-        );
+        // Determine precise 9-state knowledge lifecycle
+        const stateEval = deriveKnowledgeState({
+            n: conceptData.attempts,
+            score: conceptData.masteryScore,
+            activeRemediation: Boolean(conceptData.activeRemediation),
+            confirmedMisconceptions: conceptData.misconceptions?.length || 0,
+            historicalAccuracy: conceptData.historicalAccuracy,
+            recentAccuracy: masteryEval.factors.R ?? (conceptData.recentWindow?.length ? Math.round((conceptData.recentWindow.reduce((a,b)=>a+b,0)/conceptData.recentWindow.length)*100) : 50),
+            distinctSources: conceptData.sources?.length || 1,
+            studentPrerequisiteGap: Boolean(conceptData.studentPrerequisiteGap),
+            teacherCoverageGap: Boolean(conceptData.teacherCoverageGap)
+        });
 
-        conceptData.masteryScore = Math.max(5, Math.min(100, score));
-
-        // Derive Knowledge Status
-        if (conceptData.attempts < 2) {
-            conceptData.status = KNOWLEDGE_STATUS.INTRODUCED;
-        } else if (conceptData.misconceptions.length > 0 && conceptData.masteryScore < 60) {
-            conceptData.status = KNOWLEDGE_STATUS.PREREQUISITE_GAP;
-        } else if (recentPct < 45 && histPct >= 70) {
-            conceptData.status = KNOWLEDGE_STATUS.REQUIRES_REVIEW; // Sudden recent drop!
-        } else if (conceptData.masteryScore >= 85 && conceptData.attempts >= 5) {
-            conceptData.status = KNOWLEDGE_STATUS.MASTERED;
-        } else if (conceptData.masteryScore >= 70) {
-            conceptData.status = KNOWLEDGE_STATUS.PROFICIENT;
-        } else if (conceptData.masteryScore >= 55) {
-            conceptData.status = KNOWLEDGE_STATUS.DEVELOPING;
-        } else {
-            conceptData.status = KNOWLEDGE_STATUS.LEARNING;
-        }
+        conceptData.status = stateEval.state;
+        conceptData.statusReason = stateEval.reason;
+        conceptData.studentPrerequisiteGap = stateEval.studentPrerequisiteGap;
+        conceptData.teacherCoverageGap = stateEval.teacherCoverageGap;
     }
 
     /**
@@ -325,7 +323,10 @@ class StudentIntelligenceEngine {
             concept: c.concept,
             masteryScore: c.masteryScore,
             status: c.status,
-            explanation: `Mastery computed from ${c.attempts} total attempts across ${c.sources.join(', ') || 'exercises'}. Recent 5-question accuracy is ${
+            statusReason: c.statusReason || '',
+            contributions: c.contributions || [],
+            auditText: c.auditText || '',
+            explanation: c.auditText || `Mastery computed from ${c.attempts} total attempts across ${c.sources.join(', ') || 'exercises'}. Recent 5-question accuracy is ${
                 c.recentWindow.length > 0 ? Math.round((c.recentWindow.reduce((a,b)=>a+b,0)/c.recentWindow.length)*100) : 0
             }%, and historical accuracy is ${c.historicalAccuracy}%.`,
             cognitiveSummary: `Remember: ${this._pct(c.cognitiveLevels.Remember)}% | Understand: ${this._pct(c.cognitiveLevels.Understand)}% | Apply: ${this._pct(c.cognitiveLevels.Apply)}% | Analyze: ${this._pct(c.cognitiveLevels.Analyze)}%`,

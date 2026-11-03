@@ -29,6 +29,7 @@
     "express-rate-limit": "^8.5.2",
     "express-slow-down": "^2.0.3",
     "express-validator": "^7.3.2",
+    "fast-check": "^4.10.2",
     "fluent-ffmpeg": "^2.1.3",
     "form-data": "^4.0.5",
     "groq-sdk": "^1.1.2",
@@ -43,12 +44,16 @@
     "openai": "^4.0.0",
     "pdf-parse": "^1.1.4",
     "pg": "^8.20.0",
+    "pino": "^10.4.0",
     "pptx-parser": "^1.1.7-beta.9",
     "prisma": "^6.19.3",
+    "prom-client": "^15.1.3",
     "socket.io": "^4.7.2",
     "socket.io-client": "^4.8.3",
+    "supertest": "^7.3.1",
     "tesseract.js": "^7.0.0",
-    "youtube-transcript": "^1.3.1"
+    "youtube-transcript": "^1.3.1",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "nodemon": "^3.0.0"
