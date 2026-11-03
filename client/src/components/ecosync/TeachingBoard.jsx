@@ -26,7 +26,7 @@ const STAGE_ICONS = {
  *   - Syntax blueprints, trace tables, analogies, Mermaid diagrams,
  *     code snippets, mistake labs, MCQ practice, summary cheat sheets.
  */
-function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, className = '' }) {
+function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiveReExplanation = null, className = '' }) {
     const [mcqAnswers, setMcqAnswers] = useState({});
     const [mcqFeedback, setMcqFeedback] = useState({});
     const [diagnosing, setDiagnosing] = useState(null);
@@ -135,6 +135,41 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, classNa
                     <span className="text-base shrink-0 mt-0.5">🎙️</span>
                     <p className="text-xs text-[#0f172a] font-semibold leading-relaxed italic">{voiceNarration}</p>
                 </div>
+            )}
+
+            
+            {/* Adaptive Re-Explanation Banner (Simple / Analogy / Visual / Example) */}
+            {adaptiveReExplanation && (
+                <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-amber-50/90 via-orange-50 to-amber-50/90 border-2 border-orange-300 shadow-md space-y-3"
+                >
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <span className="p-1.5 rounded-xl bg-[#ea580c] text-white">
+                                <Sparkles size={16} />
+                            </span>
+                            <span className="text-xs font-black uppercase tracking-wider text-[#0f172a]">
+                                Alternate Pedagogical Lens • {adaptiveReExplanation.methodLabel || 'Re-Explanation'}
+                            </span>
+                        </div>
+                        <span className="text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-900 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                            Adaptive Mode
+                        </span>
+                    </div>
+
+                    <div className="text-xs text-slate-800 font-medium leading-relaxed whitespace-pre-line space-y-2">
+                        {adaptiveReExplanation.explanation}
+                    </div>
+
+                    {adaptiveReExplanation.takeaway && (
+                        <div className="pt-2 border-t border-orange-200/80 flex items-start gap-2 text-xs font-bold text-amber-950">
+                            <span className="text-base shrink-0">💡</span>
+                            <span>{adaptiveReExplanation.takeaway}</span>
+                        </div>
+                    )}
+                </motion.div>
             )}
 
             {/* ── 1. FUNDAMENTALS ── */}

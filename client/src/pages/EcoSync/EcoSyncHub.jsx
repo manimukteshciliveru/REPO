@@ -5,23 +5,64 @@ import {
     BookOpen, Mic, MicOff, Send, Loader2, Sparkles,
     ChevronRight, Cpu, BarChart3, Code2, Layers, Target,
     Brain, Zap, GraduationCap, History, ArrowRight, CheckCircle2,
-    Compass
+    Compass, Globe, Sliders, Check
 } from 'lucide-react';
 import api from '../../utils/api';
 import AuthContext from '../../context/AuthContext';
 import DashboardLayout from '../../components/DashboardLayout';
 import { ecosyncToast } from '../../utils/ecosyncToast';
 
+// ── Ingestion Modes (from Architecture Specification) ─────────────────────────
+const INGESTION_MODES = [
+    {
+        id: 'live_teacher',
+        title: 'Live Teacher',
+        badge: 'Interactive Audio & Traces',
+        icon: Zap,
+        desc: '10-stage multimodal classroom with voice narration, Feynman analogies, dry runs, and interactive whiteboard'
+    },
+    {
+        id: 'content',
+        title: 'Content Blueprint',
+        badge: 'High-Density Notes',
+        icon: BookOpen,
+        desc: 'W3Schools blueprints, formal syntax parameter tables, GeeksforGeeks trace matrices, and polyglot code'
+    },
+    {
+        id: 'practice',
+        title: 'Practice & Mastery',
+        badge: 'Diagnostic Arena',
+        icon: Target,
+        desc: 'Adaptive MCQ arena with cognitive misconception diagnosis, confidence weighting, and faculty quiz alignment'
+    }
+];
+
+const LANGUAGES = [
+    { code: 'en', label: 'English (Global)', flag: '🌐' },
+    { code: 'hi', label: 'Hindi (हिंदी)', flag: '🇮🇳' },
+    { code: 'hinglish', label: 'Hinglish (Colloquial)', flag: '🇮🇳' },
+    { code: 'te', label: 'Telugu (తెలుగు)', flag: '🇮🇳' },
+    { code: 'ta', label: 'Tamil (தமிழ்)', flag: '🇮🇳' },
+    { code: 'kn', label: 'Kannada (ಕನ್ನಡ)', flag: '🇮🇳' },
+    { code: 'es', label: 'Spanish (Español)', flag: '🇪🇸' },
+];
+
+const LEVELS = [
+    { id: 'beginner', label: 'Beginner', desc: 'Intuition, zero jargon, analogies', icon: '🌱' },
+    { id: 'intermediate', label: 'Intermediate', desc: 'Formal traces, Big-O trade-offs', icon: '⚡' },
+    { id: 'advanced', label: 'Advanced', desc: 'System scale, invariants, proofs', icon: '🚀' },
+];
+
 // ── Smart Prompt Pills ─────────────────────────────────────────────────────────
 const SMART_PROMPTS = [
-    { label: 'Linked Lists 🔗', query: 'Teach me linked lists from scratch', mode: 'teach' },
-    { label: 'Binary Search 🔍', query: 'Teach me binary search with dry run', mode: 'teach' },
-    { label: 'Virtual Functions ⚙️', query: 'Why do we need virtual functions in OOP?', mode: 'teach' },
-    { label: 'Dynamic Programming 🧩', query: 'Teach me dynamic programming from scratch', mode: 'teach' },
-    { label: 'Pointers 🎯', query: "I don't understand pointers", mode: 'teach' },
-    { label: 'Recursion 🔄', query: 'Teach me recursion with real examples', mode: 'teach' },
-    { label: 'Binary Trees 🌲', query: 'Teach me binary trees and BST', mode: 'teach' },
-    { label: 'Graph Algorithms 🕸️', query: 'Explain BFS and DFS on graphs', mode: 'teach' },
+    { label: 'Linked Lists 🔗', query: 'Teach me linked lists from scratch', mode: 'live_teacher' },
+    { label: 'Binary Search 🔍', query: 'Teach me binary search with dry run', mode: 'live_teacher' },
+    { label: 'Virtual Functions ⚙️', query: 'Why do we need virtual functions in OOP? High-density blueprint', mode: 'content' },
+    { label: 'Dynamic Programming 🧩', query: 'Teach me dynamic programming from scratch', mode: 'live_teacher' },
+    { label: 'Pointers 🎯', query: "Pointers syntax, memory addresses, and arithmetic blueprint", mode: 'content' },
+    { label: 'Recursion 🔄', query: 'Practice recursion edge cases and call stack questions', mode: 'practice' },
+    { label: 'Binary Trees 🌲', query: 'Teach me binary trees and BST', mode: 'live_teacher' },
+    { label: 'Graph Algorithms 🕸️', query: 'Practice BFS and DFS questions on graphs', mode: 'practice' },
 ];
 
 const FEATURE_CARDS = [
@@ -68,8 +109,11 @@ export default function EcoSyncHub() {
     const navigate = useNavigate();
 
     const [query, setQuery] = useState('');
-    const [teachMode, setTeachMode] = useState(true);
-    const [practiceMode, setPracticeMode] = useState(false);
+    const [mode, setMode] = useState('live_teacher'); // 'live_teacher' | 'content' | 'practice'
+    const [language, setLanguage] = useState('en');
+    const [level, setLevel] = useState('beginner'); // 'beginner' | 'intermediate' | 'advanced'
+    const [difficulty, setDifficulty] = useState('medium'); // for practice mode
+    const [questionCount, setQuestionCount] = useState(5); // for practice mode
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [isListening, setIsListening] = useState(false);
@@ -101,20 +145,11 @@ export default function EcoSyncHub() {
         fetchQuizzes();
     }, [query]);
 
-
-    const handleModeToggle = (mode) => {
-        if (mode === 'teach') {
-            setTeachMode(true);
-            setPracticeMode(false);
-        } else {
-            setPracticeMode(true);
-            setTeachMode(false);
-        }
-    };
-
-    const handleSubmit = async (customQuery) => {
+    const handleSubmit = async (customQuery, overrideMode) => {
         const q = (customQuery || query).trim();
         if (!q) return;
+
+        const activeMode = overrideMode || mode;
 
         setLoading(true);
         setError(null);
@@ -122,8 +157,13 @@ export default function EcoSyncHub() {
         try {
             const res = await api.post('/edusync/learn', {
                 query: q,
-                teachMode,
-                practiceMode
+                mode: activeMode,
+                teachMode: activeMode !== 'practice',
+                practiceMode: activeMode === 'practice',
+                language,
+                level,
+                difficulty,
+                questionCount
             });
 
             if (!res.data?.success) throw new Error(res.data?.error || 'Server error');
@@ -186,7 +226,9 @@ export default function EcoSyncHub() {
 
     const handlePillClick = (prompt) => {
         setQuery(prompt.query);
-        setTimeout(() => handleSubmit(prompt.query), 50);
+        const targetMode = prompt.mode || mode;
+        setMode(targetMode);
+        setTimeout(() => handleSubmit(prompt.query, targetMode), 50);
     };
 
     const role = user?.role === 'teacher' ? 'teacher' : 'student';
@@ -212,32 +254,53 @@ export default function EcoSyncHub() {
                         An elite multimodal AI learning companion — W3Schools parameter blueprints, GeeksforGeeks traces, Feynman analogies, and interactive whiteboard narration.
                     </p>
 
-                    {/* Mode Toggles */}
-                    <div className="flex items-center justify-center gap-3 pt-2">
-                        <button
-                            type="button"
-                            onClick={() => handleModeToggle('teach')}
-                            className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all border cursor-pointer ${
-                                teachMode
-                                    ? 'bg-[#ea580c] text-white border-[#ea580c] shadow-md shadow-orange-500/20'
-                                    : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'
-                            }`}
-                        >
-                            <Zap size={14} />
-                            <span>🎙️ Teach Me (Full Classroom)</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleModeToggle('practice')}
-                            className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all border cursor-pointer ${
-                                practiceMode
-                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
-                                    : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
-                            }`}
-                        >
-                            <Target size={14} />
-                            <span>📝 Check Understanding</span>
-                        </button>
+                    {/* ── 3 Ingestion Mode Cards ── */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2 text-left">
+                        {INGESTION_MODES.map((m) => {
+                            const Icon = m.icon;
+                            const isSelected = mode === m.id;
+                            return (
+                                <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() => setMode(m.id)}
+                                    className={`p-4 rounded-3xl transition-all cursor-pointer flex flex-col justify-between space-y-3 text-left ${
+                                        isSelected
+                                            ? 'bg-orange-50/80 border-2 border-[#ea580c] shadow-md ring-2 ring-[#ea580c]/20'
+                                            : 'bg-white border-2 border-slate-200 hover:border-orange-200 hover:bg-slate-50/70 shadow-2xs'
+                                    }`}
+                                >
+                                    <div className="flex items-start justify-between w-full">
+                                        <div className={`w-9 h-9 rounded-2xl flex items-center justify-center ${
+                                            isSelected ? 'bg-[#ea580c] text-white' : 'bg-orange-100 text-[#ea580c]'
+                                        }`}>
+                                            <Icon size={18} />
+                                        </div>
+                                        <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                                            isSelected
+                                                ? 'bg-[#ea580c] text-white border-[#ea580c]'
+                                                : 'bg-slate-100 text-slate-600 border-slate-200'
+                                        }`}>
+                                            {m.badge}
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <div className="flex items-center gap-1.5">
+                                            <h3 className="text-sm font-black text-[#0f172a] tracking-tight">
+                                                {m.title}
+                                            </h3>
+                                            {isSelected && (
+                                                <CheckCircle2 size={14} className="text-[#ea580c]" />
+                                            )}
+                                        </div>
+                                        <p className="text-[11px] text-slate-600 font-semibold leading-relaxed mt-1">
+                                            {m.desc}
+                                        </p>
+                                    </div>
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
@@ -246,6 +309,102 @@ export default function EcoSyncHub() {
                     <div className={`bg-white border-2 rounded-3xl p-4 sm:p-5 shadow-md transition-all ${
                         error ? 'border-red-300' : 'border-slate-200 focus-within:border-orange-500 focus-within:shadow-lg focus-within:shadow-orange-500/10'
                     }`}>
+                        {/* ── Configuration Row: Language & Cognitive Depth ── */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-3 border-b border-slate-100">
+                            {/* Language Dropdown */}
+                            <div className="flex items-center gap-2">
+                                <Globe size={15} className="text-[#ea580c] shrink-0" />
+                                <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+                                    Language:
+                                </span>
+                                <select
+                                    value={language}
+                                    onChange={(e) => setLanguage(e.target.value)}
+                                    className="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                                >
+                                    {LANGUAGES.map(lang => (
+                                        <option key={lang.code} value={lang.code}>
+                                            {lang.flag} {lang.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Cognitive Level Tabs */}
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 mr-1">
+                                    Depth:
+                                </span>
+                                <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+                                    {LEVELS.map(lvl => {
+                                        const active = level === lvl.id;
+                                        return (
+                                            <button
+                                                key={lvl.id}
+                                                type="button"
+                                                onClick={() => setLevel(lvl.id)}
+                                                className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 ${
+                                                    active
+                                                        ? 'bg-[#ea580c] text-white shadow-xs'
+                                                        : 'text-slate-600 hover:text-slate-900'
+                                                }`}
+                                                style={active ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
+                                            >
+                                                <span>{lvl.icon}</span>
+                                                <span>{lvl.label}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* ── Conditional Practice Settings Bar ── */}
+                        {mode === 'practice' && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 p-3 mb-3.5 rounded-2xl bg-orange-50/70 border border-orange-200">
+                                <div className="flex items-center gap-2">
+                                    <Sliders size={14} className="text-[#ea580c]" />
+                                    <span className="text-xs font-black text-orange-950 uppercase tracking-wider">
+                                        Practice Arena Settings
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="text-[11px] font-bold text-slate-700">Questions:</span>
+                                        <div className="inline-flex gap-1">
+                                            {[3, 5, 10].map(cnt => (
+                                                <button
+                                                    key={cnt}
+                                                    type="button"
+                                                    onClick={() => setQuestionCount(cnt)}
+                                                    className={`px-2.5 py-0.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
+                                                        questionCount === cnt
+                                                            ? 'bg-[#ea580c] text-white shadow-2xs'
+                                                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-orange-50'
+                                                    }`}
+                                                    style={questionCount === cnt ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
+                                                >
+                                                    {cnt}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="text-[11px] font-bold text-slate-700">Difficulty:</span>
+                                        <select
+                                            value={difficulty}
+                                            onChange={(e) => setDifficulty(e.target.value)}
+                                            className="bg-white border border-slate-200 rounded-lg px-2.5 py-0.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-orange-500 cursor-pointer"
+                                        >
+                                            <option value="easy">Easy</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="hard">Hard</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                         <div className="flex items-start gap-3">
                             <div className="p-3 rounded-2xl bg-orange-100 text-[#ea580c] mt-0.5 shrink-0">
                                 <BookOpen size={20} />
@@ -257,9 +416,11 @@ export default function EcoSyncHub() {
                                     onChange={e => setQuery(e.target.value)}
                                     onKeyDown={handleKeyDown}
                                     placeholder={
-                                        teachMode
-                                            ? 'Enter any topic, concept, or question... (e.g. "Teach me linked lists from scratch")'
-                                            : 'What would you like to practice? (e.g. "5 practice questions on recursion")'
+                                        mode === 'live_teacher'
+                                            ? 'Enter any topic or concept... (e.g. "Teach me linked lists from scratch with memory diagrams")'
+                                            : mode === 'content'
+                                            ? 'Enter subject for complete blueprint... (e.g. "Binary search with Big-O complexity & polyglot code")'
+                                            : 'What would you like to practice? (e.g. "5 practice questions on recursion and tree traversals")'
                                     }
                                     rows={3}
                                     className="w-full resize-none bg-transparent text-[#0f172a] placeholder-slate-400 font-semibold text-sm sm:text-base focus:outline-none leading-relaxed"
@@ -290,7 +451,7 @@ export default function EcoSyncHub() {
                                 onClick={() => handleSubmit()}
                                 disabled={loading || !query.trim()}
                                 className="bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider px-6 py-3 rounded-2xl shadow-md hover:shadow-xl hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 cursor-pointer border-none disabled:opacity-40 disabled:cursor-not-allowed"
-                                style={{ color: '#ffffff' }}
+                                style={{ backgroundColor: '#ea580c', color: '#ffffff', opacity: 1 }}
                             >
                                 {loading ? (
                                     <>
@@ -299,7 +460,13 @@ export default function EcoSyncHub() {
                                     </>
                                 ) : (
                                     <>
-                                        <span>Launch Classroom</span>
+                                        <span>
+                                            {mode === 'live_teacher'
+                                                ? 'Launch Classroom'
+                                                : mode === 'content'
+                                                ? 'Generate Blueprint'
+                                                : 'Start Practice'}
+                                        </span>
                                         <ArrowRight size={16} className="text-white" />
                                     </>
                                 )}

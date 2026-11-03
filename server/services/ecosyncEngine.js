@@ -36,9 +36,10 @@ class EcoSyncEngine {
         return cleaned;
     }
 
-    static detectStudentIntent(query = '', teachMode = false, practiceMode = false) {
-        if (practiceMode) return 'practice_assessment';
-        if (teachMode) return 'deep_teaching';
+    static detectStudentIntent(query = '', teachMode = false, practiceMode = false, mode = null) {
+        if (mode === 'practice' || practiceMode) return 'practice_assessment';
+        if (mode === 'content') return 'quick_concept';
+        if (mode === 'live_teacher' || teachMode) return 'deep_teaching';
 
         const q = (query || '').toLowerCase();
 
@@ -263,7 +264,8 @@ class EcoSyncEngine {
     // -------------------------------------------------------------
     // 5. CURRICULUM GENERATION OR RETRIEVAL
     // -------------------------------------------------------------
-    static async generateCurriculum(topicStr, studentProfile = {}, intent = 'deep_teaching') {
+    static async generateCurriculum(topicStr, studentProfile = {}, intent = 'deep_teaching', options = {}) {
+        const { language = 'en', level = 'intermediate', mode = 'live_teacher' } = options;
         const canonicalTopic = this.extractTopicFromQuery(topicStr);
 
         // 1. Check warm-cache first
@@ -292,7 +294,7 @@ Return a strict JSON object with:
     10 stages strictly matching the IDs: "fundamentals", "intuition", "analogy", "visual", "examples", "complexity", "code", "mistakes", "practice", "summary"
   ]
 }`;
-            const userPrompt = `Generate a 10-stage universal learning curriculum for "${canonicalTopic}" tailored for a student with preferred method "${studentProfile.preferredMethod || 'visual'}". Include Mermaid graph code in stage 4, 5 graduated worked examples in stage 5, 5 production code snippets (C++, Java, Python, JS, MATLAB) in stage 7, 2 wrong-vs-right gotchas in stage 8, and 5 MCQs with misconception maps in stage 9.`;
+            const userPrompt = `Generate a 10-stage universal learning curriculum for "${canonicalTopic}" tailored for a student with preferred method "${studentProfile.preferredMethod || 'visual'}". Academic Level: ${level}. Language: ${language}. Mode: ${mode}. All titles, explanations, and voice narrations MUST be in ${language === 'en' ? 'English' : language}. Include Mermaid graph code in stage 4, 5 graduated worked examples in stage 5, 5 production code snippets (C++, Java, Python, JS, MATLAB) in stage 7, 2 wrong-vs-right gotchas in stage 8, and 5 MCQs with misconception maps in stage 9.`;
 
             try {
                 const llmRes = await this.callLlm(userPrompt, systemPrompt, { maxTokens: 3800, jsonMode: true });
@@ -423,6 +425,105 @@ Return JSON: { "answer": "string", "quickTip": "string" }`;
             timestamp: new Date().toISOString()
         };
     }
+
+
+    // -------------------------------------------------------------
+    // 8. MULTI-METHOD RE-EXPLAIN ENGINE
+    // (Simple / Analogy / Visual / Worked Example / Same)
+    // -------------------------------------------------------------
+    static async reExplainStage({ topic, stage, method = 'simple', language = 'en', studentProfile = {} }) {
+        const stageTitle = stage?.title || 'Current Concept';
+        const existingNarration = stage?.voiceNarration || '';
+
+        if (method === 'same') {
+            return {
+                method: 'same',
+                methodLabel: 'Replay Narration',
+                title: `Replay: ${stageTitle}`,
+                explanation: existingNarration,
+                voiceNarration: existingNarration,
+                takeaway: 'Reviewing current stage fundamentals.'
+            };
+        }
+
+        const methodMeta = {
+            simple: {
+                label: "Explain Like I'm 5 (Simple)",
+                prompt: `Explain the concept "${topic}" in relation to "${stageTitle}" with ZERO technical jargon. Pretend you are explaining it to a 10-year-old child using simple everyday words, high intuition, and relatable examples.`
+            },
+            analogy: {
+                label: 'Physical Real-World Analogy',
+                prompt: `Create a vivid, tangible real-world mechanical analogy for "${topic}" in the context of "${stageTitle}". Provide a direct 1-to-1 concept mapping between the physical object and the computational mechanism.`
+            },
+            visual: {
+                label: 'Visual & Spatial Blueprint',
+                prompt: `Describe the visual architecture of "${topic}" (${stageTitle}) in concrete spatial terms. Walk through step-by-step what changes in boxes, arrows, memory blocks, or flowcharts as execution occurs.`
+            },
+            example: {
+                label: 'Concrete Worked Step-by-Step Example',
+                prompt: `Walk through a concrete, numerical/variable worked example for "${topic}" (${stageTitle}). Show the initial state, the step-by-step transformation, and the final guaranteed result.`
+            }
+        };
+
+        const target = methodMeta[method] || methodMeta.simple;
+
+        // Deterministic Fallback re-explanations
+        let explanation = `Let's look at ${topic} (${stageTitle}) from another perspective. Every component acts as a reliable building block that connects input state to output state safely.`;
+        let voiceNarration = `Let me explain this differently. Think of ${topic} as a sequence where each step guarantees that everything stays connected and organized.`;
+        let takeaway = `Key takeaway: In ${topic}, the invariant is preserved across every step.`;
+
+        if (method === 'simple') {
+            explanation = `Imagine you have a row of toy train cars. Each car has a hook that connects to the next car behind it. If you want to add a new car in the middle, you just unhook one car, connect the new car's hook, and reconnect the line! That is all that ${topic} is doing.`;
+            voiceNarration = `Think of it like a line of toy trains hooked together. When you want to add or remove one, you only touch the hooks right next to it!`;
+            takeaway = `No need to move the whole train — just change the hooks!`;
+        } else if (method === 'analogy') {
+            explanation = `Consider a treasure hunt map where each clue tells you where to find the next clue. You do not need to know the entire route in advance; you just hold the first clue, and each box contains the exact address of the next stop.`;
+            voiceNarration = `It is like a treasure hunt where clue A points to clue B, and clue B points to clue C. You follow the chain step by step!`;
+            takeaway = `1-to-1 Mapping: Treasure clue = Data node; Directions on the paper = Pointer to the next address.`;
+        } else if (method === 'visual') {
+            explanation = `Picture 3 boxes in memory: [Box A: 10] -> [Box B: 20] -> [Box C: 30] -> NULL. An arrow always connects the right side of one box to the left side of the next box. Notice that memory between boxes does not need to be contiguous.`;
+            voiceNarration = `Visually, imagine three labeled boxes linked by arrows in memory. Each arrow keeps the chain unbroken.`;
+            takeaway = `Visual Invariant: The chain is unbroken until the final arrow points to NULL.`;
+        } else if (method === 'example') {
+            explanation = `Step-by-Step Walkthrough: Given input values [5, 12, 19]. Step 1: Initialize Head at 5. Step 2: Append 12, setting 5.next = 12. Step 3: Append 19, setting 12.next = 19. Final state: 5 -> 12 -> 19 -> NULL. Total steps: 3.`;
+            voiceNarration = `Let us trace a worked example. With values 5, 12, and 19, we link 5 to 12, then 12 to 19, ending at NULL. Each insertion takes constant time.`;
+            takeaway = `Dry-Run Invariant: Order is preserved with zero shifting of existing elements.`;
+        }
+
+        // Call LLM if available
+        if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
+            const systemPrompt = `You are EduSync AI, an adaptive multimodal teacher. The student requested an adaptive re-explanation of "${topic}" (${stageTitle}) using the method: "${target.label}". Language: ${language}.
+Provide a fresh, natural, highly engaging pedagogical re-explanation.
+Return JSON:
+{
+  "title": "${target.label}",
+  "explanation": "2-3 clear paragraphs",
+  "voiceNarration": "natural conversational text suitable for zero-latency speech synthesis",
+  "takeaway": "one key takeaway rule"
+}`;
+
+            try {
+                const res = await this.callLlm(target.prompt, systemPrompt, { maxTokens: 600, jsonMode: true });
+                if (res && res.text) {
+                    const parsed = this.cleanAndParseJson(res.text);
+                    if (parsed?.explanation) explanation = parsed.explanation;
+                    if (parsed?.voiceNarration) voiceNarration = parsed.voiceNarration;
+                    if (parsed?.takeaway) takeaway = parsed.takeaway;
+                }
+            } catch (_) {}
+        }
+
+        return {
+            method,
+            methodLabel: target.label,
+            title: `${target.label}: ${stageTitle}`,
+            explanation,
+            voiceNarration,
+            takeaway,
+            timestamp: new Date().toISOString()
+        };
+    }
+
 }
 
 module.exports = EcoSyncEngine;

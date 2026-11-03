@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
-export function useAiVoice() {
+export function useAiVoice(initialLanguage = 'en') {
+    const [currentLanguage, setCurrentLanguage] = useState(initialLanguage);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [isPaused, setIsPaused] = useState(false);
     const [speechRate, setSpeechRate] = useState(1.0);
@@ -11,6 +12,20 @@ export function useAiVoice() {
 
     const recognitionRef = useRef(null);
     const onEndCallbackRef = useRef(null);
+
+    const setLanguage = useCallback((langCode) => {
+        if (!langCode) return;
+        setCurrentLanguage(langCode);
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            const available = window.speechSynthesis.getVoices();
+            const prefix = langCode.toLowerCase().split('-')[0];
+            const matching = available.find(v => v.lang.toLowerCase().startsWith(prefix))
+                || available.find(v => v.lang.startsWith('en'))
+                || available[0];
+            if (matching) setSelectedVoice(matching);
+        }
+    }, []);
+
 
     // Initialize Web Speech API Synthesis & Voices
     useEffect(() => {
@@ -72,7 +87,10 @@ export function useAiVoice() {
         }
 
         const utterance = new SpeechSynthesisUtterance(cleanText);
-        if (selectedVoice) utterance.voice = selectedVoice;
+        const prefix = (currentLanguage || 'en').toLowerCase().split('-')[0];
+        const voiceForLang = voices.find(v => v.lang.toLowerCase().startsWith(prefix)) || selectedVoice;
+        if (voiceForLang) utterance.voice = voiceForLang;
+        utterance.lang = voiceForLang?.lang || (prefix === 'hi' ? 'hi-IN' : prefix === 'te' ? 'te-IN' : 'en-US');
         utterance.rate = speechRate;
         utterance.pitch = 1.0;
 
@@ -182,7 +200,9 @@ export function useAiVoice() {
         stop,
         isListening,
         startListening,
-        stopListening
+        stopListening,
+        currentLanguage,
+        setLanguage
     };
 }
 

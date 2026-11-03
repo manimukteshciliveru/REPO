@@ -33,9 +33,17 @@ function LiveTeachingSession() {
     const [mcqResults, setMcqResults] = useState({});
     const [stageStartTime, setStageStartTime] = useState(Date.now());
     const [isMuted, setIsMuted] = useState(false);
+    const [isReExplaining, setIsReExplaining] = useState(false);
+    const [adaptiveReExplanation, setAdaptiveReExplanation] = useState(null);
 
     // ── Voice ──
-    const { isSpeaking, isPaused, speechRate, setSpeechRate, speak, pause, resume, stop } = useAiVoice();
+    const { isSpeaking, isPaused, speechRate, setSpeechRate, speak, pause, resume, stop, setLanguage } = useAiVoice(session?.language || 'en');
+
+    useEffect(() => {
+        if (session?.language && setLanguage) {
+            setLanguage(session.language);
+        }
+    }, [session?.language, setLanguage]);
 
     const stageTimerRef = useRef(null);
 
@@ -109,6 +117,7 @@ function LiveTeachingSession() {
         await persistStageProgress(currentStageIndex);
 
         setCurrentStageIndex(targetIndex);
+        setAdaptiveReExplanation(null);
 
         // If moving to summary, trigger mastery
         if (targetIndex === stages.length - 1) {
@@ -118,6 +127,52 @@ function LiveTeachingSession() {
 
     const handleNextStage = () => goToStage(currentStageIndex + 1);
     const handlePrevStage = () => goToStage(currentStageIndex - 1);
+
+
+    const handleReExplainMethod = async (method = 'simple') => {
+        stop();
+
+        if (method === 'same') {
+            setAdaptiveReExplanation(null);
+            setTimeout(() => {
+                if (currentStage?.voiceNarration && !isMuted) {
+                    speak(currentStage.voiceNarration);
+                }
+            }, 200);
+            return;
+        }
+
+        setIsReExplaining(true);
+        try {
+            const res = await api.post('/edusync/re-explain', {
+                sessionId,
+                stageIndex: currentStageIndex,
+                stageId: currentStage?.id,
+                topic,
+                method,
+                language: session?.language || 'en'
+            });
+
+            if (res.data?.success && res.data?.reExplanation) {
+                const re = res.data.reExplanation;
+                setAdaptiveReExplanation(re);
+                ecosyncToast.stageUnlocked(re.methodLabel || 'Adaptive Explanation');
+
+                setTimeout(() => {
+                    if (re.voiceNarration && !isMuted) {
+                        speak(re.voiceNarration);
+                    }
+                }, 300);
+            }
+        } catch (err) {
+            console.warn('Re-explain error:', err);
+            if (currentStage?.voiceNarration && !isMuted) {
+                speak(currentStage.voiceNarration);
+            }
+        } finally {
+            setIsReExplaining(false);
+        }
+    };
 
     const handleReExplain = () => {
         stop();
@@ -263,6 +318,7 @@ function LiveTeachingSession() {
                                     stage={currentStage}
                                     sessionId={sessionId}
                                     topic={topic}
+                                    adaptiveReExplanation={adaptiveReExplanation}
                                     onMCQComplete={handleMCQComplete}
                                 />
                             </motion.div>
@@ -316,6 +372,8 @@ function LiveTeachingSession() {
                             onToggleMute={() => { setIsMuted(m => !m); if (isSpeaking) stop(); }}
                             onSpeedChange={setSpeechRate}
                             onReExplain={handleReExplain}
+                            onReExplainMethod={handleReExplainMethod}
+                            isReExplaining={isReExplaining}
                         />
                     </div>
                 </div>
@@ -338,6 +396,8 @@ function LiveTeachingSession() {
                     onToggleMute={() => { setIsMuted(m => !m); if (isSpeaking) stop(); }}
                     onSpeedChange={setSpeechRate}
                     onReExplain={handleReExplain}
+                            onReExplainMethod={handleReExplainMethod}
+                            isReExplaining={isReExplaining}
                 />
             </div>
 

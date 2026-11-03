@@ -59,7 +59,16 @@ router.use(optionalAuth);
 // -------------------------------------------------------------
 router.post('/learn', async (req, res) => {
     try {
-        const { query, teachMode = false, practiceMode = false } = req.body;
+        const {
+            query,
+            mode = 'live_teacher', // 'content' | 'live_teacher' | 'practice'
+            teachMode = false,
+            practiceMode = false,
+            language = 'en',
+            level = 'intermediate',
+            difficulty = 'Medium',
+            questionCount = 5
+        } = req.body;
         if (!query || typeof query !== 'string' || !query.trim()) {
             return res.status(400).json({ success: false, error: 'Query string is required.' });
         }
@@ -71,13 +80,13 @@ router.post('/learn', async (req, res) => {
         const topic = EcoSyncEngine.extractTopicFromQuery(query);
 
         // 2. Detect student intent
-        const intent = EcoSyncEngine.detectStudentIntent(query, teachMode, practiceMode);
+        const intent = EcoSyncEngine.detectStudentIntent(query, teachMode, practiceMode, mode);
 
         // 3. Assess prerequisite readiness
         const prereqAssessment = EcoSyncKnowledgeGraph.assessPrerequisites(topic, studentProfile);
 
         // 4. Generate/fetch full 10-stage universal curriculum
-        const { curriculum, source } = await EcoSyncEngine.generateCurriculum(topic, studentProfile, intent);
+        const { curriculum, source } = await EcoSyncEngine.generateCurriculum(topic, studentProfile, intent, { language, level, mode });
 
         // 5. Create active session
         const sessionId = `session_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
@@ -90,9 +99,14 @@ router.post('/learn', async (req, res) => {
             source,
             prerequisites: prereqAssessment,
             curriculum,
+            mode,
+            language,
+            level,
+            difficulty,
             currentStageIndex: 0,
             stageProgress: {},
             doubts: [],
+            reExplanations: [],
             createdAt: new Date().toISOString()
         };
 
@@ -279,6 +293,60 @@ router.get('/recent-sessions', (req, res) => {
 
 // -------------------------------------------------------------
 // 10. CONNECTED QUIZZES & ASSIGNMENTS FOR A TOPIC
+
+// -------------------------------------------------------------
+// POST /api/edusync/re-explain
+// Multi-Method Adaptive Re-Explanation (Simple / Analogy / Visual / Example / Same)
+// -------------------------------------------------------------
+router.post('/re-explain', async (req, res) => {
+    try {
+        const { sessionId, stageIndex = 0, stageId, topic, method = 'simple', language = 'en' } = req.body;
+        if (!topic && !sessionId) {
+            return res.status(400).json({ success: false, error: 'Topic or sessionId is required.' });
+        }
+
+        let activeSession = null;
+        let stageObj = null;
+
+        if (sessionId) {
+            activeSession = EcoSyncStorage.getSession(sessionId);
+            if (activeSession) {
+                stageObj = activeSession.curriculum?.stages?.[stageIndex] || null;
+            }
+        }
+
+        const effectiveTopic = topic || activeSession?.topic || 'Concept';
+        const effectiveStage = stageObj || { title: stageId || 'Current Concept', voiceNarration: '' };
+        const studentProfile = activeSession ? EcoSyncStorage.getProfile(activeSession.userId) : {};
+
+        const reExplanation = await EcoSyncEngine.reExplainStage({
+            topic: effectiveTopic,
+            stage: effectiveStage,
+            method,
+            language: language || activeSession?.language || 'en',
+            studentProfile
+        });
+
+        // Record re-explanation in session if active
+        if (activeSession) {
+            if (!activeSession.reExplanations) activeSession.reExplanations = [];
+            activeSession.reExplanations.push({
+                stageIndex,
+                stageId: effectiveStage.id || stageId,
+                method,
+                reExplanation,
+                timestamp: new Date().toISOString()
+            });
+            EcoSyncStorage.saveSession(sessionId, activeSession);
+        }
+
+        return res.json({ success: true, reExplanation });
+    } catch (err) {
+        console.error('[ecosync] /re-explain error:', err);
+        return res.status(500).json({ success: false, error: 'Failed to re-explain stage', details: err.message });
+    }
+});
+
 // GET /api/edusync/connected-quizzes
 // -------------------------------------------------------------
 router.get('/connected-quizzes', async (req, res) => {
