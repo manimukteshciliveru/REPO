@@ -97,3 +97,4 @@ router.get('/class-summary', (req, res) => {
 });
 
 module.exports = router;
+
