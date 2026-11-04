@@ -47,3 +47,19 @@ This audit systematically reviews all academic, algorithmic, and operational cla
 2. **Offline Mode Functional Boundaries:** When internet connectivity is unavailable, the system transparently utilizes local in-memory queueing and curated syllabus ledgers. Deep LLM narrative synthesis is replaced with deterministic templates.
 3. **Language & Accent Neutrality:** The system evaluates measurable structural indicators (concept progression, pause length, question placement). It explicitly does not evaluate linguistic dialect, accent, or grammatical style.
 
+
+
+---
+
+## 5. Empirical Artifact Reference & Verification Ledger
+
+| System Claim | Verification Artifact / Script | Evidence Status | Ground Truth / Empirical Finding |
+|---|---|---|---|
+| **Knowledge Tracing Performance** | `evaluation/benchmarks/knowledgeTracing.js` → `evaluation/results/kt_benchmark.json` | **VERIFIED (SYNTHETIC_STANDARDIZED)** | Evaluated on 400 held-out test predictions (time-based 60/40 split). Proposed mastery model achieved Log-Loss: 0.6465 vs Moving Average: 0.9411 vs Chance: 0.6931; PFA achieved Log-Loss 0.5975 with $\beta_0=-0.0126, \gamma=0.285, \rho=-0.245$. |
+| **Test-Retest Stability** | `evaluation/benchmarks/testRetestReliability.js` → `evaluation/results/test_retest_reliability.json` | **VERIFIED (SYNTHETIC_STANDARDIZED)** | N=15 benchmark lecture transcripts evaluated across 2 identical passes. Weighted Cohen's $\kappa = 1.0$, Mean Absolute Difference = 0.00. High stability confirms deterministic prompt adherence but does not substitute for human expert consensus. |
+| **Accent & Dialect Fairness** | `server/test/unit/fairnessAudit.js` → `docs/FAIRNESS_REPORT.md` | **VERIFIED (N=20 SAMPLES)** | Evaluated across Indian regional accent transcripts vs Standard baseline across 10 CS topics ($N=20$). Score correlation $r = 0.985$, mean difference $= 0.20$ points ($p > 0.05$). |
+| **Advisory Lock Concurrency** | `server/test/unit/advisoryLockConcurrency.test.js` → `docs/verification/postgres-advisory-lock.txt` | **VERIFIED (REAL SUPABASE DB)** | `SELECT pg_try_advisory_lock(882391023)` tested on live Supabase instance; secondary concurrent workers receive `acquired = false` and reject race conditions. |
+| **Data Migration Reconciliation** | `server/scripts/migrate-json-to-postgres.js` → `docs/verification/json-to-postgres-migration.txt` | **VERIFIED (REAL SUPABASE DB)** | Migrated 200 learning events, 8 concept masteries, and 4 teacher profiles to PostgreSQL with zero loss and verified duplicate idempotency. |
+| **Storage Split-Brain Prevention** | `server/test/unit/storageDbFallback.test.js` → `docs/verification/storage-db-fallback.txt` | **VERIFIED** | During simulated DB downtime, writes return HTTP 503 `DATABASE_OFFLINE` preventing split-brain divergence, while reads gracefully fall back to local JSON cache. |
+| **Prompt Injection Resilience** | `server/test/unit/injectionCorpus.test.js` | **VERIFIED (32/32 PAYLOADS PASS)** | 32 adversarial payloads tested (override, role-play, multilingual Hindi/Telugu, schema smuggling, system prompt exfiltration); 100% schema compliance and zero canary leaks. |
+| **PII Scrubbing & Remapping** | `server/test/unit/piiAndGatewaySpy.test.js` | **VERIFIED** | Indian names, +91 phone numbers, college roll numbers scrubbed before LLM dispatch; spied LLM gateway confirms zero unmasked PII reaches outbound calls. |

@@ -14,6 +14,7 @@ import {
 import DashboardLayout from '../../components/DashboardLayout';
 import api from '../../utils/api';
 import GenerateQuizModal from '../../components/ecosync/GenerateQuizModal';
+import { UnverifiedEvidenceBadge, DisagreementBadge, FormativeDisclaimer, DisputeButton } from '../../components/ecosync/StatusBanners';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -328,6 +329,16 @@ export default function TeacherDepthReport() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* ── Status Badges (evidence, disagreement, formative, dispute) ── */}
+        <div className="flex flex-wrap gap-2 mb-3">
+          <UnverifiedEvidenceBadge verified={report?.evidence_verified} />
+          <DisagreementBadge disagreement={report?.disagreement} range={report?.score_range} />
+        </div>
+        <FormativeDisclaimer assessmentType={report?.assessment_type} />
+        <div className="mt-2">
+          <DisputeButton sessionId={report?.session_id || report?.id} />
         </div>
 
         {/* ── Auto-Assessment & Quiz Generator Banner ── */}

@@ -1,0 +1,126 @@
+{
+  "benchmarkName": "Teacher Depth Test-Retest Reliability",
+  "sampleSize": 15,
+  "datasetType": "SYNTHETIC_STANDARDIZED",
+  "validityDisclaimer": "SYNTHETIC_STANDARDIZED: test-retest reliability measures automated prompt consistency and deterministic score stability across identical inputs. It does NOT establish external pedagogical validity or human master-teacher equivalence.",
+  "metrics": {
+    "icc31_overall": 0,
+    "weighted_cohen_kappa": 1,
+    "mean_absolute_difference": 0,
+    "dimension_icc31": {
+      "content_coverage": 0,
+      "concept_clarity": 0,
+      "structure": 0,
+      "depth": 0,
+      "student_orientation": 0
+    }
+  },
+  "pairs": [
+    {
+      "id": "T01",
+      "topic": "Binary Search Trees",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T02",
+      "topic": "Linked Lists vs Arrays",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T03",
+      "topic": "Recursion and Call Stacks",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T04",
+      "topic": "Graph Traversal BFS and DFS",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T05",
+      "topic": "Dynamic Programming",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T06",
+      "topic": "Hash Tables and Collisions",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T07",
+      "topic": "Sorting Algorithms",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T08",
+      "topic": "Dijkstras Algorithm",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T09",
+      "topic": "Object-Oriented Encapsulation",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T10",
+      "topic": "Operating System Deadlocks",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T11",
+      "topic": "Memory Virtualization",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T12",
+      "topic": "Database Normalization",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T13",
+      "topic": "TCP vs UDP Protocols",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T14",
+      "topic": "Public Key Cryptography",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    },
+    {
+      "id": "T15",
+      "topic": "RESTful API Design",
+      "testScore": 75,
+      "retestScore": 75,
+      "diff": 0
+    }
+  ],
+  "timestamp": "2026-11-04T14:07:41.318Z"
+}

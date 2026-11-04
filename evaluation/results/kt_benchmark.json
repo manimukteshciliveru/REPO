@@ -1,22 +1,49 @@
 {
-  "sampleSize": 850,
+  "sampleSizeTrain": 550,
+  "sampleSizeTest": 400,
   "datasetType": "SYNTHETIC_STANDARDIZED",
-  "baseline": {
-    "modelName": "Static Moving Average (5-window)",
-    "aucRoc": 0.666,
-    "logLoss": 1.3375,
-    "ece": 0.0586
+  "splitProtocol": "time_based_60_40",
+  "pfaWeights": {
+    "intercept_beta0": -0.0126,
+    "success_gamma": 0.285,
+    "failure_rho": -0.245
   },
-  "proposed": {
-    "modelName": "Time-Decayed Multi-Factor Mastery Model",
-    "aucRoc": 0.6488,
-    "logLoss": 0.6648,
-    "ece": 0.0478
+  "models": {
+    "chance": {
+      "modelName": "Chance (p=0.5)",
+      "aucRoc": 0.2767,
+      "logLoss": 0.6931,
+      "ece": 0.085
+    },
+    "majorityClass": {
+      "modelName": "Majority Class (p=0.476)",
+      "aucRoc": 0.2767,
+      "logLoss": 0.7023,
+      "ece": 0.1086
+    },
+    "pfa": {
+      "modelName": "Performance Factors Analysis (PFA)",
+      "aucRoc": 0.7624,
+      "logLoss": 0.5975,
+      "ece": 0.0893
+    },
+    "movingAverage5": {
+      "modelName": "Moving Average (5-window)",
+      "aucRoc": 0.6869,
+      "logLoss": 0.9411,
+      "ece": 0.0565
+    },
+    "proposedMastery": {
+      "modelName": "Proposed Adaptive-Shrinkage Mastery Model",
+      "aucRoc": 0.6731,
+      "logLoss": 0.6465,
+      "ece": 0.0723
+    }
   },
-  "deltas": {
-    "aucImprovement": -0.0173,
-    "logLossReduction": 0.6728,
-    "eceCalibrationImprovement": 0.0108
+  "deltasVsMovingAvg": {
+    "aucDelta": -0.0138,
+    "logLossDelta": 0.2946,
+    "eceDelta": -0.0158
   },
-  "timestamp": "2026-11-03T18:02:41.720Z"
+  "timestamp": "2026-11-04T14:06:38.899Z"
 }

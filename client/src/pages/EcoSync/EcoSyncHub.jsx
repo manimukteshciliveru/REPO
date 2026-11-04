@@ -11,6 +11,7 @@ import api from '../../utils/api';
 import AuthContext from '../../context/AuthContext';
 import DashboardLayout from '../../components/DashboardLayout';
 import { ecosyncToast } from '../../utils/ecosyncToast';
+import { DegradedModeBanner } from '../../components/ecosync/StatusBanners';
 
 // ── Ingestion Modes (from Architecture Specification) ─────────────────────────
 const INGESTION_MODES = [
@@ -119,6 +120,7 @@ export default function EcoSyncHub() {
     const [isListening, setIsListening] = useState(false);
     const [recentSessions, setRecentSessions] = useState([]);
     const [connectedQuizzes, setConnectedQuizzes] = useState([]);
+    const [degraded, setDegraded] = React.useState(false);
 
     const inputRef = useRef(null);
     const recognitionRef = useRef(null);
@@ -129,6 +131,10 @@ export default function EcoSyncHub() {
             try {
                 const res = await api.get('/edusync/recent-sessions?limit=6');
                 if (res.data?.sessions?.length > 0) setRecentSessions(res.data.sessions);
+                // Detect degraded/file-fallback mode
+                if (res.data?.fallback === true || res.status === 206 || res.status === 503) {
+                    setDegraded(true);
+                }
             } catch (_) {}
         }
         fetchRecent();
@@ -236,6 +242,7 @@ export default function EcoSyncHub() {
     return (
         <DashboardLayout role={role}>
             <div className="w-full relative space-y-8 pb-12">
+                <DegradedModeBanner active={degraded} />
 
                 {/* ── Hero Banner ── */}
                 <div className="text-center max-w-3xl mx-auto space-y-4 pt-2">
