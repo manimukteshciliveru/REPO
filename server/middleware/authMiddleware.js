@@ -85,6 +85,10 @@ const authMiddleware = async function (req, res, next) {
             if (user) setCachedUser(decoded.user.id, user);
         }
 
+        if (!user) {
+            return res.status(401).json({ msg: 'Session expired or user not found. Please login again.', code: 'USER_NOT_FOUND' });
+        }
+
         // SECURITY: Strict tokenVersion check — default null/undefined versions to 0
         const dbTokenVersion = user.tokenVersion ?? 0;
         const decodedTokenVersion = decoded.user.tokenVersion ?? 0;
@@ -118,3 +122,4 @@ const authMiddleware = async function (req, res, next) {
 
 module.exports = authMiddleware;
 module.exports.clearUserCache = clearUserCache;
+module.exports.setCachedUser = setCachedUser;

@@ -64,10 +64,10 @@ function optionalAuth(req, res, next) {
 router.use(optionalAuth);
 
 // ─── GET /api/student-intelligence/profile ────────────────────────────────────
-router.get('/profile', (req, res) => {
+router.get('/profile', async (req, res) => {
     try {
         const studentId = req.query.studentId || req.userId;
-        const profile = StudentIntelligenceEngine.getStudentProfile(studentId);
+        const profile = await StudentIntelligenceEngine.getStudentProfileAsync(studentId);
         return res.json({ success: true, profile });
     } catch (err) {
         return res.status(500).json({ success: false, error: err.message });
@@ -75,7 +75,7 @@ router.get('/profile', (req, res) => {
 });
 
 // ─── POST /api/student-intelligence/event ─────────────────────────────────────
-router.post('/event', (req, res) => {
+router.post('/event', async (req, res) => {
     try {
         const studentId = req.userId;
         const studentName = req.user?.name || req.user?.username || 'Student';
@@ -89,7 +89,7 @@ router.post('/event', (req, res) => {
             return res.status(400).json({ success: false, error: 'concept is required' });
         }
 
-        const updated = StudentIntelligenceEngine.recordLearningEvent({
+        const updated = await StudentIntelligenceEngine.recordLearningEventAsync({
             studentId,
             studentName,
             eventType: eventType || 'ACTIVITY_COMPLETED',
@@ -109,6 +109,9 @@ router.post('/event', (req, res) => {
 
         return res.json({ success: true, concept: updated });
     } catch (err) {
+        if (err.code === 'DATABASE_OFFLINE' || err.statusCode === 503) {
+            return res.status(503).json({ success: false, error: err.message, code: 'DATABASE_OFFLINE' });
+        }
         return res.status(500).json({ success: false, error: err.message });
     }
 });

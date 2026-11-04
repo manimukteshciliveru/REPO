@@ -39,7 +39,7 @@ async function runTests() {
     );
 
     console.log('\n=== TEST 3: Rejection of Non-Local Host (e.g. Supabase) ===');
-    process.env.DATABASE_URL = 'postgresql://postgres:secret@db.gwcfytsqfprrqqvxowaj.supabase.co:5432/kahoot_local_test';
+    process.env.DATABASE_URL = 'postgresql://postgres:secret@db.example-postgres.internal:5432/kahoot_local_test';
     let rejectedHost = false;
     try {
         enforceLocalDatabaseGuard();

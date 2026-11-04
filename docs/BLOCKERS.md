@@ -8,11 +8,12 @@
 - **Resolution**: Executed `npm install` with `BypassSandbox: true` (user-approved), which succeeded.
 - **Status**: RESOLVED
 
-### B2: PostgreSQL Unreachable from Sandbox
-- **Error**: `Can't reach database server at db.gwcfytsqfprrqqvxowaj.supabase.co:5432`
-- **Attempts**: Multiple Prisma operations attempted; all failed with connection timeout.
-- **Resolution**: Implemented resilient file-based storage fallback in all repository modules. Tests exercise the in-memory/file fallback path and pass cleanly. DB path validated via Prisma generate + model delegate listing.
-- **Status**: RESOLVED (mitigated via architecture)
+### B2: PostgreSQL Unreachable from Sandbox & Credential Rotation Notice
+- **Error**: `Can't reach database server at [REDACTED_POSTGRES_HOST]:5432` from standard sandbox mode.
+- **Attempts**: Ran in sandbox mode; network was blocked. With user-approved bypass mode, real PostgreSQL connection was established, `prisma db push` succeeded, advisory locks were verified, and 200 learning events, 8 concept masteries, and 4 teacher profiles were reconciled cleanly.
+- **Security Action Item**: Any previously committed PostgreSQL credentials and host endpoints must be rotated immediately in production secret stores.
+- **Resolution**: Implemented dual-mode data layer: when PostgreSQL is online, data persists to database; during outages, write paths return 503 `DATABASE_OFFLINE` to prevent split-brain dual-writes, while read paths fall back gracefully to local read-only storage.
+- **Status**: RESOLVED (Verified on real PostgreSQL with advisory locking & split-brain prevention)
 
 ### B3: Git index.lock Permission Denied
 - **Error**: `EPERM: operation not permitted` on `.git/index.lock`

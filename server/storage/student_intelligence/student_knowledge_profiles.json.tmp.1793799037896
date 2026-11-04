@@ -1,0 +1,246 @@
+{
+  "STU_READ_FALLBACK": {
+    "studentId": "STU_READ_FALLBACK",
+    "studentName": "Test Learner",
+    "createdAt": "2026-11-04T13:30:37.894Z",
+    "concepts": {
+      "QuickSort Partitioning": {
+        "concept": "QuickSort Partitioning",
+        "unit": "General",
+        "masteryScore": 60,
+        "status": "INTRODUCED",
+        "attempts": 1,
+        "correctCount": 1,
+        "recentWindow": [
+          1
+        ],
+        "historicalAccuracy": 100,
+        "events": [
+          {
+            "isCorrect": true,
+            "difficulty": "medium",
+            "source": "quiz",
+            "cognitiveLevel": "Understand",
+            "score": 95,
+            "timestamp": "2026-11-04T13:30:37.894Z"
+          }
+        ],
+        "difficultyBreakdown": {
+          "easy": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "medium": {
+            "attempts": 1,
+            "correct": 1
+          },
+          "hard": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "cognitiveLevels": {
+          "Remember": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Understand": {
+            "attempts": 1,
+            "correct": 1
+          },
+          "Apply": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Analyze": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Evaluate": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "sources": [
+          "quiz"
+        ],
+        "misconceptions": [],
+        "distractorErrors": {},
+        "lastAttemptedAt": "2026-11-04T13:30:37.894Z",
+        "rawScore": 100,
+        "contributions": [
+          {
+            "factor": "R",
+            "value": 100,
+            "weight": 0.4615,
+            "points": 46.15
+          },
+          {
+            "factor": "H",
+            "value": 100,
+            "weight": 0.3077,
+            "points": 30.77
+          },
+          {
+            "factor": "D",
+            "value": 100,
+            "weight": 0.2308,
+            "points": 23.08
+          }
+        ],
+        "effectiveWeights": {
+          "R": 0.4615384615384615,
+          "H": 0.3076923076923077,
+          "D": 0.23076923076923075
+        },
+        "factors": {
+          "R": 100,
+          "H": 100,
+          "D": 100
+        },
+        "auditText": "Mastery 60% computed from 1 events (1 source): R=100% (wt 46% -> 46.15 pts), H=100% (wt 31% -> 30.77 pts), D=100% (wt 23% -> 23.08 pts). Time decay applied with 21-day half-life. Adaptive Bayesian shrinkage (K=4.00, prior=50%) adjusted raw score 100% to 60%.",
+        "statusReason": "Single learning event recorded. Initial baseline.",
+        "studentPrerequisiteGap": false,
+        "teacherCoverageGap": false
+      }
+    },
+    "timeline": [
+      {
+        "timestamp": "2026-11-04T13:30:37.895Z",
+        "concept": "QuickSort Partitioning",
+        "source": "quiz",
+        "isCorrect": true,
+        "unit": "General"
+      }
+    ],
+    "stats": {
+      "totalEvents": 1,
+      "quizzesAttempted": 1,
+      "assignmentsCompleted": 0,
+      "gamesPlayed": 0
+    },
+    "updatedAt": "2026-11-04T13:30:37.895Z"
+  },
+  "STU_ONLINE_TEST": {
+    "studentId": "STU_ONLINE_TEST",
+    "studentName": "Learner",
+    "createdAt": "2026-11-04T13:30:37.896Z",
+    "concepts": {
+      "Dijkstra Shortest Path": {
+        "concept": "Dijkstra Shortest Path",
+        "unit": "General",
+        "masteryScore": 60,
+        "status": "INTRODUCED",
+        "attempts": 1,
+        "correctCount": 1,
+        "recentWindow": [
+          1
+        ],
+        "historicalAccuracy": 100,
+        "events": [
+          {
+            "isCorrect": true,
+            "difficulty": "medium",
+            "source": "quiz",
+            "cognitiveLevel": "Understand",
+            "score": 100,
+            "timestamp": "2026-11-04T13:30:37.896Z"
+          }
+        ],
+        "difficultyBreakdown": {
+          "easy": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "medium": {
+            "attempts": 1,
+            "correct": 1
+          },
+          "hard": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "cognitiveLevels": {
+          "Remember": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Understand": {
+            "attempts": 1,
+            "correct": 1
+          },
+          "Apply": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Analyze": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Evaluate": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "sources": [
+          "quiz"
+        ],
+        "misconceptions": [],
+        "distractorErrors": {},
+        "lastAttemptedAt": "2026-11-04T13:30:37.896Z",
+        "rawScore": 100,
+        "contributions": [
+          {
+            "factor": "R",
+            "value": 100,
+            "weight": 0.4615,
+            "points": 46.15
+          },
+          {
+            "factor": "H",
+            "value": 100,
+            "weight": 0.3077,
+            "points": 30.77
+          },
+          {
+            "factor": "D",
+            "value": 100,
+            "weight": 0.2308,
+            "points": 23.08
+          }
+        ],
+        "effectiveWeights": {
+          "R": 0.4615384615384615,
+          "H": 0.3076923076923077,
+          "D": 0.23076923076923075
+        },
+        "factors": {
+          "R": 100,
+          "H": 100,
+          "D": 100
+        },
+        "auditText": "Mastery 60% computed from 1 events (1 source): R=100% (wt 46% -> 46.15 pts), H=100% (wt 31% -> 30.77 pts), D=100% (wt 23% -> 23.08 pts). Time decay applied with 21-day half-life. Adaptive Bayesian shrinkage (K=4.00, prior=50%) adjusted raw score 100% to 60%.",
+        "statusReason": "Single learning event recorded. Initial baseline.",
+        "studentPrerequisiteGap": false,
+        "teacherCoverageGap": false
+      }
+    },
+    "timeline": [
+      {
+        "timestamp": "2026-11-04T13:30:37.896Z",
+        "concept": "Dijkstra Shortest Path",
+        "source": "quiz",
+        "isCorrect": true,
+        "unit": "General"
+      }
+    ],
+    "stats": {
+      "totalEvents": 1,
+      "quizzesAttempted": 1,
+      "assignmentsCompleted": 0,
+      "gamesPlayed": 0
+    },
+    "updatedAt": "2026-11-04T13:30:37.896Z"
+  }
+}

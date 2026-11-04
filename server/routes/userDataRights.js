@@ -83,6 +83,7 @@ router.delete('/data', async (req, res) => {
     try {
         const userId = req.userId;
 
+        StudentIntelligenceEngine.purgeStudentData(userId);
         // Anonymize/Clear student intelligence profile
         const emptyIntel = {
             studentId: userId,

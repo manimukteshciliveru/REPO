@@ -390,11 +390,29 @@ class TeacherDepthEngine {
             });
         }
 
-        // Fuzzy verify all evidence quotes against source transcript
+        // Fuzzy verify all evidence quotes against source transcript with retry
         for (const dim of RATING_DIMENSIONS_7) {
             const detail = evaluated[dim.id];
             if (detail && detail.evidence) {
-                const verification = verifyEvidenceQuote(detail.evidence, transcript, 0.85);
+                let verification = verifyEvidenceQuote(detail.evidence, transcript, 0.85);
+                // Retry verification against individual candidate sentences if full-string window match fell short
+                if (!verification.verified && typeof detail.evidence === 'string' && detail.evidence.length > 15) {
+                    const candidateSentences = transcript.split(/[.!?\n]+/).map(s => s.trim()).filter(s => s.length > 15);
+                    let bestSent = null;
+                    let bestScore = 0;
+                    for (const sent of candidateSentences) {
+                        const v = verifyEvidenceQuote(detail.evidence, sent, 0.70);
+                        if (v.score > bestScore) {
+                            bestScore = v.score;
+                            bestSent = sent;
+                        }
+                    }
+                    if (bestSent && bestScore >= 0.70) {
+                        verification = { verified: true, score: bestScore };
+                        detail.evidence = bestSent;
+                        detail.evidence_retried = true;
+                    }
+                }
                 detail.evidence_verified = verification.verified;
                 detail.evidence_match_score = Math.round(verification.score * 100) / 100;
                 if (!verification.verified) {

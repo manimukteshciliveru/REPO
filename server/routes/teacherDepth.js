@@ -136,10 +136,10 @@ router.post('/sessions', async (req, res) => {
 });
 
 // ─── GET /api/teacher-depth/profile ─────────────────────────────────────────
-router.get('/profile', (req, res) => {
+router.get('/profile', async (req, res) => {
     try {
         const teacherId = String(req.user.id || req.user._id);
-        const profile   = TeacherDepthEngine.getTeacherProfile(teacherId);
+        const profile   = await TeacherDepthEngine.getTeacherProfile(teacherId);
         if (!profile) {
             return res.json({ success: true, profile: null, message: 'No analysis sessions found yet.' });
         }
@@ -150,9 +150,9 @@ router.get('/profile', (req, res) => {
 });
 
 // ─── GET /api/teacher-depth/session/:id ──────────────────────────────────────
-router.get('/session/:id', (req, res) => {
+router.get('/session/:id', async (req, res) => {
     try {
-        const session = TeacherDepthEngine.getSession(req.params.id);
+        const session = await TeacherDepthEngine.getSession(req.params.id);
         if (!session) {
             return res.status(404).json({ success: false, error: 'Session not found.' });
         }
@@ -168,10 +168,10 @@ router.get('/session/:id', (req, res) => {
 });
 
 // ─── POST /api/teacher-depth/sessions/:id/dispute ───────────────────────────
-router.post('/sessions/:id/dispute', (req, res) => {
+router.post('/sessions/:id/dispute', async (req, res) => {
     try {
         const teacherId = String(req.user.id || req.user._id);
-        const session = TeacherDepthEngine.getSession(req.params.id);
+        const session = await TeacherDepthEngine.getSession(req.params.id);
         if (!session) {
             return res.status(404).json({ success: false, error: 'Session not found.' });
         }
@@ -184,7 +184,7 @@ router.post('/sessions/:id/dispute', (req, res) => {
             return res.status(400).json({ success: false, error: 'Dispute comment is required.' });
         }
 
-        const dispute = TeacherDepthEngine.submitDispute(req.params.id, teacherId, {
+        const dispute = await TeacherDepthEngine.submitDispute(req.params.id, teacherId, {
             comment,
             disputedDimension
         });
@@ -200,11 +200,11 @@ router.post('/sessions/:id/dispute', (req, res) => {
 });
 
 // ─── GET /api/teacher-depth/sessions ─────────────────────────────────────────
-router.get('/sessions', (req, res) => {
+router.get('/sessions', async (req, res) => {
     try {
         const teacherId = String(req.user.id || req.user._id);
         const limit     = Math.min(50, parseInt(req.query.limit, 10) || 10);
-        const sessions  = TeacherDepthEngine.getTeacherSessions(teacherId, limit);
+        const sessions  = await TeacherDepthEngine.getTeacherSessions(teacherId, limit);
         return res.json({ success: true, sessions });
     } catch (err) {
         return res.status(500).json({ success: false, error: err.message });
@@ -212,11 +212,11 @@ router.get('/sessions', (req, res) => {
 });
 
 // ─── GET /api/teacher-depth/ledger ────────────────────────────────────────────
-router.get('/ledger', (req, res) => {
+router.get('/ledger', async (req, res) => {
     try {
         const teacherId  = String(req.user.id || req.user._id);
         const className  = req.query.class || null;
-        const ledger     = TeacherDepthEngine.getClassLedger(teacherId, className);
+        const ledger     = await TeacherDepthEngine.getClassLedger(teacherId, className);
         return res.json({ success: true, ledger });
     } catch (err) {
         return res.status(500).json({ success: false, error: err.message });

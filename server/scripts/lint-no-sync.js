@@ -71,3 +71,4 @@ if (violationCount > 0) {
     console.log('✓ [LINT PASS] Zero fs.*Sync calls found in routes/ and services/.');
     process.exit(0);
 }
+

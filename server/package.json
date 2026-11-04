@@ -21,6 +21,7 @@
     "adm-zip": "^0.5.17",
     "axios": "^1.16.1",
     "bcryptjs": "^3.0.3",
+    "bullmq": "^6.6.0",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

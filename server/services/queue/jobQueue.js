@@ -225,7 +225,9 @@ class JobQueue {
     }
 }
 
-const defaultQueue = new JobQueue();
+const defaultQueue = (process.env.QUEUE_BACKEND === 'bullmq')
+    ? new (require('./bullmqAdapter').BullMQAdapter)()
+    : new JobQueue();
 
 module.exports = {
     JobQueue,

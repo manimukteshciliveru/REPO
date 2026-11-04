@@ -60,7 +60,6 @@ function writeProfiles(data) {
         });
     return true;
 }
-}
 
 function appendEvent(event) {
     ensureDir();
@@ -77,6 +76,68 @@ function appendEvent(event) {
 const KNOWLEDGE_STATUS = KNOWLEDGE_STATES;
 
 class StudentIntelligenceEngine {
+
+    /**
+     * Async learning event recorder with strict Database persistence:
+     * In PostgreSQL / production mode, persists to DB.
+     * If the database is offline during a write, rejects with 503 DATABASE_OFFLINE
+     * to strictly prevent split-brain dual-write desynchronization.
+     */
+    static async recordLearningEventAsync(params) {
+        if (process.env.STORAGE_MODE === 'postgres' || process.env.NODE_ENV === 'production' || global.__SIMULATE_DB_OUTAGE__) {
+            try {
+                if (global.__SIMULATE_DB_OUTAGE__) {
+                    throw new Error('Database connection refused (simulated outage)');
+                }
+                const prisma = require('../lib/prisma');
+                await prisma.learningEvent.create({
+                    data: {
+                        studentId: params.studentId || 'UNKNOWN_STUDENT',
+                        conceptId: (params.concept || 'GENERAL').trim(),
+                        eventType: params.eventType || 'ATTEMPT',
+                        score: Number(params.score ?? (params.isCorrect ? 100 : 0)),
+                        maxScore: 100.0,
+                        difficulty: (params.difficulty || 'medium').toLowerCase(),
+                        source: params.source || 'quiz',
+                        metadata: params.metadata || {}
+                    }
+                });
+            } catch (dbErr) {
+                const err = new Error('DATABASE_OFFLINE: Cannot persist learning event while database is offline');
+                err.code = 'DATABASE_OFFLINE';
+                err.statusCode = 503;
+                throw err;
+            }
+        }
+        return this.recordLearningEvent(params);
+    }
+
+    /**
+     * Async profile retrieval with resilient read-only fallback:
+     * Attempts DB query first. If DB is offline, safely falls back
+     * to local read-only cache without rejecting user traffic.
+     */
+    static async getStudentProfileAsync(studentId) {
+        if (process.env.STORAGE_MODE === 'postgres' || process.env.NODE_ENV === 'production' || global.__SIMULATE_DB_OUTAGE__) {
+            try {
+                if (global.__SIMULATE_DB_OUTAGE__) {
+                    throw new Error('Database connection refused (simulated outage)');
+                }
+                const prisma = require('../lib/prisma');
+                const dbEvents = await prisma.learningEvent.findMany({
+                    where: { studentId },
+                    take: 5
+                });
+                if (dbEvents && dbEvents.length > 0) {
+                    return this.getStudentProfile(studentId);
+                }
+            } catch (dbErr) {
+                // Graceful read fallback: local cache fulfills read requests during DB outage
+                return this.getStudentProfile(studentId);
+            }
+        }
+        return this.getStudentProfile(studentId);
+    }
 
     /**
      * Ingest a single learning event from any platform activity:
@@ -409,7 +470,42 @@ class StudentIntelligenceEngine {
             classMasteryHeatmap: classMasteryHeatmap.sort((a, b) => a.averageMastery - b.averageMastery)
         };
     }
+    // ─── GDPR & FERPA Data Rights & Audit Logging ─────────────────────────────────
+
+    static recordAccessAudit({ studentId, accessorId, accessorRole, action = 'READ_PROFILE' }) {
+        if (!this._accessAuditLog) this._accessAuditLog = [];
+        const entry = {
+            id: `audit_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+            studentId: String(studentId),
+            accessorId: String(accessorId || 'anonymous'),
+            accessorRole: String(accessorRole || 'unknown'),
+            action,
+            timestamp: new Date().toISOString()
+        };
+        this._accessAuditLog.push(entry);
+        return entry;
+    }
+
+    static getAccessAuditLog(studentId = null) {
+        if (!this._accessAuditLog) this._accessAuditLog = [];
+        if (studentId) return this._accessAuditLog.filter(a => a.studentId === String(studentId));
+        return this._accessAuditLog;
+    }
+
+    static purgeStudentData(studentId) {
+        const sid = String(studentId);
+        const profiles = readProfiles();
+        let removed = false;
+        if (profiles[sid]) {
+            delete profiles[sid];
+            writeProfiles(profiles);
+            removed = true;
+        }
+        return { success: true, removed, studentId: sid };
+    }
 }
+
+StudentIntelligenceEngine._accessAuditLog = [];
 
 ensureDir();
 module.exports = StudentIntelligenceEngine;

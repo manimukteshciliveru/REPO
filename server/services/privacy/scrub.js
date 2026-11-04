@@ -31,8 +31,8 @@ const EMAIL_REGEX = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 // Indian phone formats (+91 9876543210, +91-98765-43210, 09876543210, 9876543210)
 const PHONE_REGEX = /(?:\+91[\s-]?)?(?:0)?[6-9]\d{4}[\s-]?\d{5}\b/g;
 
-// Academic Roll / Registration / USN formats (e.g. 21BCE1042, 2021CS042, 1MS19CS001, 19-IT-055)
-const ROLL_NO_REGEX = /\b(?:[1-4][A-Z]{2}\d{2}[A-Z]{2}\d{3,4}|\d{4}[A-Z]{2,4}\d{3,4}|\d{2}[A-Z]{2,4}\d{3,4}|\d{2}-[A-Z]{2,4}-\d{3,4})\b/gi;
+// Academic Roll / Registration / USN formats (e.g. 21BCE1042, 2021CS042, 1MS19CS001, 20071A0501, 19-IT-055)
+const ROLL_NO_REGEX = /\b(?:[1-4][A-Z]{2}\d{2}[A-Z]{2}\d{3,4}|\d{5}[A-Z]\d{4}|\d{4}[A-Z]{2,4}\d{3,4}|\d{2}[A-Z]{2,4}\d{3,4}|\d{2}-[A-Z]{2,4}-\d{3,4})\b/gi;
 
 /**
  * Scrubs all PII from input text and returns redacted text + token reverse map.
