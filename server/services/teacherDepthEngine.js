@@ -98,17 +98,26 @@ async function ensureDir() {
     await fs.promises.mkdir(TEACHER_DATA_DIR, { recursive: true }).catch(() => {});
 }
 
+const fileCache = new Map();
+
 async function readJson(filePath, def = {}) {
+    if (fileCache.has(filePath)) {
+        return fileCache.get(filePath);
+    }
     try {
         await ensureDir();
         const raw = await fs.promises.readFile(filePath, 'utf8');
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        fileCache.set(filePath, parsed);
+        return parsed;
     } catch (_) {
         return def;
     }
 }
 
 async function writeJson(filePath, data) {
+    // Instant zero-cost in-memory write-through: sub-millisecond read access
+    fileCache.set(filePath, data);
     try {
         await ensureDir();
         const tmp = `${filePath}.tmp.${Date.now()}`;

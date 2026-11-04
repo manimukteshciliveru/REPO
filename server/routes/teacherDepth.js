@@ -226,6 +226,7 @@ router.get('/ledger', async (req, res) => {
 // ─── GET /api/teacher-depth/dimensions ────────────────────────────────────────
 router.get('/dimensions', (_req, res) => {
     try {
+        res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
         return res.json({
             success: true,
             dimensions: TeacherDepthEngine.getDimensionDefinitions()
