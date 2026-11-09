@@ -120,7 +120,7 @@ export default function EcoSyncHub() {
     const [isListening, setIsListening] = useState(false);
     const [recentSessions, setRecentSessions] = useState([]);
     const [connectedQuizzes, setConnectedQuizzes] = useState([]);
-    const [degraded, setDegraded] = React.useState(false);
+    const [degraded, setDegraded] = useState(false);
 
     const inputRef = useRef(null);
     const recognitionRef = useRef(null);

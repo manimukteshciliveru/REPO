@@ -111,8 +111,10 @@ const storage = multer.diskStorage({
     destination: function (req, file, cb) {
         // Ensure uploads directory exists
         const fs = require('fs');
-        await fs.promises.mkdir('uploads/', { recursive: true }).catch(() => {});
-        cb(null, 'uploads/');
+        fs.mkdir('uploads/', { recursive: true }, (err) => {
+            if (err) return cb(err);
+            cb(null, 'uploads/');
+        });
     },
     filename: function (req, file, cb) {
         // SECURITY: Use cryptographically random filenames to prevent enumeration & path traversal
@@ -198,18 +200,18 @@ const verifyUploadedFile = (req, res, next) => {
     
     const ext = path.extname(req.file.originalname).toLowerCase();
     const filePath = path.resolve(req.file.path);
-    
-    if (!(await verifyFileMagicBytes(filePath, ext))) {
-        // Delete the suspicious file immediately
-        const fs = require('fs');
-        await fs.promises.unlink(filePath).catch(() => {});
-        
-        console.warn(`[SECURITY] MIME mismatch blocked: ${req.file.originalname} (claimed ${ext}, failed magic bytes check)`);
-        return res.status(400).json({ 
-            msg: 'File rejected: file content does not match the declared file type. Possible extension spoofing detected.' 
-        });
-    }
-    next();
+    const fs = require('fs');
+
+    void (async () => {
+        if (!(await verifyFileMagicBytes(filePath, ext))) {
+            await fs.promises.unlink(filePath);
+            console.warn(`[SECURITY] MIME mismatch blocked: ${req.file.originalname} (claimed ${ext}, failed magic bytes check)`);
+            return res.status(400).json({
+                msg: 'File rejected: file content does not match the declared file type. Possible extension spoofing detected.'
+            });
+        }
+        next();
+    })().catch(next);
 };
 
 const verifyUploadedFiles = (req, res, next) => {
@@ -224,21 +226,21 @@ const verifyUploadedFiles = (req, res, next) => {
     if (files.length === 0) return next();
     
     const fs = require('fs');
-    for (const file of files) {
-        const ext = path.extname(file.originalname).toLowerCase();
-        const filePath = path.resolve(file.path);
-        
-        if (!(await verifyFileMagicBytes(filePath, ext))) {
-            for (const f of files) {
-                await fs.promises.unlink(path.resolve(f.path)).catch(() => {});
+    void (async () => {
+        for (const file of files) {
+            const ext = path.extname(file.originalname).toLowerCase();
+            const filePath = path.resolve(file.path);
+
+            if (!(await verifyFileMagicBytes(filePath, ext))) {
+                await Promise.all(files.map((uploadedFile) => fs.promises.unlink(path.resolve(uploadedFile.path))));
+                console.warn(`[SECURITY] MIME mismatch blocked: ${file.originalname} (claimed ${ext}, failed magic bytes check)`);
+                return res.status(400).json({
+                    msg: 'File rejected: file content does not match the declared file type. Possible extension spoofing detected.'
+                });
             }
-            console.warn(`[SECURITY] MIME mismatch blocked: ${file.originalname} (claimed ${ext}, failed magic bytes check)`);
-            return res.status(400).json({ 
-                msg: 'File rejected: file content does not match the declared file type. Possible extension spoofing detected.' 
-            });
         }
-    }
-    next();
+        next();
+    })().catch(next);
 };
 
 // Multimodal Voice + Slides upload fields configuration
@@ -584,5 +586,3 @@ router.post('/assign/:id', auth, teacherOrAdmin, quizController.assignQuiz);
 router.post('/:id/assign', auth, teacherOrAdmin, quizController.assignQuiz);
 
 module.exports = router;
-
-

@@ -110,7 +110,7 @@ class TraceService {
   /**
    * Complete the trace and update manifest.json.
    */
-  completeTrace(requestId, finalStatus = 'COMPLETED', summary = {}) {
+  async completeTrace(requestId, finalStatus = 'COMPLETED', summary = {}) {
     if (!featureFlags.ENABLE_STRUCTURED_TRACING) return;
 
     const traceMeta = this.activeTraces.get(requestId);
@@ -133,7 +133,9 @@ class TraceService {
       try {
         const raw = await fs.promises.readFile(this.manifestPath, 'utf-8');
         manifest = JSON.parse(raw);
-      } catch (_) {}
+      } catch (err) {
+        if (err.code !== 'ENOENT') throw err;
+      }
 
       const existingIndex = manifest.traces.findIndex(t => t.requestId === requestId);
       const manifestEntry = {
@@ -152,7 +154,7 @@ class TraceService {
         manifest.traces.push(manifestEntry);
       }
 
-      fs.promises.writeFile(this.manifestPath, JSON.stringify(manifest, null, 2), 'utf-8').catch(() => {});
+      await fs.promises.writeFile(this.manifestPath, JSON.stringify(manifest, null, 2), 'utf-8');
     } catch (err) {
       console.error('[TraceService] Error updating manifest:', err.message);
     } finally {

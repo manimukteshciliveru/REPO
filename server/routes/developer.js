@@ -29,7 +29,7 @@ const DEBUG_SESSIONS_DIR = path.resolve(__dirname, '../logs/debug/sessions');
 
 // Helper to ensure debug sessions dir exists
 async function getDebugDir() {
-  await fs.promises.mkdir(DEBUG_SESSIONS_DIR, { recursive: true }).catch(() => {});
+  await fs.promises.mkdir(DEBUG_SESSIONS_DIR, { recursive: true });
   return DEBUG_SESSIONS_DIR;
 }
 
@@ -51,12 +51,60 @@ router.get('/sessions', auth, adminOnly, async (req, res) => {
         let meta = { sessionId: sessId, createdAt: stat.mtime };
 
         try {
-      const raw = await fs.promises.readFile(traceFile, 'utf-8');
-      return res.json({ success: true, files, trace: JSON.parse(raw) });
-    } catch (_) {
-      return res.json({ success: true, files, msg: 'Session in progress or partial' });
-    }
+          const raw = await fs.promises.readFile(traceFile, 'utf-8');
+          const trace = JSON.parse(raw);
+          meta = {
+            ...meta,
+            deliveredCount: trace.deliveredQuestions?.length || 0,
+            tcScore: trace.tcScore ?? trace.metrics?.tcScore ?? null,
+            totalDurationMs: trace.totalDurationMs ?? null
+          };
+        } catch (err) {
+          if (err.code !== 'ENOENT') throw err;
+        }
+        return meta;
+      })
+    );
+
+    res.json({ success: true, sessions: summaries.filter(Boolean) });
   } catch (err) {
+    console.error('[DeveloperRoutes] Failed to list debug sessions:', err.message);
+    res.status(500).json({ success: false, error: 'Failed to load sessions' });
+  }
+});
+
+// @route   GET /api/developer/sessions/:sessionId
+// @desc    Get a session trace and its stage snapshot filenames
+// @access  Private/Admin
+router.get('/sessions/:sessionId', auth, adminOnly, async (req, res) => {
+  try {
+    const dir = await getDebugDir();
+    const safeSessId = path.basename(req.params.sessionId);
+    const sessionPath = path.resolve(dir, safeSessId);
+    const relativePath = path.relative(dir, sessionPath);
+    if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+      return res.status(403).json({ success: false, msg: 'Forbidden' });
+    }
+
+    const files = await fs.promises.readdir(sessionPath);
+    let trace = null;
+    try {
+      const raw = await fs.promises.readFile(path.join(sessionPath, 'final_session_trace.json'), 'utf-8');
+      trace = JSON.parse(raw);
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+    }
+
+    res.json({
+      success: true,
+      files,
+      ...(trace ? { trace } : { msg: 'Session in progress or partial' })
+    });
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      return res.status(404).json({ success: false, msg: 'Session not found' });
+    }
+    console.error('[DeveloperRoutes] Failed to load debug session:', err.message);
     res.status(500).json({ success: false, error: 'Failed to load session' });
   }
 });
@@ -66,13 +114,15 @@ router.get('/sessions', auth, adminOnly, async (req, res) => {
 // @access  Private/Admin
 router.get('/sessions/:sessionId/:filename', auth, adminOnly, async (req, res) => {
   try {
+    const dir = await getDebugDir();
     // SECURITY: Use path.basename() on both params to strip any traversal sequences (../ etc.)
     const safeSessId  = path.basename(req.params.sessionId);
     const safeFile    = path.basename(req.params.filename);
-    const filePath    = path.join(getDebugDir(), safeSessId, safeFile);
+    const filePath    = path.resolve(dir, safeSessId, safeFile);
 
     // Verify the resolved path is strictly inside the allowed directory
-    if (!filePath.startsWith(getDebugDir())) {
+    const relativePath = path.relative(dir, filePath);
+    if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
       return res.status(403).json({ success: false, msg: 'Forbidden' });
     }
 
