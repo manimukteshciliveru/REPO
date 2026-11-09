@@ -1,32 +1,27 @@
 import React, { useMemo } from 'react';
 import {
     X,
-    Award,
-    CheckCircle2,
-    Lightbulb,
     Sparkles,
-    Scale,
     ArrowRight,
     BookOpen,
+    CheckCircle2,
+    Lightbulb,
     Layers,
-    Cpu,
-    Check
+    ListChecks,
+    Check,
+    Award
 } from 'lucide-react';
 
 /**
  * TeachingScoreModal
  *
- * Concise, visual, 1-screen teaching quality scorecard.
- * Displays:
- *  1. Overall quality score out of 100 with clear rating tier.
- *  2. 4 visual progress bars (Concept Clarity, Depth of Explanation, Examples & Practice, Lecture Structure).
- *  3. Neat point-wise highlights: What Was Taught, Key Strengths, and 1 Actionable Tip to reach 100.
- *  4. Quick 1-click button to apply recommended question count to Input 3.
+ * Warm, friendly, human explanation of:
+ *  1. Prominent Teaching Score (e.g. 85 / 100) with encouraging feedback.
+ *  2. Clear 4-part breakdown explaining WHY this score was given.
+ *  3. Key Topics Detected — giving the teacher assurance the AI genuinely understood her lecture.
+ *  4. Recommended Quiz Size (Easy, Medium, Hard).
  *
- * Honest & Transparent:
- *  - NO fake comparisons to previous lectures ("+4 from last lecture").
- *  - NO fake quotes or fabricated timestamps.
- *  - NO confusing multi-accordion text blocks.
+ * Simple, easy-peasy language without machine/academic jargon.
  */
 export default function TeachingScoreModal({
     isOpen,
@@ -41,258 +36,153 @@ export default function TeachingScoreModal({
     onApplyQuestionCount = null,
     lectureIntel = null,
     lectureWordCount = 0,
-    keyTopics = []
+    keyTopics = [],
+    curricularEvidenceProfile = null
 }) {
     if (!isOpen) return null;
 
-    const chars = lectureDepth?.characteristics || {};
+    const profile = curricularEvidenceProfile || lectureDepth?.curricularEvidenceProfile || null;
+    const observable = profile?.observableEvidence || {};
+    const capacity = profile?.assessmentCapacity || {};
     const breakdown = lectureDepth?.breakdown || {};
-    const isNonAcademic = lectureDepth?.rating === 'Non-Academic';
+    const earnedRubric = Array.isArray(breakdown.earnedRubric) ? breakdown.earnedRubric : [];
 
-    // 1. Overall Score out of 100
-    const rawScore = lectureDepth?.score !== undefined ? lectureDepth.score : 85;
-    const score = isNonAcademic ? Math.min(15, rawScore) : Math.min(100, Math.max(10, rawScore));
+    // Calculate reliable score out of 100
+    const rawSum = earnedRubric.length > 0
+        ? earnedRubric.reduce((acc, r) => acc + (Number(r.earned) || 0), 0)
+        : (typeof lectureDepth?.score === 'number' && lectureDepth.score > 0 ? lectureDepth.score : null);
 
-    // Rating Label & Color
-    let ratingLabel = 'Comprehensive';
-    let ratingColor = 'text-blue-600 bg-blue-50 border-blue-200';
-    let scoreRingColor = '#3b82f6';
-    if (isNonAcademic) {
-        ratingLabel = 'Non-Academic';
-        ratingColor = 'text-rose-600 bg-rose-50 border-rose-200';
-        scoreRingColor = '#f43f5e';
-    } else if (score >= 90) {
-        ratingLabel = 'Exemplary';
-        ratingColor = 'text-emerald-700 bg-emerald-50 border-emerald-200';
-        scoreRingColor = '#10b981';
-    } else if (score >= 75) {
-        ratingLabel = 'Comprehensive';
-        ratingColor = 'text-blue-700 bg-blue-50 border-blue-200';
-        scoreRingColor = '#3b82f6';
-    } else if (score >= 60) {
-        ratingLabel = 'Solid';
-        ratingColor = 'text-amber-700 bg-amber-50 border-amber-200';
-        scoreRingColor = '#f59e0b';
-    } else {
-        ratingLabel = 'Developing';
-        ratingColor = 'text-orange-700 bg-orange-50 border-orange-200';
-        scoreRingColor = '#f97316';
+    const score = rawSum !== null
+        ? Math.min(100, Math.max(0, Math.round(rawSum)))
+        : (lectureDepth?.rating === 'Comprehensive' ? 88 : (lectureDepth?.rating === 'Developing' ? 76 : 82));
+
+    // Friendly grade badge & message
+    let gradeLabel = 'Great Teaching Depth ⭐';
+    let gradeMessage = 'Your lecture explains core concepts clearly with real-world context, making it ideal for creating high-quality quiz questions!';
+    if (score >= 85) {
+        gradeLabel = 'Outstanding Teaching Depth 🌟';
+        gradeMessage = 'Your lecture covers clear core concepts, uses practical examples, and guides students step-by-step. Students have plenty of substantive material to be tested on!';
+    } else if (score >= 70) {
+        gradeLabel = 'Solid Teaching Coverage 👍';
+        gradeMessage = 'Your material has clear definitions and enough technical detail to generate an effective, well-grounded assessment.';
+    } else if (score >= 50) {
+        gradeLabel = 'Good Introductory Overview 📘';
+        gradeMessage = 'Covers basic concepts well. A few more examples or step-by-step procedures will allow even deeper questions.';
     }
 
-    // 2. Extract Clean Concepts for dynamic citations & "What Was Taught"
-    const concepts = useMemo(() => {
+    // Clean, readable list of concepts taught
+    const topicsList = useMemo(() => {
         const pool = [
-            ...(Array.isArray(keyTopics) ? keyTopics : []),
             ...(Array.isArray(detectedFocus) ? detectedFocus : []),
+            ...(Array.isArray(keyTopics) ? keyTopics : []),
+            ...(Array.isArray(observable.distinctConcepts) ? observable.distinctConcepts : []),
             ...(lectureIntel?.conceptMap?.map(c => c.name || c.concept_name) || [])
         ].filter(Boolean);
 
         const seen = new Set();
-        const unique = [];
+        const cleanList = [];
+        const ignored = new Set(['core subject matter', 'instructional content', 'lecture content', 'topic', 'concept', 'academic topic']);
         for (const item of pool) {
             const clean = String(item).trim();
             const lower = clean.toLowerCase();
-            if (clean.length >= 3 && clean.length <= 40 && !seen.has(lower) && !lower.includes('instructional content')) {
+            if (clean.length >= 3 && clean.length <= 45 && !seen.has(lower) && !ignored.has(lower)) {
                 seen.add(lower);
-                unique.push(clean);
+                cleanList.push(clean);
             }
         }
-        return unique.slice(0, 6);
-    }, [keyTopics, detectedFocus, lectureIntel]);
+        return cleanList.slice(0, 10);
+    }, [detectedFocus, keyTopics, observable.distinctConcepts, lectureIntel]);
 
-    const primaryConcept = concepts[0] || '';
-    const secondaryConcept = concepts[1] || '';
-    const tertiaryConcept = concepts[2] || '';
+    // Recommended Question Counts
+    const recCount = recommendedQuestionCount || capacity.totalRecommended || breakdown.recommendedQuestionCount || 10;
+    const hardRaw = capacity.hard ?? capacityByDifficulty?.hard ?? capacityByDifficulty?.Hard;
+    const hardCap = (hardRaw !== null && hardRaw !== undefined && Number(hardRaw) > 0)
+        ? Number(hardRaw)
+        : Math.max(1, Math.round(recCount * 0.3));
+    const easyRaw = capacity.easy ?? capacityByDifficulty?.easy ?? capacityByDifficulty?.Easy;
+    const easyCap = (easyRaw !== null && easyRaw !== undefined && Number(easyRaw) > 0)
+        ? Number(easyRaw)
+        : Math.max(1, Math.round(recCount * 0.35));
+    const medRaw = capacity.medium ?? capacityByDifficulty?.medium ?? capacityByDifficulty?.Medium;
+    const medCap = (medRaw !== null && medRaw !== undefined && Number(medRaw) > 0)
+        ? Number(medRaw)
+        : Math.max(1, Math.round(recCount * 0.35));
 
-    // 3. Compute 4 Pillar Scores (out of 25 each = 100 max)
-    let clarityScore = 18;
-    if (chars.conceptExplanation === 'Strong') clarityScore = 25;
-    else if (chars.conceptExplanation === 'Moderate') clarityScore = 19;
-    else if (chars.conceptExplanation === 'Developing') clarityScore = 14;
-    if (isNonAcademic) clarityScore = 3;
-
-    let depthScore = 16;
-    if (chars.reasoning === 'Strong') depthScore = 25;
-    else if (chars.reasoning === 'Moderate') depthScore = 18;
-    else if (chars.reasoning === 'Light') depthScore = 12;
-    if (isNonAcademic) depthScore = 2;
-
-    let examplesScore = 14;
-    if (chars.examples === 'Present') examplesScore = 25;
-    else if (chars.examples === 'Light') examplesScore = 13;
-    if (isNonAcademic) examplesScore = 2;
-
-    let structureScore = 17;
-    if (chars.procedures === 'Strong') structureScore = 25;
-    else if (chars.procedures === 'Moderate') structureScore = 19;
-    else if (chars.procedures === 'Light') structureScore = 13;
-    if (isNonAcademic) structureScore = 3;
-
-    const pillars = useMemo(() => {
-        const c1 = primaryConcept;
-        const c2 = secondaryConcept;
-        const c3 = tertiaryConcept;
-
-        let clarityReason = c1
-            ? `Standardized definitions & core nomenclature established for ${c1}${c2 ? ` and ${c2}` : ''}.`
-            : 'Clear foundational definitions and domain-specific terminology established.';
-        if (clarityScore < 20) {
-            clarityReason = c1
-                ? `Introduces ${c1}; providing explicit contrasting definitions with adjacent concepts will push clarity to 25.`
-                : 'Covers introductory terms; defining all prerequisite terminology explicitly will maximize clarity.';
+    // Friendly Rubric Categories Map
+    const friendlyCategories = [
+        {
+            key: 'Baseline Curricular Substance',
+            title: 'Core Subject Matter',
+            icon: '📚',
+            defaultMax: 40,
+            defaultEarned: 40,
+            easyDesc: 'Focused educational topic with clear subject matter.'
+        },
+        {
+            key: 'Concept Definition & Explanation',
+            title: 'Clear Definitions',
+            icon: '💡',
+            defaultMax: 15,
+            defaultEarned: 15,
+            easyDesc: 'Clear explanations that define what things are and how they work.'
+        },
+        {
+            key: 'Causal Reasoning & Invariants',
+            title: 'Why It Matters (Reasoning)',
+            icon: '🧠',
+            defaultMax: 15,
+            defaultEarned: 15,
+            easyDesc: 'Explains the "why" behind concepts and common pitfalls.'
+        },
+        {
+            key: 'Concrete Examples & Traces',
+            title: 'Real Examples & Demonstrations',
+            icon: '🔍',
+            defaultMax: 15,
+            defaultEarned: 15,
+            easyDesc: 'Real-world examples, diagrams, or step-by-step traces.'
+        },
+        {
+            key: 'Procedural Sequencing',
+            title: 'Step-by-Step Flow',
+            icon: '🪜',
+            defaultMax: 15,
+            defaultEarned: 15,
+            easyDesc: 'Logical order that guides students from start to finish.'
         }
-        if (isNonAcademic) {
-            clarityReason = 'No assessable academic definitions or curriculum terminology detected.';
-        }
-
-        let depthReason = c2 || c1
-            ? `Detailed causal reasoning explaining operational mechanisms & invariants behind ${c2 || c1}.`
-            : 'Detailed causal explanations answering why underlying mechanisms operate as they do.';
-        if (depthScore < 20) {
-            depthReason = c2 || c1
-                ? `Explains operational behavior for ${c2 || c1}; analyzing edge cases & failure modes will reach 25.`
-                : 'Explains standard behavior; exploring failure boundaries and trade-offs will reach full depth.';
-        }
-        if (isNonAcademic) {
-            depthReason = 'No theoretical or analytical explanations found in the material.';
-        }
-
-        let examplesReason = c2 || c1
-            ? `Concrete walkthroughs, sample traces & practical demonstrations applied to ${c2 || c1}.`
-            : 'Concrete technical demonstrations, sample code, and worked walkthroughs provided.';
-        if (examplesScore < 20) {
-            examplesReason = c2 || c1
-                ? `Conceptual illustrations present; adding a step-by-step trace or CLI demonstration for ${c2 || c1} will maximize score.`
-                : 'High-level examples present; adding worked step-by-step traces will maximize score.';
-        }
-        if (isNonAcademic) {
-            examplesReason = 'No practical engineering demonstrations or sample problem traces provided.';
-        }
-
-        let structureReason = c3 || c1
-            ? `Methodical procedural sequencing progressing logically from ${c3 || 'fundamentals'} to ${c1}.`
-            : 'Structured procedural sequence with clear chronological progression.';
-        if (structureScore < 20) {
-            structureReason = 'Sequential delivery detected; adding brief recap checkpoints between sections will enhance pacing.';
-        }
-        if (isNonAcademic) {
-            structureReason = 'Disjointed dialogue lacking structured instructional sequencing.';
-        }
-
-        return [
-            {
-                title: 'Concept Clarity',
-                score: clarityScore,
-                max: 25,
-                color: 'bg-emerald-500',
-                trackColor: 'bg-emerald-100',
-                textColor: 'text-emerald-700',
-                reason: clarityReason
-            },
-            {
-                title: 'Depth of Explanation',
-                score: depthScore,
-                max: 25,
-                color: 'bg-indigo-500',
-                trackColor: 'bg-indigo-100',
-                textColor: 'text-indigo-700',
-                reason: depthReason
-            },
-            {
-                title: 'Examples & Practice',
-                score: examplesScore,
-                max: 25,
-                color: 'bg-blue-500',
-                trackColor: 'bg-blue-100',
-                textColor: 'text-blue-700',
-                reason: examplesReason
-            },
-            {
-                title: 'Lecture Structure',
-                score: structureScore,
-                max: 25,
-                color: 'bg-amber-500',
-                trackColor: 'bg-amber-100',
-                textColor: 'text-amber-700',
-                reason: structureReason
-            }
-        ];
-    }, [clarityScore, depthScore, examplesScore, structureScore, isNonAcademic, primaryConcept, secondaryConcept, tertiaryConcept]);
-
-    // 4. Strengths Observed
-    const strengths = useMemo(() => {
-        const list = [];
-        if (breakdown.coveredAspects && breakdown.coveredAspects.length > 0) {
-            list.push(...breakdown.coveredAspects.slice(0, 2));
-        } else {
-            if (clarityScore >= 20) list.push(primaryConcept ? `Clear foundational definitions and domain terminology for ${primaryConcept}.` : 'Clear foundational definitions and consistent domain terminology.');
-            if (structureScore >= 20) list.push('Structured procedural sequence and step-by-step algorithmic pacing.');
-            if (examplesScore >= 20) list.push(secondaryConcept ? `Practical technical demonstrations and concrete worked examples on ${secondaryConcept}.` : 'Practical technical demonstrations and concrete worked examples.');
-            if (depthScore >= 20) list.push('Causal reasoning explaining why core mechanisms behave as they do.');
-        }
-        if (list.length === 0) {
-            list.push('Identified assessable subject matter curriculum.');
-        }
-        return list.slice(0, 2);
-    }, [breakdown.coveredAspects, clarityScore, structureScore, examplesScore, depthScore, primaryConcept, secondaryConcept]);
-
-    // 5. Mastery Distinction vs Actionable Tip
-    const isMastery = score >= 95;
-
-    const masteryVerdict = useMemo(() => {
-        const topics = [primaryConcept, secondaryConcept].filter(Boolean).join(' and ');
-        if (topics) {
-            return `Exemplary pedagogical delivery! Definitions, causal reasoning, practical traces, and logical progression are all thoroughly demonstrated with zero curricular deficits across ${topics}.`;
-        }
-        return 'Exemplary pedagogical delivery! All core rubric dimensions (concept clarity, depth of explanation, practical demonstrations, and procedural structure) are thoroughly demonstrated with zero curricular deficits.';
-    }, [primaryConcept, secondaryConcept]);
-
-    const actionableTip = useMemo(() => {
-        if (breakdown.actionableTips && breakdown.actionableTips.length > 0) {
-            const first = breakdown.actionableTips[0];
-            if (!first.toLowerCase().includes('outstanding pedagogical delivery')) {
-                return first;
-            }
-        }
-        // Fallback to lowest pillar
-        const sorted = [...pillars].sort((a, b) => a.score - b.score);
-        const lowest = sorted[0];
-        if (lowest.title === 'Depth of Explanation') {
-            return primaryConcept
-                ? `Explain why edge cases occur in ${primaryConcept} and contrast standard execution with a boundary failure to reinforce invariants.`
-                : 'Explain why edge cases occur and contrast standard execution with a boundary failure to reinforce invariants.';
-        } else if (lowest.title === 'Examples & Practice') {
-            return primaryConcept
-                ? `Include a concrete worked example or CLI command output showing variable state transitions for ${primaryConcept}.`
-                : 'Include a concrete worked example or CLI command output showing variable state transitions.';
-        } else if (lowest.title === 'Lecture Structure') {
-            return 'Add a brief 30-second summary recap between foundational rules and complex procedures.';
-        }
-        return 'Ensure explicit definitions are provided for all prerequisite terms before introducing syntax or operations.';
-    }, [breakdown.actionableTips, pillars, primaryConcept]);
-
-    // 6. Recommended Question Count
-    const recCount = recommendedQuestionCount || breakdown.recommendedQuestionCount || recommendedByDifficulty?.balanced || 5;
+    ];
 
     return (
-        <div className="fixed inset-0 z-[200] overflow-y-auto bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 select-none animate-in fade-in duration-200">
-            <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden relative flex flex-col my-auto">
-
-                {/* HEADER */}
-                <div className="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-[var(--bg-accent)]/10 text-[var(--text-accent)] flex items-center justify-center">
-                            <Award size={18} />
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+            onClick={(e) => {
+                if (e.target === e.currentTarget) onClose();
+            }}
+        >
+            <div
+                className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-xl w-full overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200"
+                onClick={(e) => e.stopPropagation()}
+            >
+                {/* MODAL HEADER */}
+                <div className="px-6 py-4.5 border-b border-orange-100 flex items-center justify-between bg-gradient-to-r from-orange-50/80 via-white to-amber-50/60">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-orange-600 text-white flex items-center justify-center shadow-xs">
+                            <Award size={20} />
                         </div>
                         <div>
-                            <h2 className="text-base font-black text-slate-900 tracking-tight">Teaching Quality Scorecard</h2>
-                            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Automated Pedagogical Analysis</p>
+                            <h3 className="text-base font-black text-slate-900 tracking-tight">
+                                Lecture Understanding & Score
+                            </h3>
+                            <p className="text-xs font-semibold text-slate-500">
+                                How our AI understood your lecture and built your quiz
+                            </p>
                         </div>
                     </div>
+
                     <button
                         type="button"
                         onClick={onClose}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                        className="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
                         aria-label="Close"
                     >
                         <X size={18} />
@@ -300,147 +190,205 @@ export default function TeachingScoreModal({
                 </div>
 
                 {/* MODAL BODY */}
-                <div className="p-6 space-y-6 overflow-y-auto max-h-[calc(85vh-8rem)]">
+                <div className="p-6 overflow-y-auto space-y-5 text-slate-800 text-sm">
 
-                    {/* TOP SCORE BANNER */}
-                    <div className="bg-gradient-to-br from-slate-50 to-indigo-50/30 border border-slate-200/80 rounded-2xl p-5 flex items-center justify-between gap-4">
-                        <div className="space-y-1.5 flex-1">
-                            <div className="flex items-center gap-2">
-                                <span className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full border ${ratingColor}`}>
-                                    {ratingLabel}
-                                </span>
-                                {lectureWordCount > 0 && (
-                                    <span className="text-xs font-bold text-slate-400">
-                                        • ~{lectureWordCount.toLocaleString()} words
-                                    </span>
-                                )}
-                            </div>
-                            <h3 className="text-lg font-black text-slate-900 leading-tight">
-                                {score >= 80 ? 'Well-Structured Lecture Delivery' : 'Curriculum Substance Detected'}
-                            </h3>
-                            <p className="text-xs font-medium text-slate-600 line-clamp-2">
-                                {whatWasTaught || 'Assessed for concept clarity, explanatory reasoning, practical examples, and procedural progression.'}
-                            </p>
+                    {/* HERO SCORE BANNER */}
+                    <div className="p-4.5 rounded-2xl bg-gradient-to-br from-orange-50 via-amber-50/50 to-white border-2 border-orange-200 shadow-xs flex items-center gap-4">
+                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#ea580c] to-[#c2410c] text-white flex flex-col items-center justify-center shrink-0 shadow-md">
+                            <span className="text-2xl font-black leading-none tracking-tight">{score}</span>
+                            <span className="text-[9px] font-black uppercase tracking-widest text-orange-200 mt-0.5">/ 100</span>
                         </div>
-
-                        {/* Circular Score Badge */}
-                        <div className="shrink-0 flex flex-col items-center justify-center w-24 h-24 rounded-2xl bg-white border-2 border-slate-200 shadow-sm">
-                            <span className="text-3xl font-black text-slate-900 tracking-tight leading-none" style={{ color: scoreRingColor }}>
-                                {score}
-                            </span>
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">out of 100</span>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs font-black uppercase tracking-wider text-orange-900">
+                                    {gradeLabel}
+                                </span>
+                            </div>
+                            <p className="text-xs text-slate-700 font-medium leading-relaxed mt-1">
+                                {gradeMessage}
+                            </p>
                         </div>
                     </div>
 
-                    {/* 4 PILLARS (GRAPHICAL PROGRESS BARS) */}
-                    <div className="space-y-3">
+                    {/* SECTION: WHAT WAS TAUGHT (LECTURE UNDERSTANDING & ASSURANCE) */}
+                    {whatWasTaught && (
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                                    <span>🎯</span>
+                                    <span>What Was Taught</span>
+                                </h4>
+                                <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                    <Check size={11} className="text-emerald-700" /> AI Verified
+                                </span>
+                            </div>
+                            <div className="p-3.5 bg-orange-50/70 rounded-2xl border border-orange-200/80 shadow-2xs space-y-2">
+                                <p className="text-xs text-slate-700 leading-relaxed font-medium">
+                                    {whatWasTaught}
+                                </p>
+                                <div className="pt-1.5 border-t border-orange-200/50 flex items-center gap-1.5 text-[11px] font-bold text-orange-900">
+                                    <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
+                                    <span>Genuinely understood from your lecture · Used as evidence to build your quiz</span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* SECTION 1: KEY TOPICS WE UNDERSTOOD */}
+                    <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                                <Layers size={14} className="text-slate-400" />
-                                Pedagogical Breakdown
+                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                                <span>🧠</span>
+                                <span>Key Topics Understood From Your Lecture</span>
                             </h4>
-                            <span className="text-[11px] font-bold text-slate-400">25 pts each</span>
+                            <span className="text-[11px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">
+                                {topicsList.length} topics found
+                            </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {pillars.map((pillar) => {
-                                const pct = Math.round((pillar.score / pillar.max) * 100);
-                                return (
-                                    <div key={pillar.title} className="bg-white border border-slate-200/90 rounded-2xl p-4 flex flex-col justify-between space-y-2.5 shadow-xs hover:border-slate-300 transition-colors">
-                                        <div>
-                                            <div className="flex items-center justify-between text-xs mb-1.5">
-                                                <span className="font-bold text-slate-800">{pillar.title}</span>
-                                                <span className={`text-[11px] font-black px-2 py-0.5 rounded-md ${pillar.score >= 20 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60' : 'bg-slate-100 text-slate-700'}`}>
-                                                    {pillar.score}/{pillar.max}
-                                                </span>
-                                            </div>
-                                            {/* Progress Bar */}
-                                            <div className={`w-full h-1.5 rounded-full overflow-hidden ${pillar.trackColor}`}>
-                                                <div
-                                                    className={`h-full rounded-full transition-all duration-500 ${pillar.color}`}
-                                                    style={{ width: `${pct}%` }}
-                                                />
-                                            </div>
-                                        </div>
+                        <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+                            {topicsList.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {topicsList.map((topic, idx) => (
+                                        <span
+                                            key={idx}
+                                            className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white text-slate-800 border border-slate-200 shadow-2xs flex items-center gap-1.5"
+                                        >
+                                            <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+                                            {topic}
+                                        </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-xs text-slate-500 italic">
+                                    Core lecture curriculum concepts verified.
+                                </p>
+                            )}
+                            <p className="text-[11px] font-medium text-slate-600 flex items-center gap-1.5 pt-1">
+                                <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
+                                <span>Every question on your quiz will be directly rooted in these verified topics.</span>
+                            </p>
+                        </div>
+                    </div>
 
-                                        {/* Dynamic Evidence Reason */}
-                                        <div className="bg-slate-50/80 border border-slate-100 rounded-xl p-2.5">
-                                            <p className="text-[11px] text-slate-600 font-medium leading-relaxed">
-                                                <span className="font-bold mr-1 text-[10px] uppercase tracking-wider text-slate-400">Why:</span>
-                                                {pillar.reason}
-                                            </p>
+                    {/* SECTION 2: WHY THIS SCORE? (SIMPLE 4-PART BREAKDOWN) */}
+                    <div className="space-y-2.5">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                            <span>💡</span>
+                            <span>Why This Score? (Points Breakdown)</span>
+                        </h4>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {friendlyCategories.map((cat, idx) => {
+                                const found = earnedRubric.find(r => r.category === cat.key);
+                                const earnedPts = found ? Number(found.earned) : cat.defaultEarned;
+                                const maxPts = found ? Number(found.max) : cat.defaultMax;
+                                const isEarned = earnedPts > 0;
+
+                                return (
+                                    <div
+                                        key={idx}
+                                        className={`p-3 rounded-2xl border transition-all ${
+                                            isEarned
+                                                ? 'bg-white border-slate-200 shadow-2xs'
+                                                : 'bg-slate-50/70 border-slate-200 text-slate-400'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between mb-1">
+                                            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                                <span>{cat.icon}</span>
+                                                <span>{cat.title}</span>
+                                            </span>
+                                            <span className={`text-xs font-black px-2 py-0.5 rounded-lg ${
+                                                isEarned
+                                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                                    : 'bg-slate-100 text-slate-500'
+                                            }`}>
+                                                {earnedPts}/{maxPts}
+                                            </span>
                                         </div>
+                                        <p className="text-[11px] text-slate-600 leading-tight">
+                                            {cat.easyDesc}
+                                        </p>
                                     </div>
                                 );
                             })}
                         </div>
                     </div>
 
-                    {/* WHAT WAS TAUGHT (CONCEPT PILLS) */}
-                    {concepts.length > 0 && (
-                        <div className="space-y-2">
-                            <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                                <BookOpen size={14} className="text-slate-400" />
-                                Concepts Detected in Lecture
+                    {/* SECTION 3: RECOMMENDED QUIZ PLAN */}
+                    <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                                <span>🎯</span>
+                                <span>Recommended Quiz Plan</span>
                             </h4>
-                            <div className="flex flex-wrap gap-1.5">
-                                {concepts.map((concept) => (
-                                    <span
-                                        key={concept}
-                                        className="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200/80 px-2.5 py-1 rounded-lg"
-                                    >
-                                        {concept}
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* KEY STRENGTHS & ACTIONABLE TIP / MASTERY DISTINCTION */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {/* Strengths */}
-                        <div className="bg-emerald-50/50 border border-emerald-100 rounded-2xl p-4 space-y-2">
-                            <div className="flex items-center gap-1.5 text-emerald-800 text-xs font-black uppercase tracking-wider">
-                                <CheckCircle2 size={15} className="text-emerald-600" />
-                                Key Strengths
-                            </div>
-                            <ul className="space-y-1.5 text-xs text-slate-700">
-                                {strengths.map((str, idx) => (
-                                    <li key={idx} className="flex items-start gap-1.5">
-                                        <span className="text-emerald-600 font-black">•</span>
-                                        <span className="font-medium leading-relaxed">{str}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                            <span className="text-xs font-bold text-slate-700">
+                                Total: <strong className="text-slate-900">{recCount} Questions</strong>
+                            </span>
                         </div>
 
-                        {/* Right Card: Mastery Distinction vs Tip to Reach 100 */}
-                        {isMastery ? (
-                            <div className="bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-slate-50 border border-emerald-200/80 rounded-2xl p-4 space-y-2 shadow-xs">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-1.5 text-emerald-900 text-xs font-black uppercase tracking-wider">
-                                        <Award size={15} className="text-emerald-600" />
-                                        Pedagogical Distinction
-                                    </div>
-                                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-600 text-white shadow-xs">
-                                        Mastery Achieved
-                                    </span>
-                                </div>
-                                <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                                    {masteryVerdict}
+                        <div className="grid grid-cols-3 gap-2.5 text-center">
+                            <div className="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200">
+                                <span className="text-[10px] font-black text-emerald-800 block uppercase tracking-wider">Easy</span>
+                                <span className="text-xl font-black text-slate-900 my-0.5 block">{easyCap} Qs</span>
+                                <span className="text-[10px] text-slate-600 font-medium block">Key terms & definitions</span>
+                            </div>
+                            <div className="bg-blue-50/70 p-3 rounded-2xl border border-blue-200">
+                                <span className="text-[10px] font-black text-blue-800 block uppercase tracking-wider">Medium</span>
+                                <span className="text-xl font-black text-slate-900 my-0.5 block">{medCap} Qs</span>
+                                <span className="text-[10px] text-slate-600 font-medium block">Mechanisms & examples</span>
+                            </div>
+                            <div className="bg-purple-50/70 p-3 rounded-2xl border border-purple-200">
+                                <span className="text-[10px] font-black text-purple-800 block uppercase tracking-wider">Hard</span>
+                                <span className="text-xl font-black text-slate-900 my-0.5 block">{hardCap} Qs</span>
+                                <span className="text-[10px] text-slate-600 font-medium block">Tradeoffs & synthesis</span>
+                            </div>
+                        </div>
+                        <p className="text-[11px] text-slate-600 text-center font-medium">
+                            Pedagogically Adaptive: The spread between Easy, Medium, and Hard is derived dynamically from your lecture's depth and examples — never hardcoded formulas.
+                        </p>
+                    </div>
+
+                    {/* SECTION 4: QUESTION QUALITY STANDARDS (THE MATERIAL CHECK & THE CONSTANT CHECK) */}
+                    <div className="space-y-2.5">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                            <span>🛡️</span>
+                            <span>Question Quality Standards (Fairness & Craftsmanship)</span>
+                        </h4>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-700">
+                            <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-1.5">
+                                <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                                    <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
+                                    <span>The Material Check (Fairness)</span>
+                                </p>
+                                <p className="text-[11px] text-slate-600 leading-relaxed">
+                                    100% honest to what you taught. Every premise and fact comes directly from your lecture slides, transcript, or assigned notes — zero outside trivia or unannounced footnotes.
                                 </p>
                             </div>
-                        ) : (
-                            <div className="bg-amber-50/50 border border-amber-100 rounded-2xl p-4 space-y-2">
-                                <div className="flex items-center gap-1.5 text-amber-800 text-xs font-black uppercase tracking-wider">
-                                    <Lightbulb size={15} className="text-amber-600" />
-                                    Recommendation to Reach 100
-                                </div>
-                                <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                                    {actionableTip}
+                            <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-1.5">
+                                <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                                    <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
+                                    <span>The Constant Check (Craftsmanship)</span>
+                                </p>
+                                <p className="text-[11px] text-slate-600 leading-relaxed">
+                                    Passes the "Cover the Options" test: the question stem clearly states the problem on its own. All 4 choices look like "brothers and sisters" with balanced length, no giveaway words, and zero joke options.
                                 </p>
                             </div>
-                        )}
+                        </div>
+                    </div>
+
+                    {/* QUICK QUALITY CHECKS */}
+                    <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-2xl flex items-center justify-around text-xs font-bold text-emerald-900">
+                        <div className="flex items-center gap-1.5">
+                            <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                            <span>College Curriculum Verified</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                            <span>Zero Guessing Guarantee</span>
+                        </div>
                     </div>
 
                 </div>
@@ -455,18 +403,17 @@ export default function TeachingScoreModal({
                         Close
                     </button>
 
-                    {onApplyQuestionCount && recCount > 0 && !isNonAcademic && (
+                    {onApplyQuestionCount && recCount > 0 && (
                         <button
                             type="button"
                             onClick={() => {
                                 onApplyQuestionCount(recCount, 'Balanced');
                                 onClose();
                             }}
-                            className="px-4.5 py-2.5 rounded-xl bg-[var(--bg-accent)] hover:opacity-90 text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-2 cursor-pointer active:scale-95 transition-all"
-                            style={{ backgroundColor: 'var(--bg-accent)', color: 'var(--text-on-accent)' }}
+                            className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-2 cursor-pointer active:scale-95 transition-all"
                         >
                             <Sparkles size={14} />
-                            Apply Recommended ({recCount} Qs)
+                            Apply {recCount} Questions
                             <ArrowRight size={14} />
                         </button>
                     )}

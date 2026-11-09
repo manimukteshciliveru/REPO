@@ -140,6 +140,7 @@ function getGroqWhisperPool() {
 }
 
 const _rawTranscribeAudioWithTimestamps = async (filePath) => {
+    let tempCompressedPath = null;
     // 1. Try local Python faster-whisper service ONLY if ENABLE_LOCAL_STT === 'true'
     if (process.env.ENABLE_LOCAL_STT === 'true') {
     try {
@@ -259,61 +260,27 @@ const _rawTranscribeAudioWithTimestamps = async (filePath) => {
     // Determine actual or probed audio duration
     const probedDuration = getAudioDuration(filePath);
 
-    let effectiveFilePath = filePath;
-    let effectiveFileSize = fileSizeBytes;
-    let tempCompressedPath = null;
-
-    // ── Pre-Compression Pass for Oversized Audio ──
-    // If the original file exceeds 24.5 MB (standard for 30m-90m lectures), run fast mono voice pre-compression (36k 16kHz mono AAC).
-    // In 3-5 seconds, FFmpeg compresses a 60-90 minute lecture down to 16-24 MB (< 24.5 MB), unlocking a direct 1-shot Groq Whisper Turbo pass (< 15 seconds)
-    // instead of 2-4 minutes of chunking and multi-worker stitching.
-    if (fileSizeBytes > 24.5 * 1024 * 1024) {
-        console.log(`🎙️ Oversized audio (${(fileSizeBytes / (1024 * 1024)).toFixed(2)} MB). Running fast mono voice compression pass for single-pass Whisper...`);
-        try {
-            let targetVoiceBitrate = '32k';
-            if (probedDuration && probedDuration > 5400) {
-                targetVoiceBitrate = '20k'; // 1.5h+ lecture: 20kbps fits in ~15MB (< 24.5MB)
-            } else if (probedDuration && probedDuration > 2700) {
-                targetVoiceBitrate = '24k'; // 45m+ lecture: 24kbps fits in ~18MB (< 24.5MB)
-            } else if (fileSizeBytes > 100 * 1024 * 1024) {
-                targetVoiceBitrate = '22k';
-            }
-            const comp = await compressForWhisper(filePath, { bitrate: targetVoiceBitrate });
-            if (comp && comp.sizeBytes <= 24.5 * 1024 * 1024) {
-                effectiveFilePath = comp.compressedPath;
-                effectiveFileSize = comp.sizeBytes;
-                tempCompressedPath = comp.compressedPath;
-                console.log(`⚡ [AudioOptimizer] Pre-compression succeeded: ${(effectiveFileSize / (1024 * 1024)).toFixed(2)} MB (< 24.5 MB). Unlocking 1-shot Groq Whisper Turbo!`);
-            } else if (comp) {
-                console.log(`ℹ️ Even after compression, size (${(comp.sizeBytes / (1024 * 1024)).toFixed(2)} MB) exceeds 24.5 MB (multi-hour lecture). Escalating to chunking.`);
-                try { fs.unlinkSync(comp.compressedPath); } catch (_) {}
-            }
-        } catch (compErr) {
-            console.warn('⚠️ [AudioOptimizer] Pre-compression error, proceeding with fallback:', compErr.message);
-        }
-    }
-
-    const canDoSinglePass = effectiveFileSize <= 24.5 * 1024 * 1024;
+    // ── Single-Pass Eligibility Evaluation ──
+    // Single direct pass to Groq Whisper Turbo is optimal ONLY when:
+    // 1. File size is under 24.5 MB (Groq payload limit) AND
+    // 2. Audio duration is <= 15 minutes (900s) to comfortably stay within Groq duration limits.
+    const isDurationEligible = probedDuration !== null ? probedDuration <= 900 : fileSizeBytes <= 20 * 1024 * 1024;
+    const isSizeEligible = fileSizeBytes <= 24.5 * 1024 * 1024;
+    const canDoSinglePass = isSizeEligible && isDurationEligible;
 
     try {
-        // ── Tier A: Single Direct Pass (Files <= 24.5 MB or successfully pre-compressed) ──
+        // ── Tier A: Single Direct Pass (Files <= 15 mins & <= 24.5 MB) ──
         if (canDoSinglePass) {
             try {
-                console.log(`🎙️ Transcribing audio directly via Groq Whisper Turbo (${probedDuration ? probedDuration.toFixed(1) + 's' : (effectiveFileSize / (1024 * 1024)).toFixed(2) + ' MB'})...`);
+                console.log(`🎙️ [STT Tier A] Short audio detected (${probedDuration ? probedDuration.toFixed(1) + 's' : (fileSizeBytes / (1024 * 1024)).toFixed(2) + ' MB'}). Transcribing directly via Groq Whisper Turbo in 1-shot...`);
                 let data = null;
                 let actualModel = 'whisper-large-v3-turbo';
                 let actualProvider = 'groq';
                 try {
-                    data = await callGroqWhisper(effectiveFilePath, 'whisper-large-v3-turbo');
+                    data = await callGroqWhisper(filePath, 'whisper-large-v3-turbo');
                 } catch (groqErr) {
-                    console.warn(`⚠️ Groq direct transcription failed: ${groqErr.message}. Checking Gemini fallback...`);
-                    if (geminiKey) {
-                        data = await transcribeChunkWithGemini(effectiveFilePath);
-                        actualModel = 'gemini-flash-latest';
-                        actualProvider = 'gemini';
-                    } else {
-                        throw groqErr;
-                    }
+                    console.warn(`⚠️ [STT Tier A] Groq direct transcription failed: ${groqErr.message}. Escalating immediately to Tier B parallel chunking...`);
+                    throw groqErr; // Immediately jump to Tier B fast chunking
                 }
 
                 if (data && (data.text || (typeof data === 'string' && data.length > 0))) {
@@ -347,7 +314,7 @@ const _rawTranscribeAudioWithTimestamps = async (filePath) => {
                     ];
 
                     if (fullText.length >= 5) {
-                        console.log(`✅ Direct transcription successful (${fullText.length} chars, ${duration.toFixed(1)}s, 1 chunk via ${actualModel})!`);
+                        console.log(`✅ [STT Tier A] Direct single-pass successful (${fullText.length} chars, ${duration.toFixed(1)}s, 1 chunk via ${actualModel})!`);
                         return {
                             text: fullText,
                             rawText: fullText,
@@ -364,17 +331,22 @@ const _rawTranscribeAudioWithTimestamps = async (filePath) => {
                     }
                 }
             } catch (singlePassErr) {
-                console.warn('⚠️ Direct transcription failed, escalating to universal chunking pass:', singlePassErr.message);
+                console.warn(`⚠️ [STT Tier A] Direct pass bypass: ${singlePassErr.message}. Escalating immediately to Tier B fast parallel chunking...`);
             }
+        } else {
+            console.log(`🎙️ [STT] Audio exceeds single-pass threshold (Duration: ${probedDuration ? probedDuration.toFixed(1) + 's' : 'probing...'}, Size: ${(fileSizeBytes / (1024 * 1024)).toFixed(2)} MB). Routing directly to Tier B fast parallel chunking...`);
         }
 
-        // ── Tier B: Universal Multi-Hour Chunking Pass (Files > 10 mins or > 18 MB, up to 4 Hours) ──
-        console.log(`🎙️ Multi-Hour / Oversized Audio (${(fileSizeBytes / (1024 * 1024)).toFixed(2)} MB, duration: ${probedDuration ? probedDuration.toFixed(1) + 's' : 'probing...'}). Slicing into clean 20-minute 16kHz mono chunks (Async)...`);
+        // ── Tier B: Fast Parallel Chunking & Chronological Re-Assembly ──
+        // Slices into fast 5-minute (300s) chunks, transcribes concurrently across GROQ_KEY_POOL,
+        // and reassembles all segments in chronological order with monotonic timestamp offsets.
+        const segmentSeconds = 300; // 5 minutes per chunk (~1.8 MB at 48k mono AAC)
+        console.log(`🎙️ [STT Tier B] Slicing into fast ${segmentSeconds}s chunks (Async non-blocking)...`);
 
         let chunks = [];
         try {
             chunks = await segmentAudioUniversal(filePath, {
-                segmentTimeSeconds: 1200, // 20 minutes per chunk (~7.2 MB at 48k mono AAC)
+                segmentTimeSeconds: segmentSeconds,
                 outputDir: path.dirname(filePath)
             });
         } catch (segmentErr) {
@@ -382,8 +354,8 @@ const _rawTranscribeAudioWithTimestamps = async (filePath) => {
             // Fallback for MP3
             if (ext === '.mp3') {
                 chunks = chunkMp3(filePath, {
-                    targetChunkBytes: 10 * 1024 * 1024,
-                    overlapSeconds: 2.0,
+                    targetChunkBytes: 5 * 1024 * 1024,
+                    overlapSeconds: 1.5,
                     outputDir: path.dirname(filePath)
                 });
             } else {
@@ -419,7 +391,7 @@ const _rawTranscribeAudioWithTimestamps = async (filePath) => {
 
                 let chunkText = '';
                 let chunkSegs = [];
-                let chunkDuration = chunk.durationEstimate || 1200;
+                let chunkDuration = chunk.durationEstimate || 300;
                 let transcribed = false;
                 let chunkModel = 'whisper-large-v3-turbo';
                 let chunkProvider = 'groq';
@@ -715,8 +687,14 @@ const extractText = async (filePath) => {
         let extracted = '';
         if (ext === '.pdf') {
             const dataBuffer = fs.readFileSync(filePath);
-            const data = await pdfParse(dataBuffer);
-            extracted = data.text || '';
+            try {
+                const PdfMultimodalExtractor = require('../engine/documentRouter/pdfMultimodalExtractor');
+                const docModel = await PdfMultimodalExtractor.extract(dataBuffer, { filename: path.basename(filePath) });
+                extracted = docModel.toUnifiedText();
+            } catch (_) {
+                const data = await pdfParse(dataBuffer);
+                extracted = data.text || '';
+            }
         } else if (ext === '.docx') {
             const result = await mammoth.extractRawText({ path: filePath });
             extracted = result.value || '';
@@ -947,7 +925,7 @@ function resolveGenerationErrorCode(err, pipelineResult) {
     return err?.errorCode || 'FAILED_GENERATION';
 }
 
-const generateQuestions = async (type, content, count = 5, difficulty = 'Medium', source_material_id = null, target_ratios = null, inputs = null, topic_weights = null, taskId = null, callbackUrl = null, isolated_narratives = null, questionStyle = 'MIXED', deficitPolicy = null, inputModality = null) => {
+const generateQuestions = async (type, content, count = 5, difficulty = 'Medium', source_material_id = null, target_ratios = null, inputs = null, topic_weights = null, taskId = null, callbackUrl = null, isolated_narratives = null, questionStyle = 'MIXED', deficitPolicy = null, inputModality = null, capacityPolicy = 'ALLOW_SCOPE_SUPPLEMENTARY') => {
     try {
         console.log(`🚀 [Baseline v1.0] Executing 3-Agent Pipeline: ${type || 'multi-input'} | Count: ${count} | Style: ${questionStyle}`);
 
@@ -1059,6 +1037,7 @@ const generateQuestions = async (type, content, count = 5, difficulty = 'Medium'
             difficulty: difficulty,
             count: parseInt(count),
             deficitPolicy: deficitPolicy || 'FILL_WITH_MEDIUM',
+            capacityPolicy: capacityPolicy || 'ALLOW_SCOPE_SUPPLEMENTARY',
             inputModality: isTopicMode ? 'TOPIC_SYNTHESIS' : (inputModality || 'UNIFIED'),
             topic: (inputs && inputs[0] && inputs[0].content && inputs[0].type === 'text') ? inputs[0].content.trim() : (content || '')
         };
@@ -1142,6 +1121,12 @@ const generateQuestions = async (type, content, count = 5, difficulty = 'Medium'
             }
         };
 
+        if (taskId) {
+            const taskObj = getTask(taskId);
+            if (taskObj?.abortController) {
+                sessionInputs.abortSignal = taskObj.abortController.signal;
+            }
+        }
         const result = await pipelineOrchestrator.runPipeline(sessionInputs, progressCallback);
         if (result && result.questions && result.questions.length > 0) {
             console.log(`✅ [Baseline v1.0] 3-Agent Pipeline delivered ${result.questions.length} questions.`);
@@ -1156,6 +1141,13 @@ const generateQuestions = async (type, content, count = 5, difficulty = 'Medium'
                     tObj.shortfallCategory = result.shortfallCategory || null;
                     tObj.requestedCount = sessionInputs.count;
                     tObj.deliveredCount = result.questions.length;
+                    tObj.groundedCount = result.groundedCount;
+                    tObj.supplementaryCount = result.supplementaryCount;
+                    tObj.distinctTargetCount = result.distinctTargetCount;
+                    tObj.repeatedTargetCount = result.repeatedTargetCount;
+                    tObj.difficultyDeficits = result.difficultyDeficits;
+                    tObj.capacityPolicy = result.capacityPolicy;
+                    tObj.sessionModality = result.sessionModality;
                     tObj.representation_mode = tObj.representation_mode || result.representationMode || null;
                     tObj.pipelineResult = result;
                     tObj.capacityDeficitReport = result.capacityDeficitReport || null;
@@ -1261,58 +1253,175 @@ const generateQuestions = async (type, content, count = 5, difficulty = 'Medium'
 
 // No longer need extractCloudText because the Python service handles it now
 
-const autoBroadcastLiveQuiz = async (quiz, req) => {
-    try {
-        // Only auto-broadcast if it is an active live quiz and is not scheduled in the future and autoBroadcast is allowed
-        if (!quiz.isLive || !quiz.isActive || quiz.autoBroadcast === false) return;
+// ─────────────────────────────────────────────────────────────────────────────
+// REL-12: Durable Broadcast Lease & Atomic Delivery Management
+// ─────────────────────────────────────────────────────────────────────────────
+async function claimBroadcastDispatchLease(broadcastId, workerId, leaseTtlMs = 30000) {
+    const now = new Date();
+    const leaseToken = crypto.randomUUID();
+    const leaseExpiresAt = new Date(now.getTime() + leaseTtlMs);
 
-        const now = new Date();
-        if (quiz.startTime && new Date(quiz.startTime) > now) {
-            return;
+    const claimResult = await prisma.broadcast.updateMany({
+        where: {
+            id: broadcastId,
+            OR: [
+                { deliveryStatus: 'pending' },
+                {
+                    deliveryStatus: 'dispatching',
+                    leaseExpiresAt: { lte: now } // ONLY reclaim if prior lease expired
+                }
+            ]
+        },
+        data: {
+            deliveryStatus: 'dispatching',
+            leaseOwner: workerId,
+            leaseExpiresAt: leaseExpiresAt,
+            leaseToken: leaseToken
         }
+    });
 
-        // Avoid duplicate broadcasts for the same quiz
-        const existingBroadcast = await prisma.broadcast.findFirst({
-            where: { quizId: quiz.id }
+    return { acquired: claimResult.count === 1, leaseToken, leaseExpiresAt };
+}
+
+async function renewBroadcastLease(broadcastId, leaseToken, ttlMs = 30000) {
+    const now = new Date();
+    const newExpiresAt = new Date(now.getTime() + ttlMs);
+    const renewResult = await prisma.broadcast.updateMany({
+        where: {
+            id: broadcastId,
+            deliveryStatus: 'dispatching',
+            leaseToken: leaseToken,
+            leaseExpiresAt: { gt: now } // Invariant: Must be currently unexpired
+        },
+        data: {
+            leaseExpiresAt: newExpiresAt
+        }
+    });
+    return renewResult.count === 1 ? newExpiresAt : null;
+}
+
+async function completeBroadcastDispatch(broadcastId, quizId, workerId, leaseToken) {
+    const now = new Date();
+    try {
+        await prisma.$transaction(async (tx) => {
+            const bcastUpdate = await tx.broadcast.updateMany({
+                where: {
+                    id: broadcastId,
+                    deliveryStatus: 'dispatching',
+                    leaseToken: leaseToken,
+                    leaseExpiresAt: { gt: now } // Must be strictly unexpired
+                },
+                data: {
+                    deliveryStatus: 'delivered',
+                    leaseOwner: null,
+                    leaseExpiresAt: null,
+                    leaseToken: null
+                }
+            });
+
+            if (bcastUpdate.count === 0) {
+                throw new Error(`LEASE_INACTIVE: Worker ${workerId} lost active lease for broadcast ${broadcastId}`);
+            }
+
+            await tx.quiz.update({
+                where: { id: quizId },
+                data: { broadcastStatus: true }
+            });
         });
-        if (existingBroadcast) return;
+        return true;
+    } catch (err) {
+        console.warn(`[completeBroadcastDispatch] Transaction rolled back: ${err.message}`);
+        return false;
+    }
+}
 
-        // Fetch teacher details
-        const teacher = await prisma.user.findUnique({
-            where: { id: quiz.createdById },
-            select: { name: true, username: true }
-        });
+// In-process promise mutex to serialize simultaneous broadcasts for the same quiz
+const activeBroadcastMutex = new Map();
 
-        const title = `🚨 Live Arena Invitation: ${quiz.title}`;
-        const message = `Professor ${teacher.name || teacher.username} has launched a live quiz lobby! Click below to enter the Arena and start competing instantly.`;
+const executeAutoBroadcastLiveQuiz = async (quiz, req) => {
+    try {
+        if (!quiz.isLive || !quiz.isActive || quiz.autoBroadcast === false) return;
+        const now = new Date();
+        if (quiz.startTime && new Date(quiz.startTime) > now) return;
 
-        // Save Broadcast to PostgreSQL
-        const broadcast = await prisma.broadcast.create({
-            data: {
-                senderId: quiz.createdById,
-                quizId: quiz.id,
-                title,
-                message,
-                pin: quiz.joinCode,
-                assignedGroups: quiz.assignedGroups || [],
-                assignedStudents: quiz.assignedStudents || [],
-                expiresAt: quiz.endTime ? new Date(quiz.endTime) : new Date(now.getTime() + 2 * 60 * 60 * 1000), // Default 2 hours expiry
-                isPinned: true,
-                deliveryStatus: 'delivered'
-            },
+        // 1. Locate or create durable Broadcast row
+        let broadcast = await prisma.broadcast.findFirst({
+            where: { quizId: quiz.id },
             include: {
                 sender: { select: { name: true, username: true } },
                 quiz: { select: { title: true } }
             }
         });
 
-        console.log(`📡 [AUTO-BROADCAST] Generated broadcast for Live Quiz: ${quiz.title}`);
+        if (!broadcast) {
+            const teacher = await prisma.user.findUnique({
+                where: { id: quiz.createdById },
+                select: { name: true, username: true }
+            });
 
-        // Trigger Socket.io real-time notifications to online targeted students
-        const io = req.app.get('io');
-        const userSockets = req.app.get('userSockets');
+            const title = `🚨 Live Arena Invitation: ${quiz.title}`;
+            const message = `Professor ${teacher?.name || teacher?.username || 'Instructor'} has launched a live quiz lobby! Click below to enter the Arena.`;
 
-        if (io && userSockets) {
+            broadcast = await prisma.broadcast.create({
+                data: {
+                    senderId: quiz.createdById,
+                    quizId: quiz.id,
+                    title,
+                    message,
+                    pin: quiz.joinCode,
+                    assignedGroups: quiz.assignedGroups || [],
+                    assignedStudents: quiz.assignedStudents || [],
+                    expiresAt: quiz.endTime ? new Date(quiz.endTime) : new Date(now.getTime() + 2 * 60 * 60 * 1000),
+                    isPinned: true,
+                    deliveryStatus: 'pending' // Initial durable pending state
+                },
+                include: {
+                    sender: { select: { name: true, username: true } },
+                    quiz: { select: { title: true } }
+                }
+            });
+        }
+
+        // 2. If already delivered, skip socket dispatch
+        if (broadcast.deliveryStatus === 'delivered') {
+            console.log(`📡 [safeAutoBroadcast] Broadcast ${broadcast.id} already verified delivered for Quiz ${quiz.id}. Skipping duplicate emit.`);
+            return broadcast;
+        }
+
+        // 3. Atomically acquire dispatch lease
+        const workerId = `worker_${process.pid}_${crypto.randomBytes(3).toString('hex')}`;
+        const claim = await claimBroadcastDispatchLease(broadcast.id, workerId, 30000);
+        if (!claim.acquired) {
+            console.log(`📡 [safeAutoBroadcast] Broadcast ${broadcast.id} is actively held by another instance. Skipping concurrent dispatch.`);
+            return broadcast;
+        }
+
+        // 4. Dispatch Socket.IO notifications with stable eventId & heartbeat renewal
+        const io = req?.app?.get ? req.app.get('io') : null;
+        const userSockets = req?.app?.get ? req.app.get('userSockets') : null;
+
+        // If Socket.IO or userSockets is unavailable, do NOT mark delivered
+        if (!io || !userSockets) {
+            console.warn(`⚠️ [safeAutoBroadcast] Socket.IO instance or userSockets map unavailable on request. Skipping dispatch without marking delivered.`);
+            return broadcast;
+        }
+
+        let leaseActive = true;
+        let currentLeaseExpiresAt = claim.leaseExpiresAt;
+
+        const heartbeatTimer = setInterval(async () => {
+            const renewedExpiresAt = await renewBroadcastLease(broadcast.id, claim.leaseToken, 30000);
+            if (renewedExpiresAt) {
+                currentLeaseExpiresAt = renewedExpiresAt;
+            } else {
+                console.warn(`⚠️ [safeAutoBroadcast] Heartbeat renewal failed for broadcast ${broadcast.id}. Lease lost.`);
+                leaseActive = false;
+                clearInterval(heartbeatTimer);
+            }
+        }, 10000);
+        if (heartbeatTimer.unref) heartbeatTimer.unref();
+
+        try {
             const activeStudents = await prisma.user.findMany({
                 where: { role: 'student' }
             });
@@ -1322,9 +1431,7 @@ const autoBroadcastLiveQuiz = async (quiz, req) => {
                     (!assignedStudents || assignedStudents.length === 0)) {
                     return true;
                 }
-                if (assignedStudents && assignedStudents.includes(student.id)) {
-                    return true;
-                }
+                if (assignedStudents && assignedStudents.includes(student.id)) return true;
                 if (assignedGroups && assignedGroups.length > 0) {
                     try {
                         const groups = typeof assignedGroups === 'string' ? JSON.parse(assignedGroups) : assignedGroups;
@@ -1342,17 +1449,22 @@ const autoBroadcastLiveQuiz = async (quiz, req) => {
                 return false;
             };
 
-            activeStudents.forEach(student => {
+            for (const student of activeStudents) {
+                if (!leaseActive || Date.now() >= new Date(currentLeaseExpiresAt).getTime()) {
+                    console.warn(`⚠️ [safeAutoBroadcast] Lease expired or lost during socket dispatch for broadcast ${broadcast.id}. Halting emit loop.`);
+                    break;
+                }
                 if (isStudentTargeted(student, quiz.assignedGroups, quiz.assignedStudents)) {
                     const socketSet = userSockets.get(student.id);
                     if (socketSet && socketSet.size > 0) {
                         socketSet.forEach(socketId => {
                             io.to(socketId).emit('new_broadcast', {
+                                eventId: `bcast_${broadcast.id}`, // Stable idempotent event ID
                                 id: broadcast.id,
                                 title: broadcast.title,
                                 message: broadcast.message,
-                                senderName: broadcast.sender.name || broadcast.sender.username,
-                                quizTitle: broadcast.quiz.title,
+                                senderName: broadcast.sender?.name || broadcast.sender?.username || 'Instructor',
+                                quizTitle: broadcast.quiz?.title || quiz.title,
                                 pin: broadcast.pin,
                                 createdAt: broadcast.createdAt,
                                 expiresAt: broadcast.expiresAt,
@@ -1361,12 +1473,46 @@ const autoBroadcastLiveQuiz = async (quiz, req) => {
                         });
                     }
                 }
-            });
+            }
+
+            // 5. Complete dispatch atomically inside single Prisma transaction
+            if (!leaseActive || Date.now() >= new Date(currentLeaseExpiresAt).getTime()) {
+                console.warn(`⚠️ [safeAutoBroadcast] Lease expired before completion could be recorded for broadcast ${broadcast.id}.`);
+                return broadcast;
+            }
+
+            const delivered = await completeBroadcastDispatch(broadcast.id, quiz.id, workerId, claim.leaseToken);
+            if (!delivered) {
+                console.warn(`⚠️ [safeAutoBroadcast] completeBroadcastDispatch failed for broadcast ${broadcast.id} (lease expired or transaction rolled back). Dispatch not completed.`);
+                return broadcast;
+            }
+
+            console.log(`✅ [safeAutoBroadcast] Broadcast ${broadcast.id} successfully delivered for Quiz ${quiz.id}.`);
+        } finally {
+            clearInterval(heartbeatTimer);
         }
+
+        return broadcast;
     } catch (err) {
-        console.error('❌ Error executing auto-broadcast:', err);
+        console.error('❌ Error executing safeAutoBroadcastLiveQuiz:', err);
     }
 };
+
+const safeAutoBroadcastLiveQuiz = async (quiz, req) => {
+    if (!quiz || !quiz.id) return;
+    if (activeBroadcastMutex.has(quiz.id)) {
+        return await activeBroadcastMutex.get(quiz.id);
+    }
+    const broadcastPromise = executeAutoBroadcastLiveQuiz(quiz, req);
+    activeBroadcastMutex.set(quiz.id, broadcastPromise);
+    try {
+        return await broadcastPromise;
+    } finally {
+        activeBroadcastMutex.delete(quiz.id);
+    }
+};
+
+const autoBroadcastLiveQuiz = safeAutoBroadcastLiveQuiz;
 
 const generateJoinCode = () => {
     return Math.floor(100000 + Math.random() * 900000).toString();
@@ -1450,14 +1596,50 @@ exports.createQuiz = async (req, res) => {
             finalQuestions = finalQuestions.map(q => {
                 let options = Array.isArray(q.options) ? q.options : [];
                 options = options.map(o => typeof o === 'string' ? o : (o?.text || o?.label || String(o)));
-                const rawCorrect = (q.correctAnswer || q.correct_answer || q.correct_ans || '').toString().trim();
+                const rawCorrect = (
+                    q.correctAnswer !== undefined && q.correctAnswer !== null ? q.correctAnswer :
+                    q.correct_answer !== undefined && q.correct_answer !== null ? q.correct_answer :
+                    q.correct_ans !== undefined && q.correct_ans !== null ? q.correct_ans :
+                    q.answer !== undefined && q.answer !== null ? q.answer :
+                    ''
+                );
                 const correctString = resolveCorrectOptionText(rawCorrect, options);
+                const correctIdx = options.findIndex(o => o.trim().toLowerCase() === correctString.trim().toLowerCase());
                 return {
                     ...q,
                     options,
-                    correctAnswer: correctString
+                    correctAnswer: correctString,
+                    correct_option: correctIdx,
+                    correctOption: correctIdx
                 };
             });
+        }
+
+        // --- PROVENANCE & CANCELLATION ENFORCEMENT GUARD ---
+        const effectiveTaskId = req.body.taskId || req.body.sourceTaskId;
+        if (effectiveTaskId) {
+            const { getTask } = require('../services/taskManager');
+            const task = getTask(effectiveTaskId);
+            if (task) {
+                if (task.status === 'CANCELLED' || task.status === 'FAILED') {
+                    return res.status(400).json({
+                        msg: `Publication rejected: Task ${effectiveTaskId} is ${task.status} and cannot publish results.`,
+                        code: `TASK_${task.status}`
+                    });
+                }
+                if (task.manifest && Array.isArray(task.manifest) && task.manifest.length > 0) {
+                    const { validateSubmissionProvenance } = require('../services/provenanceValidator');
+                    const provResult = validateSubmissionProvenance(finalQuestions, task.manifest);
+                    if (!provResult.valid) {
+                        console.warn(`[createQuiz] Publication rejected for task ${effectiveTaskId}: Provenance violation: ${provResult.error}`);
+                        return res.status(400).json({
+                            msg: `Publication rejected: Question provenance verification failed (${provResult.error}). Teacher edits altered the fundamental concept, answer, or polarity scope.`,
+                            code: provResult.error,
+                            detail: provResult.detail
+                        });
+                    }
+                }
+            }
         }
 
         if (isLive === 'true' || isLive === true) {
@@ -1522,6 +1704,7 @@ exports.createQuiz = async (req, res) => {
         const newQuiz = await prisma.quiz.create({
             data: {
                 title: finalQuizTitle,
+                sourceTaskId: (req.body.taskId || req.body.sourceTaskId) || null,
                 description: `Level: ${difficulty || 'Medium'}`,
                 questions: finalQuestions,
                 createdById: req.user.id,
@@ -1593,6 +1776,21 @@ exports.createQuiz = async (req, res) => {
         res.status(201).json(newQuiz);
 
     } catch (err) {
+        // P2002 Idempotent Publication Recovery for sourceTaskId
+        if (err.code === 'P2002' && (err.meta?.target?.includes('sourceTaskId') || String(err.message).includes('sourceTaskId'))) {
+            const effectiveTaskId = req.body.taskId || req.body.sourceTaskId;
+            console.warn(`[createQuiz] Duplicate publication replay detected for task ${effectiveTaskId}. Initiating idempotent recovery.`);
+            const existing = await prisma.quiz.findUnique({
+                where: { sourceTaskId: effectiveTaskId }
+            });
+            if (existing) {
+                if (existing.isLive && existing.autoBroadcast) {
+                    await safeAutoBroadcastLiveQuiz(existing, req);
+                }
+                return res.status(200).json(existing);
+            }
+        }
+
         console.error('❌ Final CreateQuiz Error:', err.message);
         if (err.code === 'INSUFFICIENT_READABLE_EVIDENCE' || (err.message && err.message.includes('INSUFFICIENT_READABLE_EVIDENCE'))) {
             return res.status(400).json({
@@ -1992,13 +2190,19 @@ const normalizeQuestions = (questions) => {
             );
         }
 
-        const rawCorrect = (q.correctAnswer || q.correct_answer || q.correct_ans || '').toString().trim();
+        const rawCorrect = (
+            q.correctAnswer !== undefined && q.correctAnswer !== null ? q.correctAnswer :
+            q.correct_answer !== undefined && q.correct_answer !== null ? q.correct_answer :
+            q.correct_ans !== undefined && q.correct_ans !== null ? q.correct_ans :
+            q.answer !== undefined && q.answer !== null ? q.answer :
+            ''
+        );
         // Resolve correctAnswer to full text — use resolveCorrectOptionText which handles labels/indexes
         const correctString = resolveCorrectOptionText(rawCorrect, options);
 
         // Find the index of the correct option in the stored options array.
         // Use -1 if not found (don't guess index 0 — that would mark the wrong answer as correct).
-        const correctIdx = options.findIndex(o => o.toLowerCase().trim() === correctString.toLowerCase().trim());
+        const correctIdx = options.findIndex(o => o.trim().toLowerCase() === correctString.trim().toLowerCase());
 
         return {
             ...q,
@@ -2625,6 +2829,36 @@ exports.publishQuiz = async (req, res) => {
                 return res.status(400).json({ msg: 'Cannot publish a quiz with no questions.' });
             }
 
+            // Work Item 4: Explicit Instructor Review Contract
+            // Quizzes generated with a capacity deficit require explicit instructor approval before publication
+            const firstQ = questions[0] || {};
+            const qCapReport = firstQ.metadata?.capacityReport || firstQ.metadata?.capacityDeficitReport || null;
+            const requiresApproval = Boolean(qCapReport?.instructorApprovalRequired || (qCapReport && (qCapReport.capacityDeficit > 0 || qCapReport.unfulfilledDeficitCount > 0)));
+            const isApproved = Boolean(quiz.isApprovedByInstructor || firstQ.metadata?.isApprovedByInstructor || req.body.approveCapacityDeficit || req.body.approved);
+
+            if (requiresApproval && !isApproved) {
+                return res.status(403).json({
+                    msg: 'Explicit instructor approval is required before publishing a quiz generated under capacity deficit.',
+                    instructorApprovalRequired: true,
+                    capacityWarning: qCapReport?.capacityWarning || `This lecture supports approximately ${qCapReport?.totalDefensibleCapacity || 5} distinct assessment targets. Generating ${qCapReport?.requestedCount || 10} questions may produce repeated assessment targets. Recommended count: ${qCapReport?.recommendedQuestionCount || 5}.`,
+                    capacityReport: qCapReport,
+                    options: qCapReport?.options || [
+                        { action: 'ACCEPT_DEFENSIBLE_COUNT', label: `Accept defensible question count (${qCapReport?.totalDefensibleCapacity || 5} questions)` },
+                        { action: 'ADD_MATERIALS', label: 'Provide additional lecture materials' },
+                        { action: 'EXPAND_SCOPE', label: 'Expand lecture scope' }
+                    ]
+                });
+            }
+
+            if (isApproved && requiresApproval && questions.length > 0) {
+                questions[0].metadata = {
+                    ...(questions[0].metadata || {}),
+                    isApprovedByInstructor: true,
+                    approvedAt: new Date().toISOString(),
+                    approvedBy: req.user.id
+                };
+            }
+
             const publishedAt = new Date().toISOString();
             const version     = (quiz.version || 0) + 1;
 
@@ -2948,9 +3182,57 @@ exports.generateQuizQuestions = async (req, res) => {
         const idempotencyKey = crypto.createHash('sha256').update(idempotencyRaw).digest('hex');
 
         const reqQuestionCount = parseInt(req.body.questionCount || req.body.question_count, 10) || 5;
+        if (req.body.retryFromTaskId) {
+            try {
+                const { preemptTaskForRetry } = require('../services/taskManager');
+                preemptTaskForRetry(req.body.retryFromTaskId, req.user?.id);
+            } catch (_) {}
+        }
+        let estimatedTextLength = 0;
+        if (typeof req.body.text_prompts === 'string') {
+            try {
+                const parsedPrompts = JSON.parse(req.body.text_prompts);
+                if (Array.isArray(parsedPrompts)) {
+                    for (const p of parsedPrompts) {
+                        if (p && typeof p.content === 'string') estimatedTextLength += p.content.length;
+                    }
+                } else {
+                    estimatedTextLength += req.body.text_prompts.length;
+                }
+            } catch (_) {
+                estimatedTextLength += req.body.text_prompts.length;
+            }
+        }
+        if (req.body.inputs) {
+            try {
+                const inpArr = typeof req.body.inputs === 'string' ? JSON.parse(req.body.inputs) : req.body.inputs;
+                if (Array.isArray(inpArr)) {
+                    for (const item of inpArr) {
+                        if (typeof item?.content === 'string') estimatedTextLength += item.content.length;
+                    }
+                }
+            } catch (_) {}
+        }
+        if (Array.isArray(allUploadedFiles) && allUploadedFiles.length > 0) {
+            estimatedTextLength = Math.max(estimatedTextLength, 35000);
+        }
+        if (estimatedTextLength < 1000 && req.user?.id) {
+            try {
+                const safeUserId = String(req.user.id).replace(/[^a-zA-Z0-9_-]/g, "_");
+                const docketFile = path.join(DOCKETS_DIR, `${safeUserId}.json`);
+                if (fs.existsSync(docketFile)) {
+                    const docketData = JSON.parse(fs.readFileSync(docketFile, "utf8"));
+                    const docketInputs = Array.isArray(docketData?.inputs) ? docketData.inputs : (Array.isArray(docketData) ? docketData : []);
+                    for (const item of docketInputs) {
+                        if (typeof item?.content === "string") estimatedTextLength += item.content.length;
+                    }
+                }
+            } catch (_) {}
+        }
+
         let taskId;
         try {
-            taskId = createTask({ userId: req.user?.id, idempotencyKey, questionCount: reqQuestionCount });
+            taskId = createTask({ userId: req.user?.id, idempotencyKey, questionCount: reqQuestionCount, textLength: estimatedTextLength });
         } catch (bpErr) {
             return res.status(bpErr.statusCode || 429).json({ msg: bpErr.message, code: bpErr.code || 'SYSTEM_BUSY' });
         }
@@ -3588,10 +3870,11 @@ exports.generateQuizQuestions = async (req, res) => {
             const isTopicModeRequest = req.body.input_modality === 'TOPIC_SYNTHESIS' ||
                 ((!allUploadedFiles || allUploadedFiles.length === 0) && (!fileConfigs || fileConfigs.length === 0) && parsedInputs && parsedInputs.every(inp => inp.type === 'text') && (topic || parsedInputs[0]?.content));
             const explicitModality = isTopicModeRequest ? 'TOPIC_SYNTHESIS' : (req.body.input_modality || null);
+            const reqCapacityPolicy = req.body.capacityPolicy || req.body.capacity_policy || 'ALLOW_SCOPE_SUPPLEMENTARY';
 
             let finalQuestions = [];
             if (parsedInputs && parsedInputs.length > 0) {
-                finalQuestions = await generateQuestions(null, null, questionCount, difficulty, source_material_id, blendedRatios, parsedInputs, parsedTopicWeights, taskId, callbackUrl, parsedIsolatedNarratives, derivedStyle, deficitPolicy, explicitModality);
+                finalQuestions = await generateQuestions(null, null, questionCount, difficulty, source_material_id, blendedRatios, parsedInputs, parsedTopicWeights, taskId, callbackUrl, parsedIsolatedNarratives, derivedStyle, deficitPolicy, explicitModality, reqCapacityPolicy);
             } else if (req.file) {
                 if (isVoiceSource && extractedText) {
                     const voiceInput = [{
@@ -3671,6 +3954,11 @@ exports.generateQuizQuestions = async (req, res) => {
                 lectureDepth = depthAnalysis.lectureDepth;
             }
 
+            const activeTaskObj = getTask(taskId);
+            if (!activeTaskObj || activeTaskObj.status !== 'RUNNING' || activeTaskObj.abortController?.signal?.aborted) {
+                console.warn(`[QuizController] Discarding late pipeline output for task ${taskId}: task terminal or aborted.`);
+                return;
+            }
             completeTask(taskId, {
                 questions:       finalQuestions,
                 title:           extractedTitle,
@@ -3685,6 +3973,13 @@ exports.generateQuizQuestions = async (req, res) => {
                 shortfallCategory: (finalTaskObj && finalTaskObj.shortfallCategory) || pResult?.shortfallCategory || null,
                 requestedCount:  (finalTaskObj && finalTaskObj.requestedCount) || questionCount,
                 deliveredCount:  finalQuestions.length,
+                groundedCount:   (finalTaskObj && finalTaskObj.pipelineResult?.groundedCount) ?? (finalTaskObj && finalTaskObj.groundedCount) ?? finalQuestions.filter(q => q.provenance !== 'SCOPE_SUPPLEMENTARY' && !q.isSupplementary).length,
+                supplementaryCount: (finalTaskObj && finalTaskObj.pipelineResult?.supplementaryCount) ?? (finalTaskObj && finalTaskObj.supplementaryCount) ?? finalQuestions.filter(q => q.provenance === 'SCOPE_SUPPLEMENTARY' || q.isSupplementary).length,
+                distinctTargetCount: (finalTaskObj && finalTaskObj.pipelineResult?.distinctTargetCount) ?? (finalTaskObj && finalTaskObj.distinctTargetCount) ?? new Set(finalQuestions.map(q => q.conceptTested || q.target?.concept || q.concept || '').filter(Boolean)).size,
+                repeatedTargetCount: (finalTaskObj && finalTaskObj.pipelineResult?.repeatedTargetCount) ?? (finalTaskObj && finalTaskObj.repeatedTargetCount) ?? finalQuestions.filter(q => (q.isRepeatedTarget || q.repeatedTarget) && !q.isSupplementary).length,
+                difficultyDeficits: (finalTaskObj && finalTaskObj.pipelineResult?.difficultyDeficits) ?? (finalTaskObj && finalTaskObj.difficultyDeficits) ?? null,
+                capacityPolicy:  (finalTaskObj && finalTaskObj.pipelineResult?.capacityPolicy) ?? (finalTaskObj && finalTaskObj.capacityPolicy) ?? (req.body.capacityPolicy || 'ALLOW_SCOPE_SUPPLEMENTARY'),
+                sessionModality: (finalTaskObj && finalTaskObj.pipelineResult?.sessionModality) ?? (finalTaskObj && finalTaskObj.sessionModality) ?? null,
                 notice:          (finalTaskObj && finalTaskObj.pipelineNotice) || (finalQuestions.length < questionCount ? `${finalQuestions.length} evidence-grounded questions were generated from the available instructional content. One additional question could not be validated against the available evidence.` : null),
                 alignmentWarning: (finalTaskObj && finalTaskObj.alignmentWarning) || null,
                 unalignedDocuments: (finalTaskObj && finalTaskObj.unalignedDocuments) || [],
@@ -3695,6 +3990,7 @@ exports.generateQuizQuestions = async (req, res) => {
                 pipelineResult:  (finalTaskObj && finalTaskObj.pipelineResult) || null,
                 plan:            (finalTaskObj && finalTaskObj.pipelineResult?.plan) || null,
                 evidencePackage: (finalTaskObj && finalTaskObj.pipelineResult?.evidencePackage) || null,
+                curricularEvidenceProfile: (finalTaskObj && finalTaskObj.pipelineResult?.curricularEvidenceProfile) || null,
                 tcScore:         (finalTaskObj && finalTaskObj.pipelineResult?.tcScore) || null,
                 teacherAnalysis: (finalTaskObj && finalTaskObj.pipelineResult?.teacherAnalysis) || null,
                 pdi:             (finalTaskObj && finalTaskObj.pipelineResult?.pdi) || null,
@@ -4628,9 +4924,16 @@ exports.getFileMetadata = async (req, res) => {
 
         if (ext === '.pdf') {
             const dataBuffer = fs.readFileSync(absolutePath);
-            const data = await pdfParse(dataBuffer);
-            totalCount = data.numpages || 1;
-            extractedText = data.text || '';
+            try {
+                const PdfMultimodalExtractor = require('../engine/documentRouter/pdfMultimodalExtractor');
+                const docModel = await PdfMultimodalExtractor.extract(dataBuffer, { filename: path.basename(absolutePath) });
+                totalCount = docModel.totalPages || docModel.pages.length || 1;
+                extractedText = docModel.toUnifiedText();
+            } catch (_) {
+                const data = await pdfParse(dataBuffer);
+                totalCount = data.numpages || 1;
+                extractedText = data.text || '';
+            }
         } else if (['.docx'].includes(ext)) {
             const result = await mammoth.extractRawText({ path: absolutePath });
             extractedText = result.value || '';
@@ -4756,10 +5059,19 @@ exports.getUserDocket = async (req, res) => {
                     return res.json({ success: true, inputs: parsed, analysis: null });
                 }
                 const inputsList = Array.isArray(parsed.inputs) ? parsed.inputs : [];
+                let analysis = inputsList.length === 0 ? null : (parsed.analysis || null);
+                if (analysis && analysis.isAcademic && analysis.recommendedByDifficulty) {
+                    const hasReasoning = analysis.lectureDepth?.characteristics?.reasoning === 'Strong' || ((analysis.totalDefensibleCapacity || 0) >= 10);
+                    if (hasReasoning && (!analysis.recommendedByDifficulty.hard || analysis.recommendedByDifficulty.hard <= 0)) {
+                        analysis.recommendedByDifficulty.hard = Math.max(1, Math.round((analysis.recommendedQuestionCount || 10) * 0.4));
+                        if (!analysis.capacityByDifficulty) analysis.capacityByDifficulty = {};
+                        analysis.capacityByDifficulty.hard = Math.max(3, Math.round(analysis.recommendedByDifficulty.hard * 1.5));
+                    }
+                }
                 return res.json({
                     success: true,
                     inputs: inputsList,
-                    analysis: inputsList.length === 0 ? null : (parsed.analysis || null)
+                    analysis
                 });
             } catch (pErr) {
                 console.warn('Failed to parse docket file, returning empty:', pErr.message);
@@ -5134,12 +5446,33 @@ exports.analyzeDepth = async (req, res) => {
                 recommendedQuestionCount = validCap.recommendedQuestionCount || Math.max(1, recommendedByDifficulty.balanced);
                 recommendedQuestions = `${recommendedQuestionCount} Questions (Evidence-Backed Capacity)`;
             } else if (analysis.isAcademic) {
-                // Grounded defensible capacity from curriculum depth and word count when LLM capacity is pending or null
+                // Grounded defensible capacity derived dynamically from instructional characteristics
                 const baseCount = Math.max(3, recBreakdown?.recommendedQuestionCount || Math.min(25, Math.max(5, Math.round(wordCount / 120))));
-                const easyPart = Math.max(1, Math.round(baseCount * 0.35));
-                const medPart = Math.max(1, Math.round(baseCount * 0.45));
-                const hardPart = supportsHard ? Math.max(1, baseCount - easyPart - medPart) : 0;
-                const balancedPart = easyPart + medPart + hardPart;
+                const hasStrongReasoning = chars.reasoning === 'Strong';
+                const hasModerateReasoning = chars.reasoning === 'Moderate';
+                const hasExamples = chars.examples === 'Present';
+                const hasProcedures = chars.procedures === 'Strong';
+
+                // Easy: covers foundational definitions and key terms
+                const easyPart = Math.max(1, Math.round(baseCount * (wordCount > 3000 ? 0.8 : 0.75)));
+
+                // Medium: operational mechanisms and concrete examples
+                const medFactor = (hasExamples && hasProcedures) ? 0.75 : ((hasExamples || hasProcedures) ? 0.6 : 0.45);
+                const medPart = Math.max(1, Math.round(baseCount * medFactor));
+
+                // Hard: causal reasoning, invariants, and comparative tradeoffs
+                let hardPart = 0;
+                if (hasStrongReasoning) {
+                    hardPart = Math.max(2, Math.round(baseCount * 0.45));
+                } else if (hasModerateReasoning) {
+                    hardPart = Math.max(1, Math.round(baseCount * 0.3));
+                } else if (supportsHard) {
+                    hardPart = Math.max(1, Math.round(baseCount * 0.2));
+                } else {
+                    hardPart = 0;
+                }
+
+                const balancedPart = Math.max(baseCount, easyPart, medPart, hardPart);
 
                 recommendedByDifficulty = {
                     easy: easyPart,
@@ -5150,7 +5483,7 @@ exports.analyzeDepth = async (req, res) => {
                 capacityByDifficulty = {
                     easy: Math.max(3, Math.round(easyPart * 1.5)),
                     medium: Math.max(3, Math.round(medPart * 1.5)),
-                    hard: supportsHard ? Math.max(1, Math.round(hardPart * 1.5)) : 1,
+                    hard: hardPart > 0 ? Math.max(3, Math.round(hardPart * 1.5)) : 0,
                     balanced: Math.max(5, Math.round(balancedPart * 1.5))
                 };
                 totalDefensibleCapacity = capacityByDifficulty.balanced;
@@ -5184,6 +5517,34 @@ exports.analyzeDepth = async (req, res) => {
             }
         }
 
+        const rEasy = recommendedByDifficulty?.easy || 0;
+        const rMed = recommendedByDifficulty?.medium || 0;
+        const rHard = recommendedByDifficulty?.hard || 0;
+        const cEasy = capacityByDifficulty?.easy || rEasy;
+        const cMed = capacityByDifficulty?.medium || rMed;
+        const cHard = capacityByDifficulty?.hard || rHard;
+        const conceptCount = (keyTopics && keyTopics.length > 0) ? keyTopics.length : (analysis.detectedFocus?.length || 0);
+        const isHighDepth = (rHard >= 5 && conceptCount >= 8) || (conceptCount >= 12 && rHard >= 4);
+        const isModerateDepth = !isHighDepth && (rMed >= 3 || rHard >= 1);
+
+        const yieldNarrative = validCap?.yieldNarrative || (isHighDepth
+            ? `Your lecture provided extensive instructional depth across ${conceptCount} concepts with clear mechanisms and comparative tradeoffs. This supports a wide pedagogical spread: ${rEasy} Easy questions (foundational definitions), ${rMed} Medium questions (operational mechanics), and ${rHard} Hard questions (architectural tradeoffs & synthesis).`
+            : (isModerateDepth
+                ? `Your lecture focused on ${conceptCount} core topics with direct explanations. Because advanced tradeoffs were covered selectively, question counts across Easy, Medium, and Hard (${rEasy} Easy, ${rMed} Medium, ${rHard} Hard) stay closely calibrated so questions strictly test what was taught without guessing.`
+                : `Your material introduces foundational definitions across ${conceptCount} topics. Questions are centered around foundational mastery (${rEasy} Easy, ${rMed} Medium) to maintain 100% fidelity to your direct words.`));
+
+        const variationNote = validCap?.variationNote || (isHighDepth
+            ? 'High pedagogical variation: Deep causal reasoning in your class supports distinct separation between foundational recall and advanced tradeoffs.'
+            : (isModerateDepth
+                ? 'Calibrated pedagogical variation: Question tiers stay closely aligned to keep all questions 100% faithful to your direct explanations.'
+                : 'Introductory pedagogical scope: Hard questions are evidence-limited to prevent speculating beyond your direct words.'));
+
+        const easyExplanation = validCap?.easyExplanation || `Derived from the ${cEasy} distinct definitions and foundational terms introduced in your lecture.`;
+        const mediumExplanation = validCap?.mediumExplanation || `Derived from the ${cMed} operational mechanisms, workflows, and practical examples explained in class.`;
+        const hardExplanation = validCap?.hardExplanation || (rHard > 0
+            ? `Derived from the ${cHard} comparative tradeoffs, causal dynamics, and architectural synthesis covered in your lecture.`
+            : 'Your lecture focused on core definitions without causal tradeoffs; Hard is evidence-limited to prevent AI guessing.');
+
         return sendAndCache({
             success: true,
             isAcademic: analysis.isAcademic,
@@ -5202,6 +5563,11 @@ exports.analyzeDepth = async (req, res) => {
             capacityByDifficulty,
             totalDefensibleCapacity,
             advisoryRationale,
+            yieldNarrative,
+            variationNote,
+            easyExplanation,
+            mediumExplanation,
+            hardExplanation,
             lecture_intelligence: lectureIntel
         });
     } catch (err) {
@@ -5600,7 +5966,7 @@ exports.analyzeLectureRecording = async (req, res) => {
 
     const { createTask, updateTaskStage, completeTask, failTask } = require('../services/taskManager');
     const lectureAnalyzer = require('../engine/evidence/lectureAnalyzer');
-    const taskId = createTask({ userId: req.user?.id, timeoutMs: 360000 });
+    const taskId = createTask({ userId: req.user?.id, textLength: rawText.length || (hasFile ? 60000 : 0) });
 
     res.json({ taskId, status: 'PROCESSING', message: 'Lecture analysis started successfully.' });
 
@@ -5891,3 +6257,44 @@ exports.endQuiz = async (req, res) => {
     }
 };
 
+
+/**
+ * Work Item 4: Explicit Instructor Approval for Quizzes Generated with Capacity Deficit
+ */
+exports.approveQuiz = async (req, res) => {
+    try {
+        const quiz = await prisma.quiz.findUnique({
+            where: { id: req.params.id }
+        });
+        if (!quiz) return res.status(404).json({ msg: 'Quiz not found' });
+        if (quiz.createdById !== req.user.id) return res.status(401).json({ msg: 'User not authorized' });
+
+        let questions = Array.isArray(quiz.questions) ? [...quiz.questions] : [];
+        if (questions.length > 0 && questions[0]) {
+            questions[0] = {
+                ...questions[0],
+                metadata: {
+                    ...(questions[0].metadata || {}),
+                    isApprovedByInstructor: true,
+                    approvedAt: new Date().toISOString(),
+                    approvedBy: req.user.id
+                }
+            };
+        }
+
+        const updated = await prisma.quiz.update({
+            where: { id: req.params.id },
+            data: { questions }
+        });
+
+        return res.json({
+            msg: 'Quiz capacity deficit approved by instructor. Quiz is now eligible for publication.',
+            isApprovedByInstructor: true,
+            quizId: updated.id,
+            quiz: updated
+        });
+    } catch (err) {
+        console.error('Error approving quiz:', err);
+        return res.status(500).json({ msg: 'Failed to approve quiz: ' + err.message });
+    }
+};

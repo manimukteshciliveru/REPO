@@ -31,6 +31,10 @@ class LLMRouter {
     this.activeProvider = process.env.DEFAULT_LLM_PROVIDER || (process.env.GROQ_API_KEY ? 'groq' : (process.env.GEMINI_API_KEY ? 'gemini' : 'local_ollama'));
     this.keyCooldowns = new Map();
     this.modelCooldowns = new Map();
+    // Process-local in-memory cache for daily token limits (12h TTL).
+    // Intentionally process-local: prevents repeated quota burn during instance lifecycle,
+    // while process restarts safely clear the cache to probe for refreshed daily quotas.
+    this.tpdExhaustedRoutes = new Map();
     this.invalidKeys = new Set();
     this.currentKeyIndex = 0;
   }
@@ -44,7 +48,8 @@ class LLMRouter {
    * Route completion request to active LLM provider with intelligent failover.
    * @param {Object} params - { prompt, systemPrompt, temperature, responseFormat, model, sessionId }
    */
-  async complete({ prompt, systemPrompt = '', temperature = 0.3, responseFormat = 'json', model = null, sessionId = null, maxTokens = null, operation = null }) {
+  async complete({ prompt, systemPrompt = '', temperature = 0.3, responseFormat = 'json', model = null, sessionId = null, maxTokens = null, operation = null, signal = null, abortSignal = null }) {
+    const effectiveSignal = signal || abortSignal;
     if (!this.groqApiKey && process.env.GROQ_API_KEY) {
       this.groqApiKey = process.env.GROQ_API_KEY;
     }
@@ -61,6 +66,28 @@ class LLMRouter {
       primaryModel = model;
     }
 
+    const preferredProvider = process.env.DEFAULT_LLM_PROVIDER || (this.groqApiKey ? 'groq' : (this.geminiApiKey ? 'gemini' : 'local_ollama'));
+
+    // 0. If preferred provider is Gemini, try Gemini first
+    if (preferredProvider === 'gemini' && (this.geminiApiKey || process.env.GEMINI_API_KEY)) {
+      try {
+        return await this._callGemini({
+          prompt,
+          systemPrompt,
+          temperature,
+          responseFormat,
+          model: (model && String(model).startsWith('gemini')) ? model : (process.env.GEMINI_MODEL || 'gemini-2.5-flash'),
+          sessionId,
+          maxTokens,
+          operation,
+          signal: effectiveSignal
+        });
+      } catch (err) {
+        errors.push(`Gemini (${err.message})`);
+        console.warn(`⚠️ [LLMRouter] Primary Gemini provider failed: ${err.message}. Trying Groq fallback...`);
+      }
+    }
+
     // 1. Try Primary Groq Cloud (bounded retry on 429, with high-quality fallback)
     if (this.groqApiKey) {
       try {
@@ -72,7 +99,8 @@ class LLMRouter {
           fallbackModel,
           sessionId,
           maxTokens,
-          operation
+          operation,
+          signal: effectiveSignal
         });
       } catch (err) {
         errors.push(`Groq (${err.message})`);
@@ -81,7 +109,7 @@ class LLMRouter {
     }
 
     // 2. Try Gemini Provider (Cloud Fallback for Groq 429 / failure)
-    if (this.geminiApiKey || process.env.GEMINI_API_KEY) {
+    if (preferredProvider !== 'gemini' && (this.geminiApiKey || process.env.GEMINI_API_KEY)) {
       try {
         return await this._callGemini({
           prompt,
@@ -155,7 +183,8 @@ class LLMRouter {
   }
 
   /** Call Groq Cloud API with configured model, multi-key pool, and bounded rate-limit backoff */
-  async _callGroqWithRetry({ prompt, systemPrompt, temperature, primaryModel, fallbackModel, sessionId = null, maxTokens = null, operation = null }) {
+  async _callGroqWithRetry({ prompt, systemPrompt, temperature, primaryModel, fallbackModel, sessionId = null, maxTokens = null, operation = null, signal = null, abortSignal = null }) {
+    const effectiveSignal = signal || abortSignal;
     let resolvedMaxTokens = parseInt(maxTokens, 10);
     if (isNaN(resolvedMaxTokens) || resolvedMaxTokens <= 0) {
       if (operation === 'LECTURE_INTELLIGENCE') {
@@ -165,7 +194,7 @@ class LLMRouter {
       } else if (operation === 'QUESTION_GENERATION') {
         resolvedMaxTokens = 1600;
       } else if (operation === 'EVALUATION' || prompt.includes('[PEDAGOGICAL & FACTUAL TRUTHFULNESS EVALUATION]')) {
-        resolvedMaxTokens = 1400;
+        resolvedMaxTokens = 4096;
       } else
       if (prompt.includes('[ASSESSMENT TARGET]') || prompt.includes('candidate MCQ') || prompt.includes('single multiple-choice') || prompt.includes('single grounded')) {
         resolvedMaxTokens = 1100; // Calibrated for single MCQ to reduce Groq TPM reservation
@@ -182,15 +211,13 @@ class LLMRouter {
     // 1. Primary (e.g. openai/gpt-oss-120b)
     // 2. High-speed reasoning model (qwen/qwen3.8-27b - ~1.0s latency, distinct daily quota)
     // 3. Fallback (openai/gpt-oss-20b)
-    const configuredModels = process.env.GROQ_MODELS ? process.env.GROQ_MODELS.split(',').map(m => m.trim()).filter(Boolean) : null;
-    const modelsToTry = (configuredModels && configuredModels.length > 0) ? configuredModels : Array.from(new Set([
-      primaryModel,
-      'openai/gpt-oss-120b',
-      'openai/gpt-oss-20b',
-      'qwen/qwen3.8-27b',
-      fallbackModel
-    ].filter(Boolean)));
+    const configuredModels = process.env.GROQ_MODELS ? process.env.GROQ_MODELS.split(',').map(m => m.trim()).filter(Boolean) : [];
+    const baseModels = configuredModels.length > 0
+      ? configuredModels
+      : (operation === 'EVALUATION' ? ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'] : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']);
+    const modelsToTry = Array.from(new Set([primaryModel, ...baseModels, fallbackModel].filter(Boolean)));
     const totalKeys = keys.length;
+    const groqTimeoutMs = parseInt(process.env.GROQ_TIMEOUT_MS, 10) || 15000;
     let lastErr = null;
 
     // Distribute concurrent calls evenly across available keys by advancing starting key index per invocation
@@ -219,6 +246,12 @@ class LLMRouter {
           const isLastModel = mIdx === modelsToTry.length - 1;
 
           // Check if this specific model is currently in short-term cooldown on this key
+          // Check if route is in 12-hour TPD exhaustion
+          const tpdUntil = this.tpdExhaustedRoutes.get(`${keyIdx}_${currentModel}`) || 0;
+          if (Date.now() < tpdUntil) {
+            continue; // Skip directly: TPD route unavailable for 12 hours
+          }
+
           const modelCooldownUntil = this.modelCooldowns.get(`${keyIdx}_${currentModel}`) || 0;
           if (Date.now() < modelCooldownUntil - 50) {
             continue; // Skip directly to fallback model without network delay
@@ -238,32 +271,41 @@ class LLMRouter {
               ? prompt
               : `${prompt}\n\nReturn strictly valid JSON format.`;
 
+            const requestPayload = {
+              model: currentModel,
+              messages: [
+                ...(sanitizedSystemPrompt ? [{ role: 'system', content: sanitizedSystemPrompt }] : []),
+                { role: 'user', content: finalUserPrompt }
+              ],
+              temperature: temperature,
+              max_tokens: resolvedMaxTokens || 2500
+            };
+            // Groq json_object is only supported on select models; openai/gpt-oss models fail validation if response_format is passed
+            if (!currentModel.includes('openai') && !currentModel.includes('gpt-oss')) {
+              requestPayload.response_format = { type: 'json_object' };
+            }
+
             try {
               const response = await axios.post(
                 'https://api.groq.com/openai/v1/chat/completions',
-                {
-                  model: currentModel,
-                  messages: [
-                    ...(sanitizedSystemPrompt ? [{ role: 'system', content: sanitizedSystemPrompt }] : []),
-                    { role: 'user', content: finalUserPrompt }
-                  ],
-                  temperature: temperature,
-                  response_format: { type: 'json_object' },
-                  max_tokens: (currentModel.includes('qwen') || currentModel.includes('27b')) ? Math.min(resolvedMaxTokens, 900) : resolvedMaxTokens
-                },
+                requestPayload,
                 {
                   headers: {
                     Authorization: `Bearer ${key}`,
                     'Content-Type': 'application/json'
                   },
-                  timeout: 15000
+                  timeout: groqTimeoutMs,
+                  signal: effectiveSignal || undefined
                 }
               );
 
               const choice = response.data.choices[0];
               const content = choice.message.content;
+              if (!content || typeof content !== 'string' || !content.trim()) {
+                throw new Error(`Groq model '${currentModel}' returned empty content.`);
+              }
               if (choice.finish_reason === 'length') {
-                console.warn(`⚠️ [LLMRouter] Completion truncated by max_tokens limit (${resolvedMaxTokens})`);
+                console.warn(`⚠️ [LLMRouter] Completion truncated by max_tokens limit (${resolvedMaxTokens}). Returning received content for resilient parser extraction.`);
               }
 
               // Record production metrics
@@ -302,6 +344,11 @@ class LLMRouter {
               const errorMsg = err.response?.data?.error?.message || err.message || '';
               const isTPD = errorMsg.includes('tokens per day') || errorMsg.includes('TPD');
               const isRateLimit = status === 429 || errorMsg.includes('429') || errorMsg.includes('Rate limit') || isTPD;
+              const isTimeout = err.code === 'ECONNABORTED' || errorMsg.includes('timeout') || err.message?.includes('timeout');
+              if (isTimeout) {
+                console.warn(`⏳ [LLMRouter] Groq Key-${keyIdx + 1} model '${currentModel}' client request timed out after ${groqTimeoutMs}ms. Failing over to alternative model or key...`);
+                productionMetrics.inc('provider_timeout_count');
+              }
 
               if (errorMsg.includes('Failed to validate JSON') && attempts === 1) {
                 console.warn(`⚠️ [LLMRouter] Groq strict JSON validator rejected '${currentModel}'. Retrying with relaxed JSON prompt...`);
@@ -322,10 +369,13 @@ class LLMRouter {
                         Authorization: `Bearer ${key}`,
                         'Content-Type': 'application/json'
                       },
-                      timeout: 15000
+                      timeout: groqTimeoutMs
                     }
                   );
                   const content = retryResp.data.choices[0].message.content;
+                  if (!content || typeof content !== 'string' || !content.trim()) {
+                    throw new Error(`Groq relaxed JSON retry on '${currentModel}' returned empty content.`);
+                  }
                   this.keyCooldowns.delete(keyIdx);
                   this.modelCooldowns.delete(`${keyIdx}_${currentModel}`);
                   this.currentKeyIndex = (keyIdx + 1) % totalKeys;
@@ -344,30 +394,17 @@ class LLMRouter {
                 const extractedWaitSec = retryAfterSec || (retryMatch ? parseFloat(retryMatch[1]) : null);
                 const parsedWaitMs = extractedWaitSec ? Math.ceil(extractedWaitSec * 1000) + 400 : null;
 
+                const cooldownMs = parsedWaitMs ? Math.min(Math.max(parsedWaitMs, 2500), 12000) : 3000;
+                this.keyCooldowns.set(keyIdx, Date.now() + cooldownMs);
+                this.modelCooldowns.set(`${keyIdx}_${currentModel}`, Date.now() + cooldownMs);
                 if (isTPD) {
-                  // Confirmed daily token limit on this specific model:
-                  // Mark THIS MODEL in cooldown on this key for 1 hour. Do NOT invalidate other models or the whole key!
-                  this.modelCooldowns.set(`${keyIdx}_${currentModel}`, Date.now() + 15000);
-                  console.warn(`⚠️ [LLMRouter] Groq Key-${keyIdx + 1} model '${currentModel}' daily token quota exhausted (TPD). Failing over to next model immediately.`);
-                  const allExhausted = modelsToTry.every(m => {
-                    const cd = this.modelCooldowns.get(`${keyIdx}_${m}`) || 0;
-                    return cd > Date.now() + 60000;
-                  });
-                  if (allExhausted) {
-                    this.keyCooldowns.set(keyIdx, Date.now() + 10000);
-                    console.warn(`⚠️ [LLMRouter] Groq Key-${keyIdx + 1} all models exhausted daily quota. Moving to next key.`);
-                  }
-                  break; // Break inner loop to try next model or next key
-                } else if (isLastModel) {
-                  const cooldownMs = parsedWaitMs ? Math.min(parsedWaitMs, 8000) : 3000;
-                  this.keyCooldowns.set(keyIdx, Date.now() + cooldownMs);
-                  console.warn(`⚠️ [LLMRouter] Groq Key-${keyIdx + 1} model '${currentModel}' rate-limited. Backing off ${cooldownMs}ms...`);
+                  const tpdDurationMs = 12 * 60 * 60 * 1000; // 12 hours
+                  this.tpdExhaustedRoutes.set(`${keyIdx}_${currentModel}`, Date.now() + tpdDurationMs);
+                  console.warn(`⚡ [LLMRouter] Groq Key-${keyIdx + 1} model '${currentModel}' daily token quota exhausted (TPD). Route marked unavailable for 12h.`);
                 } else {
-                  const modelCooldownMs = parsedWaitMs ? Math.min(parsedWaitMs, 6000) : 2500;
-                  this.modelCooldowns.set(`${keyIdx}_${currentModel}`, Date.now() + modelCooldownMs);
-                  console.warn(`⚠️ [LLMRouter] Groq Key-${keyIdx + 1} model '${currentModel}' hit TPM limit. Failing over to next model or key...`);
+                  console.warn(`⚠️ [LLMRouter] Groq Key-${keyIdx + 1} hit rate limit (${extractedWaitSec || 'N/A'}s). Advancing to next key pool...`);
                 }
-                break; // Break inner loop to try fallback model or next key
+                break; // Break model loop to advance to next key in pool immediately
               } else if (status === 413) {
                 console.warn(`⚠️ [LLMRouter] Groq Key-${keyIdx + 1} request payload exceeded limits (413). Failing over to cloud fallback provider immediately.`);
                 throw new Error('Groq request payload too large (413)');
@@ -392,15 +429,45 @@ class LLMRouter {
         }
       }
 
-      // If pass completed without returning, check if transient cooldowns can expire
-      if (poolAttempt < 4 && this.keyCooldowns.size > 0) {
+      // Route accounting across all eligible routes for this operation:
+      let unattemptedCount = 0;
+      let tpmBackoffCount = 0;
+      let tpdExhaustedCount = 0;
+      const nowCheck = Date.now();
+
+      for (let kIdx = 0; kIdx < totalKeys; kIdx++) {
+        if (this.invalidKeys.has(kIdx)) continue;
+        for (const m of modelsToTry) {
+          const routeKey = `${kIdx}_${m}`;
+          const isTpd = this.tpdExhaustedRoutes.has(routeKey) && nowCheck < this.tpdExhaustedRoutes.get(routeKey);
+          const isTpm = this.modelCooldowns.has(routeKey) && nowCheck < this.modelCooldowns.get(routeKey);
+
+          if (isTpd) tpdExhaustedCount++;
+          else if (isTpm) tpmBackoffCount++;
+          else unattemptedCount++;
+        }
+      }
+
+      // 1. ALL ELIGIBLE ROUTES TPD-EXHAUSTED -> BREAK IMMEDIATELY! 0ms wait!
+      if (unattemptedCount === 0 && tpmBackoffCount === 0 && tpdExhaustedCount > 0) {
+        console.warn('⚡ [LLMRouter] All eligible Groq routes for this operation are TPD-exhausted. Fast-failing over to Gemini immediately (0ms delay).');
+        break; // Exits Loop 1 -> _callGroq throws -> fallback catches -> calls _callGemini()
+      }
+
+      // 2. UNATTEMPTED ROUTES EXIST -> CONTINUE IMMEDIATELY WITHOUT SLEEP
+      if (unattemptedCount > 0) {
+        continue;
+      }
+
+      // 3. TRANSIENT TPM COOLDOWNS -> SLEEP SHORTEST TPM AND RETRY
+      if (poolAttempt < 4 && tpmBackoffCount > 0) {
         if (process.env.ALLOW_MOCK_FALLBACK === 'true' && process.env.NODE_ENV !== 'production') {
           break;
         }
         const now = Date.now();
-        const shortCooldowns = Array.from(this.keyCooldowns.values()).filter(t => t - now <= 15000 && t - now > 0);
-        const waitMs = shortCooldowns.length > 0 ? Math.min(Math.min(...shortCooldowns) - now + 200, 6000) : 3000;
-        console.warn(`⏳ [LLMRouter] Transient rate limit. Bounded wait ${waitMs}ms before pool pass ${poolAttempt + 2}...`);
+        const shortCooldowns = Array.from(this.modelCooldowns.values()).filter(t => t - now <= 20000 && t - now > 0);
+        const waitMs = shortCooldowns.length > 0 ? Math.min(Math.max(...shortCooldowns) - now + 300, 15000) : 3000;
+        console.warn(`⏳ [LLMRouter] Transient TPM rate limit. Provider-aware wait ${waitMs}ms before pool pass ${poolAttempt + 2}...`);
         await this._sleep(waitMs);
       }
     }
@@ -411,7 +478,8 @@ class LLMRouter {
   /**
    * Call Google Gemini API as cloud fallback when Groq hits 429/failures.
    */
-  async _callGemini({ prompt, systemPrompt = '', temperature = 0.3, responseFormat = 'json', model = null, sessionId = null, maxTokens = null }) {
+  async _callGemini({ prompt, systemPrompt = '', temperature = 0.3, responseFormat = 'json', model = null, sessionId = null, maxTokens = null, signal = null, abortSignal = null }) {
+    const effectiveSignal = signal || abortSignal;
     let resolvedMaxTokens = parseInt(maxTokens, 10);
     if (isNaN(resolvedMaxTokens) || resolvedMaxTokens <= 0) {
       if (prompt.includes('[ASSESSMENT TARGET]') || prompt.includes('candidate MCQ') || prompt.includes('single multiple-choice') || prompt.includes('single grounded')) {
@@ -428,7 +496,8 @@ class LLMRouter {
     }
 
     if (this.geminiCooldownUntil && Date.now() < this.geminiCooldownUntil) {
-      throw new Error(`Gemini provider temporarily in cooldown until ${new Date(this.geminiCooldownUntil).toISOString()}`);
+      const wait = Math.min(3000, Math.max(500, this.geminiCooldownUntil - Date.now()));
+      await this._sleep(wait);
     }
 
     let GoogleGenerativeAI;
@@ -444,17 +513,18 @@ class LLMRouter {
     const candidateModels = Array.from(new Set([
       process.env.GEMINI_MODEL,
       model && typeof model === 'string' && model.startsWith('gemini') ? model : null,
-      'gemini-flash-latest',
       'gemini-2.5-flash',
-      'gemini-3.8-flash',
-      'gemini-3.1-flash-lite'
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash',
+      'gemma-4-26b-a4b-it'
     ].filter(Boolean)));
 
     let lastErr = null;
 
-    for (const geminiModelName of candidateModels) {
-      try {
-        const modelConfig = {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      for (const geminiModelName of candidateModels) {
+        try {
+          const modelConfig = {
           model: geminiModelName,
           generationConfig: {
             temperature: typeof temperature === 'number' ? temperature : 0.3,
@@ -506,13 +576,13 @@ class LLMRouter {
         const status = err.status || (msg.includes('429') ? 429 : (msg.includes('403') ? 403 : (msg.includes('404') ? 404 : 500)));
 
         if (status === 429 || msg.includes('RESOURCE_EXHAUSTED')) {
-          const cooldownMs = 3000;
+          const cooldownMs = 4000;
           this.geminiCooldownUntil = Date.now() + cooldownMs;
           console.warn(`⚠️ [LLMRouter] Gemini hit transient rate limit (429). Bounded cooldown ${cooldownMs}ms...`);
           await this._sleep(cooldownMs);
-          continue; // Try next candidate model in cascade
+          continue;
         } else if (status === 403 || msg.includes('PERMISSION_DENIED') || msg.includes('leaked') || msg.includes('API key')) {
-          this.geminiCooldownUntil = Date.now() + 3600000; // 1-hour cooldown for invalid/leaked key
+          this.geminiCooldownUntil = Date.now() + 3600000;
           console.warn(`🚨 [LLMRouter] Gemini authentication error (${msg}). Marking key unavailable.`);
           break;
         } else if (status === 404 || msg.includes('not found') || msg.includes('is not supported')) {
@@ -520,10 +590,12 @@ class LLMRouter {
           continue;
         } else {
           console.warn(`⚠️ [LLMRouter] Gemini call failed for '${geminiModelName}': ${msg}`);
+          await this._sleep(1500);
           continue;
         }
       }
     }
+  }
 
     throw lastErr || new Error('All Gemini candidate models failed');
   }
