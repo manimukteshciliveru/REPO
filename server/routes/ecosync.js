@@ -210,7 +210,8 @@ router.post('/doubt', async (req, res) => {
             return res.status(404).json({ success: false, error: 'Session not found.' });
         }
 
-        const resolution = await EcoSyncEngine.resolveLiveDoubt(session, doubt, currentStageIndex);
+        const studentProfile = EcoSyncStorage.getProfile(session.userId || req.userId);
+        const resolution = await EcoSyncEngine.resolveLiveDoubt(session, doubt, currentStageIndex, studentProfile);
 
         return res.json({
             success: true,
@@ -582,6 +583,46 @@ router.post('/curriculum/generate', async (req, res) => {
     } catch (err) {
         console.error('[ecosync] /curriculum/generate error:', err);
         return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// -------------------------------------------------------------
+// POST /api/edusync/teacher-coach
+// AI Pedagogical Coaching for Teachers based on Class Telemetry
+// -------------------------------------------------------------
+router.post('/teacher-coach', async (req, res) => {
+    try {
+        const { topic } = req.body;
+        const coachingResult = await EcoSyncEngine.generateTeacherCoaching({
+            teacherId: req.userId,
+            topic
+        });
+        return res.json(coachingResult);
+    } catch (err) {
+        console.error('[ecosync] /teacher-coach error:', err);
+        return res.status(500).json({ success: false, error: 'Failed to generate teacher coaching guidance' });
+    }
+});
+
+// -------------------------------------------------------------
+// GET /api/edusync/class-telemetry
+// Closed-loop Class Telemetry & Prerequisite Gap Heatmap
+// -------------------------------------------------------------
+router.get('/class-telemetry', (req, res) => {
+    try {
+        let StudentIntelligenceEngine = null;
+        try {
+            StudentIntelligenceEngine = require('../services/studentIntelligenceEngine');
+        } catch (_) {}
+
+        const analytics = StudentIntelligenceEngine
+            ? StudentIntelligenceEngine.getClassAnalyticsSummary()
+            : { totalStudents: 0, strugglingConcepts: [], classMasteryHeatmap: [] };
+
+        return res.json({ success: true, analytics });
+    } catch (err) {
+        console.error('[ecosync] /class-telemetry error:', err);
+        return res.status(500).json({ success: false, error: 'Failed to retrieve class telemetry' });
     }
 });
 

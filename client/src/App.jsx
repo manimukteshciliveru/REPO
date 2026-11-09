@@ -150,8 +150,11 @@ function AnimatedRoutes() {
 
                     {/* ── EduSync / EcoSync AI Classroom ── */}
                     <Route path="/edusync"             element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><EcoSyncHub /></ProtectedRoute></FadeTransition>} />
+                    <Route path="/ecosync"             element={<Navigate to="/edusync" replace />} />
                     <Route path="/edusync/session/:id" element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><LiveTeachingSession /></ProtectedRoute></FadeTransition>} />
+                    <Route path="/ecosync/session/:id" element={<Navigate to="/edusync" replace />} />
                     <Route path="/edusync/profile"     element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><StudentCognitiveProfile /></ProtectedRoute></FadeTransition>} />
+                    <Route path="/ecosync/profile"     element={<Navigate to="/edusync/profile" replace />} />
 
                     {/* ── Teacher Depth Analysis ── */}
                     <Route path="/teacher-depth"            element={<FadeTransition><ProtectedRoute roles={['teacher', 'admin']}><TeacherDepthUpload /></ProtectedRoute></FadeTransition>} />

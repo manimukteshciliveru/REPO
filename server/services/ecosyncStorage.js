@@ -22,6 +22,16 @@ const PROFILES_FILE = path.join(STORAGE_DIR, 'student_profiles.json');
 const CACHE_FILE = path.join(STORAGE_DIR, 'curriculum_cache.json');
 const FINETUNE_FILE = path.join(DATASET_DIR, 'ecosync_fine_tuning.jsonl');
 
+let _studentIntelligenceEngine = null;
+function getStudentIntelligenceEngine() {
+    if (!_studentIntelligenceEngine) {
+        try {
+            _studentIntelligenceEngine = require('./studentIntelligenceEngine');
+        } catch (_) {}
+    }
+    return _studentIntelligenceEngine;
+}
+
 // In-memory cache for high-throughput non-blocking operations
 const memCache = new Map();
 
@@ -117,6 +127,7 @@ class EcoSyncStorage {
 
     // -------------------------------------------------------------
     // STUDENT PROFILES (Cognitive Memory)
+    // Bridged with StudentLearningIntelligence database ledger
     // -------------------------------------------------------------
     static getProfile(userId = 'guest') {
         const all = readJsonFile(PROFILES_FILE, {});
@@ -134,7 +145,54 @@ class EcoSyncStorage {
             };
             writeJsonFile(PROFILES_FILE, all);
         }
-        return all[userId];
+
+        const profile = { ...all[userId] };
+
+        // Bridge with real-world Student Intelligence Engine (Database/Knowledge Profiles)
+        try {
+            const sie = getStudentIntelligenceEngine();
+            if (sie) {
+                const intel = sie.getStudentProfile(userId);
+                if (intel) {
+                    profile.overallMastery = intel.overallScore ?? 70;
+                    
+                    // Merge mastered concepts into topicsMastered
+                    const mastered = new Set([...(profile.topicsMastered || []), ...(intel.masteredConcepts || [])]);
+                    profile.topicsMastered = Array.from(mastered);
+
+                    // Extract prerequisite gaps and struggle concepts
+                    const gaps = new Set([...(profile.weaknesses || []), ...(intel.reviewConcepts || [])]);
+                    const intelConcepts = intel.concepts || {};
+                    Object.values(intelConcepts).forEach(c => {
+                        if (c.status === 'PREREQUISITE_GAP' || c.status === 'STRUGGLING' || c.status === 'REQUIRES_REVIEW' || (c.masteryScore && c.masteryScore < 60)) {
+                            gaps.add(c.concept);
+                        }
+                        if (Array.isArray(c.misconceptions)) {
+                            c.misconceptions.forEach(m => {
+                                const trapStr = typeof m === 'string' ? m : (m.trap || m.text || '');
+                                if (trapStr && !profile.misconceptions.some(ex => (ex.trap || ex) === trapStr)) {
+                                    profile.misconceptions.push({
+                                        topic: c.concept || 'General',
+                                        trap: trapStr,
+                                        count: 1,
+                                        lastEncountered: new Date().toISOString()
+                                    });
+                                }
+                            });
+                        }
+                    });
+                    profile.weaknesses = Array.from(gaps);
+                    profile.prerequisiteGaps = Array.from(gaps);
+                    profile.conceptAudits = intel.conceptAudits || [];
+                    profile.knowledgeStates = Object.keys(intelConcepts).reduce((acc, k) => {
+                        acc[k] = { score: intelConcepts[k].masteryScore, status: intelConcepts[k].status };
+                        return acc;
+                    }, {});
+                }
+            }
+        } catch (_) {}
+
+        return profile;
     }
 
     static saveProfile(userId, updates = {}) {
@@ -190,6 +248,23 @@ class EcoSyncStorage {
         const key = topic || 'general';
         profile.repeatedMistakes[key] = (profile.repeatedMistakes[key] || 0) + 1;
 
+        // Propagate to StudentLearningIntelligence ledger
+        try {
+            const sie = getStudentIntelligenceEngine();
+            if (sie && topic) {
+                sie.recordLearningEvent({
+                    studentId: userId,
+                    eventType: 'ECOSYNC_MISCONCEPTION',
+                    concept: topic,
+                    source: 'ecosync',
+                    isCorrect: false,
+                    difficulty: 'Medium',
+                    cognitiveLevel: 'Understand',
+                    selectedOption: misconception
+                });
+            }
+        } catch (_) {}
+
         return this.saveProfile(userId, profile);
     }
 
@@ -199,6 +274,25 @@ class EcoSyncStorage {
         if (topic && !profile.topicsMastered.includes(topic)) {
             profile.topicsMastered.push(topic);
         }
+
+        // Propagate positive mastery event to StudentLearningIntelligence ledger
+        try {
+            const sie = getStudentIntelligenceEngine();
+            if (sie && topic) {
+                sie.recordLearningEvent({
+                    studentId: userId,
+                    studentName: profile.studentName || 'Learner',
+                    eventType: 'ECOSYNC_COMPLETION',
+                    concept: topic,
+                    source: 'ecosync',
+                    score: score ?? 90,
+                    isCorrect: true,
+                    difficulty: 'Medium',
+                    cognitiveLevel: 'Apply'
+                });
+            }
+        } catch (_) {}
+
         return this.saveProfile(userId, profile);
     }
 

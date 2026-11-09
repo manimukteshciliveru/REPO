@@ -121,6 +121,35 @@ export default function EcoSyncHub() {
     const [recentSessions, setRecentSessions] = useState([]);
     const [connectedQuizzes, setConnectedQuizzes] = useState([]);
     const [degraded, setDegraded] = useState(false);
+    const [classTelemetry, setClassTelemetry] = useState(null);
+    const [teacherCoaching, setTeacherCoaching] = useState(null);
+    const [loadingCoach, setLoadingCoach] = useState(false);
+    const [selectedTopicForCoaching, setSelectedTopicForCoaching] = useState(null);
+
+    // Fetch class telemetry if role === 'teacher'
+    useEffect(() => {
+        if (user?.role === 'teacher') {
+            api.get('/edusync/class-telemetry')
+                .then(res => {
+                    if (res.data?.analytics) setClassTelemetry(res.data.analytics);
+                })
+                .catch(() => {});
+        }
+    }, [user?.role]);
+
+    const handleRequestCoaching = async (targetTopic) => {
+        setSelectedTopicForCoaching(targetTopic);
+        setLoadingCoach(true);
+        try {
+            const res = await api.post('/edusync/teacher-coach', { topic: targetTopic });
+            if (res.data?.coaching) {
+                setTeacherCoaching(res.data.coaching);
+            }
+        } catch (_) {}
+        finally {
+            setLoadingCoach(false);
+        }
+    };
 
     const inputRef = useRef(null);
     const recognitionRef = useRef(null);
@@ -320,6 +349,140 @@ export default function EcoSyncHub() {
                         })}
                     </div>
                 </div>
+
+                {/* ── TEACHER PEDAGOGICAL COACH & CLASS PREREQUISITE DIAGNOSTICS ── */}
+                {role === 'teacher' && classTelemetry && (
+                    <div className="max-w-3xl mx-auto bg-gradient-to-br from-amber-50/90 via-white to-orange-50/70 border-2 border-amber-300 rounded-3xl p-6 shadow-md space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/80 pb-3">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-2xl bg-amber-600 text-white flex items-center justify-center shadow-xs">
+                                    <GraduationCap size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-black text-slate-900 tracking-tight">
+                                        Faculty Pedagogical Coach: Class Prerequisite Diagnostics
+                                    </h3>
+                                    <p className="text-[11px] font-bold text-slate-600">
+                                        Database-derived intelligence from {classTelemetry.totalStudents || 0} enrolled learner accounts
+                                    </p>
+                                </div>
+                            </div>
+                            <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
+                                Live Class Telemetry
+                            </span>
+                        </div>
+
+                        {classTelemetry.strugglingConcepts?.length > 0 ? (
+                            <div className="space-y-3">
+                                <p className="text-xs font-bold text-slate-700">
+                                    The database detected high prerequisite struggle rates in the following concepts:
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    {classTelemetry.strugglingConcepts.map((item, idx) => (
+                                        <div key={idx} className="bg-white border border-amber-200 rounded-2xl p-3 flex flex-col justify-between space-y-2 shadow-2xs">
+                                            <div>
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-black text-slate-900">{item.concept}</span>
+                                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
+                                                        {item.struggleRate}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[11px] text-slate-600 font-medium mt-1 leading-relaxed">
+                                                    {item.recommendation}
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2 pt-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRequestCoaching(item.concept)}
+                                                    disabled={loadingCoach}
+                                                    className="flex-1 bg-amber-600 hover:bg-amber-700 text-white rounded-xl py-1.5 px-2.5 text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer"
+                                                >
+                                                    {loadingCoach && selectedTopicForCoaching === item.concept ? (
+                                                        <Loader2 size={12} className="animate-spin" />
+                                                    ) : (
+                                                        <Zap size={12} />
+                                                    )}
+                                                    <span>Remediation Plan</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setQuery(`Teach me ${item.concept} from scratch`);
+                                                        setMode('live_teacher');
+                                                    }}
+                                                    className="bg-white hover:bg-orange-50 text-orange-900 border border-orange-300 rounded-xl py-1.5 px-2.5 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer"
+                                                >
+                                                    Teach This
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-xs font-semibold text-slate-600">
+                                No acute class-wide prerequisite bottlenecks detected currently. As students complete quizzes and exercises, cognitive struggle alerts will appear here automatically.
+                            </p>
+                        )}
+
+                        {/* ── Generated Remediation Plan Drawer ── */}
+                        {teacherCoaching && (
+                            <div className="bg-white border-2 border-amber-400 rounded-2xl p-4 space-y-3 mt-3 shadow-sm">
+                                <div className="flex items-center justify-between border-b border-amber-100 pb-2">
+                                    <span className="text-xs font-black text-amber-900 uppercase tracking-wider">
+                                        10-Minute Remediation Blueprint: {teacherCoaching.topic}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setTeacherCoaching(null)}
+                                        className="text-xs font-black text-slate-400 hover:text-slate-700 cursor-pointer"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                                <div className="bg-amber-50/60 p-3 rounded-xl border border-amber-200 text-xs font-semibold text-amber-950">
+                                    <span className="font-black">Root Cause Diagnosis: </span>
+                                    {teacherCoaching.rootCauseDiagnosis}
+                                </div>
+                                {teacherCoaching.keyPrerequisiteToReview && (
+                                    <div className="text-[11px] font-bold text-slate-700">
+                                        <span className="text-amber-800 font-black">Prerequisite to review first: </span>
+                                        {teacherCoaching.keyPrerequisiteToReview}
+                                    </div>
+                                )}
+                                <div className="space-y-2 pt-1">
+                                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+                                        Step-by-Step 10-Minute Lesson Plan:
+                                    </span>
+                                    {(teacherCoaching.tenMinuteRemediationPlan || []).map((step, sIdx) => (
+                                        <div key={sIdx} className="flex items-start gap-2.5 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                                            <span className="px-2 py-0.5 rounded-lg bg-amber-600 text-white font-black text-[10px] shrink-0">
+                                                {step.step}
+                                            </span>
+                                            <div>
+                                                <span className="font-black text-slate-900">{step.title}: </span>
+                                                <span className="text-slate-700 font-medium">{step.action}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                {teacherCoaching.suggestedAnalogies?.length > 0 && (
+                                    <div className="pt-1">
+                                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+                                            Recommended Classroom Analogies:
+                                        </span>
+                                        <ul className="list-disc list-inside text-xs font-medium text-slate-700 mt-1 space-y-0.5">
+                                            {teacherCoaching.suggestedAnalogies.map((an, aIdx) => (
+                                                <li key={aIdx}>{an}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* ── Main Ingestion Card ── */}
                 <div className="max-w-3xl mx-auto">

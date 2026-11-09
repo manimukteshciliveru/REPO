@@ -388,21 +388,39 @@ Return JSON: { "misconception": "string", "reTeachingAdvice": "string" }`;
     // -------------------------------------------------------------
     // 7. INSTANT LIVE DOUBT INTERRUPTION RESOLUTION
     // -------------------------------------------------------------
-    static async resolveLiveDoubt(session, doubtText, currentStageIndex = 0) {
+    static async resolveLiveDoubt(session, doubtText, currentStageIndex = 0, studentProfile = null) {
         const topic = session.topic || 'Computer Science';
         const currentStage = session.curriculum?.stages?.[currentStageIndex] || {};
         const stageTitle = currentStage.title || 'Current Concept';
 
+        const profile = studentProfile || EcoSyncStorage.getProfile(session.userId || 'guest');
+        const masteryScore = profile?.overallMastery ?? 70;
+        const gaps = profile?.prerequisiteGaps || profile?.weaknesses || [];
+        const mastered = profile?.topicsMastered || [];
+        const misconceptions = (profile?.misconceptions || []).map(m => typeof m === 'string' ? m : (m.trap || m.text || '')).filter(Boolean);
+
         let answer = `Regarding "${doubtText}" in the context of ${stageTitle}: Focus on the state invariant. In ${topic}, every step guarantees that memory addresses and structural boundaries remain safely bounded.`;
 
         if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
-            const prompt = `A student in a live virtual classroom interrupted the lecture on "${topic}" during stage "${stageTitle}".
+            const contextLine = `Student Background Knowledge & Telemetry:
+- Overall Concept Mastery: ${masteryScore}%
+- Mastered Concepts: [${mastered.slice(0, 4).join(', ') || 'Foundations'}]
+- Known Prerequisite Gaps & Struggles: [${gaps.slice(0, 4).join(', ') || 'None recorded'}]
+- Recurring Misconceptions: [${misconceptions.slice(0, 3).join('; ') || 'None recorded'}]
+- Preferred Style: ${profile?.preferredMethod || 'visual'}`;
+
+            const prompt = `A student in a live virtual classroom asked a doubt about "${topic}" during stage "${stageTitle}".
+${contextLine}
 Student's Live Doubt: "${doubtText}"
-Provide a direct, crystal-clear 2 to 3 sentence answer using a concise physical analogy or concrete state example.
+
+Pedagogical Directives:
+1. Ground your explanation in what they already know.
+2. If their doubt stems from a known prerequisite gap, bridge that gap directly.
+3. Provide a direct, crystal-clear 2 to 3 sentence answer using a concise physical analogy or concrete state example.
 Return JSON: { "answer": "string", "quickTip": "string" }`;
 
             try {
-                const res = await this.callLlm(prompt, 'You are a warm, world-class computer science professor answering a student doubt in real time.', { maxTokens: 350, jsonMode: true });
+                const res = await this.callLlm(prompt, 'You are an empathetic, world-class computer science professor who adapts explanations based on the student\'s exact mastery history and prerequisite gaps.', { maxTokens: 350, jsonMode: true });
                 if (res && res.text) {
                     const parsed = this.cleanAndParseJson(res.text);
                     if (parsed?.answer) answer = parsed.answer;
@@ -492,8 +510,10 @@ Return JSON: { "answer": "string", "quickTip": "string" }`;
 
         // Call LLM if available
         if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
-            const systemPrompt = `You are EduSync AI, an adaptive multimodal teacher. The student requested an adaptive re-explanation of "${topic}" (${stageTitle}) using the method: "${target.label}". Language: ${language}.
-Provide a fresh, natural, highly engaging pedagogical re-explanation.
+            const gaps = studentProfile?.prerequisiteGaps || studentProfile?.weaknesses || [];
+            const gapsNote = gaps.length > 0 ? ` Note: The student has prerequisite gaps in [${gaps.slice(0, 3).join(', ')}]; ensure your re-explanation bridges these foundational gaps first.` : '';
+            const systemPrompt = `You are EduSync AI, an adaptive multimodal teacher. The student requested an adaptive re-explanation of "${topic}" (${stageTitle}) using the method: "${target.label}". Language: ${language}.${gapsNote}
+Provide a fresh, natural, highly engaging pedagogical re-explanation tailored to overcome their learning hurdles.
 Return JSON:
 {
   "title": "${target.label}",
@@ -521,6 +541,82 @@ Return JSON:
             voiceNarration,
             takeaway,
             timestamp: new Date().toISOString()
+        };
+    }
+
+    // -------------------------------------------------------------
+    // 9. TEACHER PEDAGOGICAL COACHING
+    // Analyzes class prerequisite gaps and generates actionable
+    // 10-minute remediation lesson plans for instructors.
+    // -------------------------------------------------------------
+    static async generateTeacherCoaching({ teacherId, topic = null }) {
+        let StudentIntelligenceEngine = null;
+        try {
+            StudentIntelligenceEngine = require('./studentIntelligenceEngine');
+        } catch (_) {}
+
+        const analytics = StudentIntelligenceEngine
+            ? StudentIntelligenceEngine.getClassAnalyticsSummary()
+            : { totalStudents: 0, strugglingConcepts: [], classMasteryHeatmap: [] };
+
+        const targetTopic = topic || (analytics.strugglingConcepts[0]?.concept || 'Core Computer Science Concepts');
+        const struggleData = analytics.strugglingConcepts.find(c => c.concept.toLowerCase() === targetTopic.toLowerCase()) || {
+            concept: targetTopic,
+            struggleRate: '35% of class',
+            recommendation: 'Reinforce state invariants and dry runs.'
+        };
+
+        let pedagogicalGuide = {
+            topic: targetTopic,
+            classStruggleRate: struggleData.struggleRate || '35% of class',
+            rootCauseDiagnosis: `Students are confusing reference linkage with value assignment in ${targetTopic}. They attempt to manipulate memory structures without maintaining boundary conditions.`,
+            tenMinuteRemediationPlan: [
+                { step: '01-03 min', title: 'Physical Box Analogy', action: 'Draw 3 boxes on whiteboard. Have students trace memory addresses before touching syntax.' },
+                { step: '03-07 min', title: 'Wrong vs Right Trace', action: 'Walk through a common pointer error live and ask the class to identify the unreferenced memory block.' },
+                { step: '07-10 min', title: 'One-Question Diagnostic Check', action: 'Present a 3-line pointer swap snippet and verify instant class comprehension.' }
+            ],
+            suggestedAnalogies: [
+                'Train cars with magnetic couplers',
+                'Treasure hunt clue cards in envelopes'
+            ],
+            keyPrerequisiteToReview: 'Memory Addresses and Stack vs Heap Pointers'
+        };
+
+        if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
+            const systemPrompt = `You are the EduSync Faculty Pedagogical Coach, an AI specialist in engineering pedagogy and cognitive learning science.
+Analyze class telemetry and generate a structured teacher remediation guide.
+Return JSON:
+{
+  "topic": "${targetTopic}",
+  "classStruggleRate": "string",
+  "rootCauseDiagnosis": "string explaining why students struggle based on prerequisite gaps",
+  "tenMinuteRemediationPlan": [
+    { "step": "01-03 min", "title": "string", "action": "string" },
+    { "step": "03-07 min", "title": "string", "action": "string" },
+    { "step": "07-10 min", "title": "string", "action": "string" }
+  ],
+  "suggestedAnalogies": ["string", "string"],
+  "keyPrerequisiteToReview": "string"
+}`;
+            const userPrompt = `Teacher requested coaching on topic "${targetTopic}".
+Class stats: Total students = ${analytics.totalStudents}. Struggle rate = ${struggleData.struggleRate}.
+Generate an actionable 10-minute classroom remediation guide that pinpoints student prerequisite gaps and gives the teacher concrete instructional steps.`;
+
+            try {
+                const res = await this.callLlm(userPrompt, systemPrompt, { maxTokens: 800, jsonMode: true });
+                if (res && res.text) {
+                    const parsed = this.cleanAndParseJson(res.text);
+                    if (parsed && parsed.tenMinuteRemediationPlan) {
+                        pedagogicalGuide = parsed;
+                    }
+                }
+            } catch (_) {}
+        }
+
+        return {
+            success: true,
+            analytics,
+            coaching: pedagogicalGuide
         };
     }
 
