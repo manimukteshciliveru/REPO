@@ -41,7 +41,64 @@ Asking ChatGPT *"Teach me recursion"* produces an unstructured, overwhelming wal
 
 ---
 
-## 4. How It Should Be Improved
+## 4. Tech Stack
+
+### Frontend
+
+| Layer | Technology |
+| :--- | :--- |
+| Framework | React 18 + Vite 7.3.1 |
+| Styling | Tailwind CSS v4 (Kahoot orange `#ea580c`, slate dark palette) |
+| Icons | Lucide React (SVG-only — zero raw Unicode emojis) |
+| Animations | Framer Motion (card transitions, stage entrance effects) |
+| Routing | React Router v6 |
+| State Management | React Context API (`AuthContext`) |
+| HTTP Client | Native Fetch API wrapper (`client/src/utils/api.js`) |
+| Diagram Rendering | Mermaid.js (memory-flow, AST, algorithm diagrams) |
+| Whiteboard | HTML5 Canvas (`WhiteboardCanvas.jsx` — pen, highlighter, eraser, PNG export) |
+| Code Viewer | Custom `CodeSnippetViewer.jsx` (syntax-highlighted, copyable) |
+
+### Real-Time
+
+| Layer | Technology |
+| :--- | :--- |
+| Live Sync | Socket.IO (client + server) — live doubts, classroom broadcast sync |
+
+### Audio & Voice
+
+| Layer | Technology |
+| :--- | :--- |
+| Narration | Browser Web Speech API (`window.speechSynthesis`) — speeds: 0.75×, 1×, 1.25×, 1.5× |
+| Voice Input | Web Speech Recognition API (`webkitSpeechRecognition`) — Doubts Chat drawer |
+
+### Backend
+
+| Layer | Technology |
+| :--- | :--- |
+| Runtime | Node.js + Express |
+| ORM / Database | Prisma ORM → Supabase PostgreSQL |
+| Auth | JWT (Bearer token + HttpOnly cookie), `authMiddleware.js`, 5s in-memory user cache |
+
+### AI / LLM Engine
+
+| Layer | Technology |
+| :--- | :--- |
+| Primary LLM | Google Gemini API (`gemini-2.0-flash` / `gemini-1.5-pro`) |
+| Fallback LLM | Groq — Llama 3.3-70B-Versatile |
+| Gateway | Multi-provider circuit-breaker router (auto-fails over to Groq on throttle) |
+| Mastery Model | Custom Bayesian Knowledge Tracing (`server/services/mastery/`) — monotonic scoring |
+
+### Testing
+
+| Layer | Technology |
+| :--- | :--- |
+| Framework | Node.js built-in test runner (`node:test`) |
+| Property Tests | `fast-check` — generative randomised property testing |
+| Coverage | 8 test suites, 86 tests — all passing ✅ |
+
+---
+
+## 5. How It Should Be Improved
 
 | Improvement | Problem It Solves | How to Implement | Cost / Impact |
 | :--- | :--- | :--- | :--- |

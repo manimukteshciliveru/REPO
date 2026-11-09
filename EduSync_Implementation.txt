@@ -125,41 +125,95 @@ D. INTEGRATION WITH KAHOOT QUIZZES
 
 
 --------------------------------------------------------------------------------
-6. HOW EDUSYNC SHOULD BE IMPROVED (ACTIONABLE ROADMAP)
+6. TECH STACK
 --------------------------------------------------------------------------------
 
-[IMPROVEMENT 1] PROGRESSIVE SERVER-SENT EVENTS (SSE) STREAMING
-  - Current Issue : Generating all 10 stages at once causes an 8-12 second wait.
-  - Solution      : Stream stages using SSE. Stage 1 loads in ~1.2s and begins 
-                    voice narration while Stages 2-10 load in the background.
-  - Impact & Cost : Cuts initial waiting latency by ~90% at $0 additional cost.
+FRONTEND
+  Framework       : React 18 with Vite 7.3.1 (HMR build toolchain)
+  Styling         : Tailwind CSS v4 — Kahoot orange (#ea580c), slate dark palette
+  Icons           : Lucide React (SVG-only, zero raw Unicode emojis)
+  Animations      : Framer Motion (card transitions, stage entrance effects)
+  Routing         : React Router v6
+  State Mgmt      : React Context API (AuthContext — user identity, role, token)
+  HTTP Client     : Native Fetch API wrapper (client/src/utils/api.js)
+  Diagrams        : Mermaid.js (renders memory-flow, AST, algorithm diagrams)
+  Whiteboard      : HTML5 Canvas (WhiteboardCanvas.jsx — pen, highlighter, eraser)
+  Code Viewer     : Custom CodeSnippetViewer.jsx (syntax-highlighted, copyable)
 
-[IMPROVEMENT 2] SMART CANONICAL BLUEPRINT CACHING
-  - Current Issue : Multiple students asking for "Binary Search" trigger identical, 
-                    repeated LLM API calls.
-  - Solution      : Cache normalized canonical lessons in Redis/memory. Subsequent 
-                    requests load instantly.
-  - Impact & Cost : Sub-50ms load times and saves 70% of LLM API quota at $0 cost.
+REAL-TIME
+  Library         : Socket.IO (client + server) — live doubts, broadcast sync
 
-[IMPROVEMENT 3] AUTO-REMEDIATION FROM QUIZ RESULTS
-  - Current Issue : Students must manually open EduSync and type what they missed.
-  - Solution      : Add a button on the Quiz Results screen: 
-                    "Review Missed Concepts in EduSync" to launch a personalized 
-                    3-minute micro-lesson on the questions they got wrong.
-  - Impact & Cost : Seamless user journey from failure to mastery.
+AUDIO & VOICE
+  Narration       : Browser Web Speech API (window.speechSynthesis)
+                    Speeds: 0.75x | 1x | 1.25x | 1.5x
+  Voice Input     : Web Speech Recognition API (webkitSpeechRecognition)
+                    Used in Doubts Chat drawer for speech-to-text interrupts
+
+BACKEND
+  Runtime         : Node.js with Express framework
+  ORM             : Prisma ORM connected to Supabase PostgreSQL
+  Auth            : JWT (Bearer token + HttpOnly cookie), authMiddleware.js
+                    5-second in-memory user cache to reduce DB round-trips
+
+AI / LLM ENGINE
+  Primary LLM     : Google Gemini API (gemini-2.0-flash / gemini-1.5-pro)
+  Fallback LLM    : Groq (Llama 3.3-70B-Versatile)
+  Gateway         : Multi-provider circuit-breaker LLM router — auto-fails over 
+                    to Groq if Gemini is throttled or unavailable
+  Mastery Model   : Custom Bayesian Knowledge Tracing (server/services/mastery/)
+                    Monotonic scoring: correct attempts never decrease mastery
+
+TESTING
+  Framework       : Node.js built-in test runner (node:test)
+  Property Tests  : fast-check — generative randomised property testing
+  Coverage        : 8 test suites, 86 tests — all passing as of last build
+
+
+--------------------------------------------------------------------------------
+7. HOW EDUSYNC SHOULD BE IMPROVED (ACTIONABLE ROADMAP)
+--------------------------------------------------------------------------------
+
+CURRENT WEAKNESSES
+  W1. 8-12 second blank screen before any stage content appears (no streaming).
+  W2. Identical LLM calls are made for every student who asks the same topic.
+  W3. Students must manually navigate to EduSync after a failed quiz — no bridge.
+  W4. Live Teaching session is single-player only; cannot be cast to a classroom.
+  W5. Browser default TTS voice sounds robotic and disengages auditory learners.
+
+PROPOSED ENHANCEMENTS
+
+[IMPROVEMENT 1] PROGRESSIVE SSE STREAMING
+  - Current Issue : All 10 stages generated at once = 8-12 second wait.
+  - Solution      : Stream stages via Server-Sent Events. Stage 1 arrives in 
+                    ~1.2s and voice narration starts immediately; remaining 
+                    stages load in the background.
+  - Impact        : ~90% reduction in perceived load time. Zero extra API cost.
+
+[IMPROVEMENT 2] CANONICAL LESSON CACHE (Redis / In-Memory)
+  - Current Issue : Repeated identical LLM calls per student per topic.
+  - Solution      : Cache normalized topic blueprints (keyed by topic + style).
+                    Subsequent requests for the same topic load in <50ms.
+  - Impact        : Saves ~70% of LLM API quota. Scales to large class sizes.
+
+[IMPROVEMENT 3] AUTO-REMEDIATION BUTTON ON QUIZ RESULTS
+  - Current Issue : No automatic link from quiz failure to EduSync tutoring.
+  - Solution      : Add a "Review Missed Concepts in EduSync" button on the 
+                    quiz results screen. Auto-launches a personalized micro-lesson 
+                    on only the incorrectly answered questions.
+  - Impact        : Closes the test -> diagnose -> teach loop automatically.
 
 [IMPROVEMENT 4] LIVE CLASSROOM BROADCAST MODE
-  - Current Issue : The live teaching session is currently single-player.
-  - Solution      : Allow teachers to broadcast EduSync on a classroom projector 
-                    where stage advances and whiteboard drawings sync to all 
-                    student screens in real time via Socket.IO.
-  - Impact & Cost : Transforms EduSync into a smart-board lecture presentation tool.
+  - Current Issue : Live Teaching is single-player; cannot be shared.
+  - Solution      : Teacher broadcasts their EduSync session via Socket.IO.
+                    Stage advances and whiteboard drawings sync to all connected 
+                    student screens in real time — classroom projector-ready.
+  - Impact        : Turns EduSync into a full smart-board lecture tool.
 
-[IMPROVEMENT 5] NEURAL EDGE AUDIO SYNTHESIS
-  - Current Issue : Browser default text-to-speech sounds robotic on some devices.
-  - Solution      : Integrate free Edge TTS neural voices to provide smooth, 
-                    human-like teacher narration.
-  - Impact & Cost : High-fidelity auditory experience at zero operational cost.
+[IMPROVEMENT 5] NEURAL TTS VOICE (Edge TTS Integration)
+  - Current Issue : Browser Web Speech API sounds robotic on Windows/Android.
+  - Solution      : Integrate Microsoft Edge TTS neural voices (free tier).
+                    Human-like teacher narration via fetch-to-audio pipeline.
+  - Impact        : Higher engagement and accessibility for auditory learners.
 
 
 ================================================================================
