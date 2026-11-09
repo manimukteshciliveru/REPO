@@ -35,11 +35,32 @@ function LiveTeachingSession() {
     const [loading, setLoading] = useState(!location.state?.session);
     const [error, setError] = useState(null);
 
-    // ── ChatGPT Conversational Tutor State ──
-    const [tutorMessages, setTutorMessages] = useState([]);
+    // ── ChatGPT Conversational Tutor State (Persisted in sessionStorage) ──
+    const [tutorMessages, setTutorMessages] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem(`ecosync_tutor_${sessionId || 'default'}`);
+            return saved ? JSON.parse(saved) : [];
+        } catch (_) {
+            return [];
+        }
+    });
     const [tutorInput, setTutorInput] = useState('');
     const [tutorLoading, setTutorLoading] = useState(false);
     const tutorEndRef = useRef(null);
+
+    useEffect(() => {
+        if (sessionId && tutorMessages.length > 0) {
+            try {
+                sessionStorage.setItem(`ecosync_tutor_${sessionId}`, JSON.stringify(tutorMessages));
+            } catch (_) {}
+        }
+    }, [sessionId, tutorMessages]);
+
+    // ── Auto-Advance State ──
+    const [autoAdvance, setAutoAdvance] = useState(false);
+    const autoAdvanceRef = useRef(false);
+    autoAdvanceRef.current = autoAdvance;
+    const goToStageRef = useRef(null);
 
     // ── Analytics ──
     const [showAnalytics, setShowAnalytics] = useState(false);
@@ -99,7 +120,15 @@ function LiveTeachingSession() {
         const t = setTimeout(() => {
             const narration = currentStage.voiceNarration;
             if (narration) {
-                speak(narration);
+                speak(narration, () => {
+                    if (autoAdvanceRef.current && currentStageIndex < (stages.length - 1)) {
+                        setTimeout(() => {
+                            if (autoAdvanceRef.current) {
+                                goToStageRef.current?.(currentStageIndex + 1);
+                            }
+                        }, 1200);
+                    }
+                });
             }
         }, 500);
 
@@ -107,7 +136,7 @@ function LiveTeachingSession() {
             clearTimeout(t);
             stop();
         };
-    }, [currentStageIndex, curriculum, isMuted, activeViewMode]);
+    }, [currentStageIndex, curriculum, isMuted, activeViewMode, stages.length]);
 
     // ── Send Doubt / Q&A to Conversational Tutor ──
     const sendTutorQuestion = async (customPrompt) => {
@@ -173,6 +202,8 @@ function LiveTeachingSession() {
             setTimeout(() => ecosyncToast.conceptMastered(topic), 800);
         }
     }, [currentStageIndex, stages.length, topic, stop, persistStageProgress]);
+
+    goToStageRef.current = goToStage;
 
     const handleNextStage = () => goToStage(currentStageIndex + 1);
     const handlePrevStage = () => goToStage(currentStageIndex - 1);
@@ -405,9 +436,10 @@ function LiveTeachingSession() {
                                     <button
                                         type="button"
                                         onClick={() => setActiveViewMode('live_teacher')}
-                                        className="text-xs font-black uppercase tracking-wider text-[#ea580c] hover:underline cursor-pointer"
+                                        className="text-xs font-black uppercase tracking-wider text-[#ea580c] hover:underline cursor-pointer flex items-center gap-1"
                                     >
-                                        Switch to 10-Stage Lecture →
+                                        <span>Switch to 10-Stage Lecture</span>
+                                        <ArrowRight size={12} />
                                     </button>
                                 </div>
 
@@ -444,7 +476,7 @@ function LiveTeachingSession() {
                                                 disabled={tutorLoading}
                                                 className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-900 border border-slate-200 hover:border-orange-300 transition-all cursor-pointer"
                                             >
-                                                💡 {chip}
+                                                <span className="inline-flex items-center gap-1.5"><Sparkles size={12} className="text-amber-500" /> {chip}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -519,9 +551,10 @@ function LiveTeachingSession() {
                                     <button
                                         type="button"
                                         onClick={() => setActiveViewMode('live_teacher')}
-                                        className="text-xs font-black uppercase tracking-wider text-[#ea580c] hover:underline cursor-pointer"
+                                        className="text-xs font-black uppercase tracking-wider text-[#ea580c] hover:underline cursor-pointer flex items-center gap-1"
                                     >
-                                        Switch to 10-Stage Lecture →
+                                        <span>Switch to 10-Stage Lecture</span>
+                                        <ArrowRight size={12} />
                                     </button>
                                 </div>
 
@@ -604,6 +637,8 @@ function LiveTeachingSession() {
                             isPaused={isPaused}
                             isMuted={isMuted}
                             speechRate={speechRate}
+                            autoAdvance={autoAdvance}
+                            onToggleAutoAdvance={setAutoAdvance}
                             onPlay={() => !isMuted && currentStage?.voiceNarration && speak(currentStage.voiceNarration)}
                             onPause={pause}
                             onResume={resume}
@@ -628,6 +663,8 @@ function LiveTeachingSession() {
                     isPaused={isPaused}
                     isMuted={isMuted}
                     speechRate={speechRate}
+                    autoAdvance={autoAdvance}
+                    onToggleAutoAdvance={setAutoAdvance}
                     onPlay={() => !isMuted && currentStage?.voiceNarration && speak(currentStage.voiceNarration)}
                     onPause={pause}
                     onResume={resume}

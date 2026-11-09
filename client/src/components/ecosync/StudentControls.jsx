@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import {
     Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Gauge,
-    RefreshCw, ChevronUp, Sparkles, Loader2, X, Layers, Compass, FileText
+    RefreshCw, ChevronUp, Sparkles, Loader2, X, Layers, Compass, FileText, Zap
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -26,6 +26,8 @@ function StudentControls({
     isPaused = false,
     isMuted = false,
     speechRate = 1.0,
+    autoAdvance = false,
+    onToggleAutoAdvance,
     onPlay,
     onPause,
     onResume,
@@ -88,20 +90,37 @@ function StudentControls({
                         </div>
                     </div>
 
-                    {/* Speed Selector */}
-                    <div className="flex items-center gap-1 bg-white border-2 border-slate-200 hover:border-orange-400 rounded-xl px-2 py-1 shrink-0 shadow-sm">
-                        <Gauge size={12} className="text-[#ea580c]" />
-                        <select
-                            value={speechRate}
-                            onChange={e => onSpeedChange && onSpeedChange(parseFloat(e.target.value))}
-                            className="bg-transparent text-xs font-black text-[#0f172a] focus:outline-none cursor-pointer appearance-none pr-1"
+                    <div className="flex items-center gap-2 shrink-0">
+                        {/* Auto-Advance Toggle */}
+                        <button
+                            type="button"
+                            onClick={() => onToggleAutoAdvance && onToggleAutoAdvance(!autoAdvance)}
+                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-black uppercase tracking-wider transition-all border-2 cursor-pointer ${
+                                autoAdvance
+                                    ? 'bg-orange-50 border-[#ea580c] text-[#ea580c] shadow-2xs'
+                                    : 'bg-white border-slate-200 text-slate-500 hover:text-slate-700'
+                            }`}
+                            title="Auto-advance to next stage after voice narration completes"
                         >
-                            {SPEED_OPTIONS.map(r => (
-                                <option key={r} value={r}>
-                                    {r}x
-                                </option>
-                            ))}
-                        </select>
+                            <Zap size={12} className={autoAdvance ? 'text-[#ea580c] fill-[#ea580c]' : 'text-slate-400'} />
+                            <span className="hidden sm:inline text-[10px]">Auto-Advance</span>
+                        </button>
+
+                        {/* Speed Selector */}
+                        <div className="flex items-center gap-1 bg-white border-2 border-slate-200 hover:border-orange-400 rounded-xl px-2 py-1 shrink-0 shadow-sm">
+                            <Gauge size={12} className="text-[#ea580c]" />
+                            <select
+                                value={speechRate}
+                                onChange={e => onSpeedChange && onSpeedChange(parseFloat(e.target.value))}
+                                className="bg-transparent text-xs font-black text-[#0f172a] focus:outline-none cursor-pointer appearance-none pr-1"
+                            >
+                                {SPEED_OPTIONS.map(r => (
+                                    <option key={r} value={r}>
+                                        {r}x
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
                 </div>
 

@@ -1,5 +1,5 @@
 import { useState, useContext, useRef, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     BookOpen, Mic, MicOff, Send, Loader2, Sparkles,
@@ -96,6 +96,7 @@ const FEATURE_CARDS = [
 export default function EcoSyncHub() {
     const { user } = useContext(AuthContext);
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [query, setQuery] = useState('');
     const [mode, setMode] = useState('live_teacher'); // 'live_teacher' | 'content' | 'practice'
@@ -209,6 +210,20 @@ export default function EcoSyncHub() {
             setLoading(false);
         }
     };
+
+    // Auto-launch remediation when arriving from Quiz Results bridge
+    const autoStartedRef = useRef(false);
+    useEffect(() => {
+        if (location.state?.initialQuery) {
+            setQuery(location.state.initialQuery);
+            if (location.state.mode) setMode(location.state.mode);
+            if (location.state.difficulty) setDifficulty(location.state.difficulty);
+            if (location.state.autoStart && !autoStartedRef.current) {
+                autoStartedRef.current = true;
+                handleSubmit(location.state.initialQuery, location.state.mode || 'practice');
+            }
+        }
+    }, [location.state]);
 
     const handleKeyDown = (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {

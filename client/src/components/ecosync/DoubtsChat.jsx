@@ -11,13 +11,28 @@ import { ecosyncToast } from '../../utils/ecosyncToast';
 function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubtResolved, className = '' }) {
     const [isOpen, setIsOpen] = useState(false);
     const [input, setInput] = useState('');
-    const [messages, setMessages] = useState([]);
+    const [messages, setMessages] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem(`ecosync_doubts_${sessionId || 'default'}`);
+            return saved ? JSON.parse(saved) : [];
+        } catch (_) {
+            return [];
+        }
+    });
     const [loading, setLoading] = useState(false);
     const [isListening, setIsListening] = useState(false);
 
     const inputRef = useRef(null);
     const messagesEndRef = useRef(null);
     const recognitionRef = useRef(null);
+
+    useEffect(() => {
+        if (sessionId && messages.length > 0) {
+            try {
+                sessionStorage.setItem(`ecosync_doubts_${sessionId}`, JSON.stringify(messages));
+            } catch (_) {}
+        }
+    }, [sessionId, messages]);
 
     useEffect(() => {
         if (isOpen && inputRef.current) {

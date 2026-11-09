@@ -20,6 +20,34 @@ const EcoSyncStorage = require('./ecosyncStorage');
 const EcoSyncKnowledgeGraph = require('./ecosyncKnowledgeGraph');
 const EcoSyncCurriculumTemplates = require('./ecosyncCurriculumTemplates');
 
+// Sub-millisecond in-memory LRU cache for canonical blueprints (0 cost, 0 latency)
+const inMemoryCurriculumCache = new Map();
+const MAX_MEM_CACHE_ENTRIES = 120;
+
+function getMemCachedCurriculum(key) {
+    if (!key) return null;
+    const k = key.trim().toLowerCase();
+    if (inMemoryCurriculumCache.has(k)) {
+        // Refresh recency
+        const item = inMemoryCurriculumCache.get(k);
+        inMemoryCurriculumCache.delete(k);
+        inMemoryCurriculumCache.set(k, item);
+        return item;
+    }
+    return null;
+}
+
+function setMemCachedCurriculum(key, val) {
+    if (!key || !val) return;
+    const k = key.trim().toLowerCase();
+    if (inMemoryCurriculumCache.size >= MAX_MEM_CACHE_ENTRIES) {
+        // Evict oldest entry
+        const oldestKey = inMemoryCurriculumCache.keys().next().value;
+        inMemoryCurriculumCache.delete(oldestKey);
+    }
+    inMemoryCurriculumCache.set(k, val);
+}
+
 class EcoSyncEngine {
     // -------------------------------------------------------------
     // 1. INTENT ANALYZER & QUERY TOPIC EXTRACTION
@@ -268,9 +296,20 @@ class EcoSyncEngine {
         const { language = 'en', level = 'intermediate', mode = 'live_teacher' } = options;
         const canonicalTopic = this.extractTopicFromQuery(topicStr);
 
-        // 1. Check warm-cache first
+        // 1. Check sub-millisecond in-memory cache first (0ms, 0 cost)
+        const memCached = getMemCachedCurriculum(canonicalTopic);
+        if (memCached && Array.isArray(memCached.stages) && memCached.stages.length >= 8) {
+            return {
+                curriculum: memCached,
+                source: 'memory_cache',
+                topic: canonicalTopic
+            };
+        }
+
+        // 2. Check warm-cache on disk
         const cached = EcoSyncStorage.getCurriculumCache(canonicalTopic);
         if (cached && Array.isArray(cached.stages) && cached.stages.length >= 8) {
+            setMemCachedCurriculum(canonicalTopic, cached);
             return {
                 curriculum: cached,
                 source: 'warm_cache',
@@ -318,7 +357,8 @@ Return a strict JSON object with:
             }
         }
 
-        // Save to warm cache
+        // Save to warm cache and fast in-memory cache (0ms lookup)
+        setMemCachedCurriculum(canonicalTopic, activeCurriculum);
         EcoSyncStorage.saveCurriculumCache(canonicalTopic, activeCurriculum);
 
         // Log record to dataset

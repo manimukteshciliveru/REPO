@@ -162,8 +162,8 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
 
     return (
         <div ref={boardContainerRef} className={`relative space-y-6 ${className}`}>
-            {/* ── Interactive Whiteboard Layer (Draw, Highlight, Eraser, Snapshot) ── */}
-            <WhiteboardCanvas containerRef={boardContainerRef} />
+            {/* ── Interactive Whiteboard Layer (Draw, Highlight, Eraser, Snapshot, Per-Stage Persistence) ── */}
+            <WhiteboardCanvas containerRef={boardContainerRef} stageId={stage?.id || 'stage_0'} />
 
             {/* Stage Header */}
             <div className="flex items-center gap-3 pb-4 border-b-2 border-slate-100">
@@ -526,6 +526,48 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                             </div>
                         );
                     })}
+
+                    {/* Completion Action Banner (Retry Missed / Retake All) */}
+                    {content.questions?.length > 0 && content.questions.every(q => mcqAnswers[q.id] !== undefined) && (
+                        <div className="p-6 rounded-3xl bg-slate-900 text-white border-2 border-slate-800 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div className="space-y-1 text-left">
+                                <span className="text-xs font-black uppercase tracking-wider text-amber-400">Checkpoint Results</span>
+                                <p className="text-sm font-bold text-slate-200">
+                                    Score: {content.questions.filter(q => mcqAnswers[q.id] === q.correctIndex).length} / {content.questions.length} Correct
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const newAnswers = { ...mcqAnswers };
+                                        const newFeedback = { ...mcqFeedback };
+                                        content.questions.forEach(q => {
+                                            if (newAnswers[q.id] !== q.correctIndex) {
+                                                delete newAnswers[q.id];
+                                                delete newFeedback[q.id];
+                                            }
+                                        });
+                                        setMcqAnswers(newAnswers);
+                                        setMcqFeedback(newFeedback);
+                                    }}
+                                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer shadow-xs active:scale-95"
+                                >
+                                    Retry Missed
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setMcqAnswers({});
+                                        setMcqFeedback({});
+                                    }}
+                                    className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer border border-white/20 active:scale-95"
+                                >
+                                    Retake All
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
 

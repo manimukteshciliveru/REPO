@@ -24,11 +24,12 @@ const HIGHLIGHTER_COLORS = [
  * Enables students and teachers to draw freehand diagrams, highlight syntax/trace lines,
  * and save whiteboard snapshots.
  */
-export default function WhiteboardCanvas({ containerRef }) {
+export default function WhiteboardCanvas({ containerRef, stageId = 'global' }) {
     const canvasRef = useRef(null);
     const contextRef = useRef(null);
     const strokesRef = useRef([]); // History of completed strokes for re-rendering
     const currentStrokeRef = useRef(null);
+    const prevStageIdRef = useRef(stageId);
 
     const [isDrawingMode, setIsDrawingMode] = useState(false);
     const [currentTool, setCurrentTool] = useState('pen'); // 'pen' | 'highlighter' | 'eraser'
@@ -76,7 +77,7 @@ export default function WhiteboardCanvas({ containerRef }) {
     }, [syncCanvasSize]);
 
     // Redraw all stored strokes from history
-    const redrawAllStrokes = () => {
+    const redrawAllStrokes = useCallback(() => {
         const canvas = canvasRef.current;
         const ctx = contextRef.current;
         if (!canvas || !ctx) return;
@@ -115,11 +116,34 @@ export default function WhiteboardCanvas({ containerRef }) {
             ctx.stroke();
             ctx.restore();
         });
-    };
+    }, [isVisible]);
+
+    // Per-stage stroke persistence & clean separation across slides
+    useEffect(() => {
+        if (prevStageIdRef.current && prevStageIdRef.current !== stageId) {
+            try {
+                sessionStorage.setItem(`ecosync_board_${prevStageIdRef.current}`, JSON.stringify(strokesRef.current));
+            } catch (_) {}
+        }
+        prevStageIdRef.current = stageId;
+
+        try {
+            const saved = sessionStorage.getItem(`ecosync_board_${stageId}`);
+            if (saved) {
+                strokesRef.current = JSON.parse(saved);
+            } else {
+                strokesRef.current = [];
+            }
+        } catch (_) {
+            strokesRef.current = [];
+        }
+        setStrokeCount(strokesRef.current.length);
+        redrawAllStrokes();
+    }, [stageId, redrawAllStrokes]);
 
     useEffect(() => {
         redrawAllStrokes();
-    }, [isVisible]);
+    }, [isVisible, redrawAllStrokes]);
 
     // Get coordinates relative to canvas
     const getCoordinates = (e) => {
@@ -201,6 +225,9 @@ export default function WhiteboardCanvas({ containerRef }) {
         if (currentStrokeRef.current && currentStrokeRef.current.points.length > 1) {
             strokesRef.current.push(currentStrokeRef.current);
             setStrokeCount(strokesRef.current.length);
+            try {
+                sessionStorage.setItem(`ecosync_board_${stageId}`, JSON.stringify(strokesRef.current));
+            } catch (_) {}
         }
         currentStrokeRef.current = null;
     };
@@ -208,6 +235,9 @@ export default function WhiteboardCanvas({ containerRef }) {
     const clearCanvas = () => {
         strokesRef.current = [];
         setStrokeCount(0);
+        try {
+            sessionStorage.removeItem(`ecosync_board_${stageId}`);
+        } catch (_) {}
         const canvas = canvasRef.current;
         const ctx = contextRef.current;
         if (canvas && ctx) {

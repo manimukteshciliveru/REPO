@@ -8,7 +8,7 @@ import { parseQuestionContent } from '../utils/questionFormatter';
 import toast from 'react-hot-toast';
 import { cleanQuizTitle } from '../utils/cleanTitle';
 import {
-    Activity, Download, Users, CheckCircle, Clock, Trophy, ChevronLeft, Target, Award, FileText, ArrowRight, AlertCircle, Home, Loader2, ShieldAlert, ShieldCheck, CheckCircle2, XCircle, MinusCircle, LayoutList, Eye, EyeOff, Code
+    Activity, Download, Users, CheckCircle, Clock, Trophy, ChevronLeft, Target, Award, FileText, ArrowRight, AlertCircle, Home, Loader2, ShieldAlert, ShieldCheck, CheckCircle2, XCircle, MinusCircle, LayoutList, Eye, EyeOff, Code, Sparkles, Zap, BookOpen
 } from 'lucide-react';
 
 import { SecurityDashboard } from '../components/SecurityDashboard';
@@ -499,6 +499,35 @@ export default function QuizAnalytics() {
                     ))}
                 </div>
 
+                {/* ── EduSync AI Remediation Bridge for Students ── */}
+                {isStudent && (
+                    <div className="bg-gradient-to-r from-[#ea580c] via-orange-600 to-amber-600 rounded-[2rem] p-6 sm:p-8 text-white shadow-lg border-2 border-orange-400/50 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div className="space-y-2 z-10 text-left">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-black uppercase tracking-wider text-white">
+                                <Sparkles size={14} className="text-amber-200" /> EduSync AI Remediation
+                            </div>
+                            <h3 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-white">
+                                Master Missed Concepts With EduSync
+                            </h3>
+                            <p className="text-orange-100 text-xs sm:text-sm max-w-xl font-medium leading-relaxed">
+                                Don't leave weak concepts behind! Launch a 3-minute personalized Socratic micro-lesson on "{cleanQuizTitle(analytics.quizTitle)}" with interactive diagnostics, analogies, and code traces.
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => navigate('/edusync', {
+                                state: {
+                                    initialQuery: cleanQuizTitle(analytics.quizTitle),
+                                    mode: 'practice',
+                                    difficulty: 'Medium',
+                                    autoStart: true
+                                }
+                            })}
+                            className="shrink-0 px-6 py-3.5 bg-white text-[#ea580c] hover:bg-orange-50 font-black text-xs sm:text-sm uppercase tracking-wider rounded-2xl shadow-md transition-all active:scale-95 cursor-pointer flex items-center gap-2.5 border-2 border-white"
+                        >
+                            <Zap size={18} className="text-[#ea580c]" /> Review in EduSync
+                        </button>
+                    </div>
+                )}
 
                 {/* Main Charts Area — Hidden for Students */}
                 {!isStudent && (

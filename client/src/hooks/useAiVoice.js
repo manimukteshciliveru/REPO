@@ -12,6 +12,14 @@ export function useAiVoice(initialLanguage = 'en') {
 
     const recognitionRef = useRef(null);
     const onEndCallbackRef = useRef(null);
+    const keepAliveRef = useRef(null);
+
+    const clearKeepAlive = useCallback(() => {
+        if (keepAliveRef.current) {
+            clearInterval(keepAliveRef.current);
+            keepAliveRef.current = null;
+        }
+    }, []);
 
     const setLanguage = useCallback((langCode) => {
         if (!langCode) return;
@@ -51,6 +59,7 @@ export function useAiVoice(initialLanguage = 'en') {
         }
 
         return () => {
+            clearKeepAlive();
             if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
             }
@@ -58,7 +67,7 @@ export function useAiVoice(initialLanguage = 'en') {
                 try { recognitionRef.current.abort(); } catch (_) {}
             }
         };
-    }, []);
+    }, [clearKeepAlive]);
 
     // Speak Function
     const speak = useCallback((text, onEnd) => {
@@ -67,7 +76,8 @@ export function useAiVoice(initialLanguage = 'en') {
             return;
         }
 
-        // Cancel any current utterance
+        // Cancel any current utterance and reset keep-alive
+        clearKeepAlive();
         window.speechSynthesis.cancel();
         setIsSpeaking(false);
         setIsPaused(false);
@@ -97,15 +107,31 @@ export function useAiVoice(initialLanguage = 'en') {
         utterance.onstart = () => {
             setIsSpeaking(true);
             setIsPaused(false);
+
+            // Chrome/Chromium 15-second cutoff bug fix:
+            // Periodically ping pause/resume to keep the native speech synthesizer alive
+            clearKeepAlive();
+            keepAliveRef.current = setInterval(() => {
+                if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                    if (!window.speechSynthesis.speaking) {
+                        clearKeepAlive();
+                    } else {
+                        window.speechSynthesis.pause();
+                        window.speechSynthesis.resume();
+                    }
+                }
+            }, 10000);
         };
 
         utterance.onend = () => {
+            clearKeepAlive();
             setIsSpeaking(false);
             setIsPaused(false);
             if (onEnd) onEnd();
         };
 
         utterance.onerror = (e) => {
+            clearKeepAlive();
             console.warn('[useAiVoice] Speech synthesis error:', e);
             setIsSpeaking(false);
             setIsPaused(false);
@@ -114,7 +140,7 @@ export function useAiVoice(initialLanguage = 'en') {
 
         onEndCallbackRef.current = onEnd;
         window.speechSynthesis.speak(utterance);
-    }, [selectedVoice, speechRate]);
+    }, [selectedVoice, speechRate, currentLanguage, voices, clearKeepAlive]);
 
     const pause = useCallback(() => {
         if (typeof window !== 'undefined' && 'speechSynthesis' in window && isSpeaking && !isPaused) {
@@ -131,12 +157,13 @@ export function useAiVoice(initialLanguage = 'en') {
     }, [isPaused]);
 
     const stop = useCallback(() => {
+        clearKeepAlive();
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
             window.speechSynthesis.cancel();
             setIsSpeaking(false);
             setIsPaused(false);
         }
-    }, []);
+    }, [clearKeepAlive]);
 
     // Speech Recognition (Mic Input)
     const startListening = useCallback((onResult, onError) => {

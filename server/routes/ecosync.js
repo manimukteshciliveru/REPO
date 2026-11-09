@@ -166,6 +166,97 @@ router.post('/learn', async (req, res) => {
 });
 
 // -------------------------------------------------------------
+// 1B. PROGRESSIVE STREAMING EDUCATIONAL ENTRYPOINT (SSE)
+// GET /api/edusync/learn/stream?query=...&mode=...&level=...
+// -------------------------------------------------------------
+router.get('/learn/stream', async (req, res) => {
+    try {
+        const query = req.query.query;
+        const mode = req.query.mode || 'live_teacher';
+        const language = req.query.language || 'en';
+        const level = req.query.level || 'intermediate';
+
+        if (!query || typeof query !== 'string' || !query.trim()) {
+            return res.status(400).json({ success: false, error: 'Query string is required.' });
+        }
+
+        // Set SSE Headers
+        res.setHeader('Content-Type', 'text/event-stream');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+        const sendEvent = (event, data) => {
+            res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+        };
+
+        const userId = req.userId;
+        const studentProfile = EcoSyncStorage.getProfile(userId);
+        const topic = EcoSyncEngine.extractTopicFromQuery(query);
+        const intent = EcoSyncEngine.detectStudentIntent(query, mode !== 'practice', mode === 'practice', mode);
+        const prereqAssessment = EcoSyncKnowledgeGraph.assessPrerequisites(topic, studentProfile);
+
+        const sessionId = `session_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+
+        // Immediately emit INIT event
+        sendEvent('init', {
+            sessionId,
+            topic,
+            intent,
+            prerequisites: prereqAssessment,
+            mode
+        });
+
+        // Generate curriculum (instantly from fast cache if available)
+        const { curriculum, source } = await EcoSyncEngine.generateCurriculum(topic, studentProfile, intent, { language, level, mode });
+
+        const newSession = {
+            id: sessionId,
+            userId,
+            query,
+            topic,
+            intent,
+            source,
+            prerequisites: prereqAssessment,
+            curriculum,
+            mode,
+            language,
+            level,
+            currentStageIndex: 0,
+            stageProgress: {},
+            doubts: [],
+            reExplanations: [],
+            createdAt: new Date().toISOString()
+        };
+        EcoSyncStorage.saveSession(sessionId, newSession);
+
+        // Stream individual stages
+        if (Array.isArray(curriculum?.stages)) {
+            for (let i = 0; i < curriculum.stages.length; i++) {
+                sendEvent('stage', {
+                    stageIndex: i,
+                    stage: curriculum.stages[i],
+                    totalStages: curriculum.stages.length
+                });
+            }
+        }
+
+        sendEvent('complete', {
+            sessionId,
+            session: newSession,
+            curriculum
+        });
+
+        res.write('event: done\ndata: {}\n\n');
+        res.end();
+    } catch (err) {
+        console.error('[ecosync] Error in /learn/stream:', err);
+        res.write(`event: error\ndata: ${JSON.stringify({ error: err.message })}\n\n`);
+        res.end();
+    }
+});
+
+// -------------------------------------------------------------
 // 2. MISCONCEPTION FORENSICS & RE-TEACHING
 // POST /api/edusync/diagnose-misconception
 // -------------------------------------------------------------
