@@ -10,7 +10,7 @@ export function DegradedModeBanner({ active, message }) {
   return (
     <div role="alert" aria-live="polite" className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-400 text-sm font-medium mb-3">
       <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-      <span>⚠ Degraded mode — using local file storage. Some features may be limited.</span>
+      <span>Degraded mode — using local file storage. Some features may be limited.</span>
       {message && <span className="text-amber-400/70 ml-1 text-xs">{message}</span>}
     </div>
   );

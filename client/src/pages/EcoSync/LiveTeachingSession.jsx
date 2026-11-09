@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Loader2, Trophy, RefreshCw, BookOpen, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Trophy, RefreshCw, BookOpen, Sparkles, CheckCircle2, AlertTriangle } from 'lucide-react';
 import api from '../../utils/api';
 import { useAiVoice } from '../../hooks/useAiVoice';
 import { ecosyncToast } from '../../utils/ecosyncToast';
@@ -220,7 +220,9 @@ function LiveTeachingSession() {
         return (
             <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
                 <div className="text-center bg-white border-2 border-slate-200 rounded-3xl p-8 shadow-md max-w-sm">
-                    <div className="text-4xl mb-3">⚠️</div>
+                    <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 shadow-xs">
+                        <AlertTriangle size={28} />
+                    </div>
                     <h2 className="text-[#0f172a] font-black text-lg mb-1">Classroom Unavailable</h2>
                     <p className="text-slate-500 text-xs font-semibold mb-6">{error || 'Session data could not be loaded.'}</p>
                     <button

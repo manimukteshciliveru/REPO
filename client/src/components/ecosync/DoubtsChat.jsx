@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, MessageCircle, X, Loader2, Mic, MicOff, Sparkles } from 'lucide-react';
+import { Send, MessageCircle, X, Loader2, Mic, MicOff, Sparkles, Bot } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../utils/api';
 import { ecosyncToast } from '../../utils/ecosyncToast';
@@ -149,9 +149,7 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
                         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
                             {messages.length === 0 && (
                                 <div className="text-center py-8 space-y-3">
-                                    <div className="w-14 h-14 rounded-3xl bg-orange-100 text-[#ea580c] flex items-center justify-center mx-auto text-2xl">
-                                        💡
-                                    </div>
+                                    <div className="w-14 h-14 rounded-3xl bg-orange-100 text-[#ea580c] flex items-center justify-center mx-auto shadow-xs"><Sparkles size={26} className="text-[#ea580c]" /></div>
                                     <h4 className="text-[#0f172a] font-black text-sm">Ask Any Question!</h4>
                                     <p className="text-xs text-slate-500 font-semibold max-w-xs mx-auto">
                                         Your AI instructor interrupts the lesson to clarify doubts with alternate mental models.
@@ -188,7 +186,7 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
                                     >
                                         {msg.role === 'ai' && (
                                             <div className="flex items-center gap-1.5 mb-1.5 text-xs font-black text-[#ea580c]">
-                                                <span>🤖</span>
+                                                <Bot size={13} className="text-[#ea580c]" />
                                                 <span>AI Faculty</span>
                                             </div>
                                         )}

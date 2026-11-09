@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
-import { X, Trophy, Star, Target, CheckCircle, XCircle, BookOpen, RotateCcw, ChevronRight, Sparkles } from 'lucide-react';
+import { X, Trophy, Star, Target, CheckCircle, XCircle, BookOpen, RotateCcw, ChevronRight, Sparkles, BarChart3, Clock, Brain, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const STAGE_LABELS = {
@@ -64,9 +64,9 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
     const scorePercent = practiceTotal > 0 ? Math.round((practicePassed / practiceTotal) * 100) : null;
 
     const gradeLabel = scorePercent === null ? '—'
-        : scorePercent >= 80 ? 'Mastery Achieved 🌟'
-        : scorePercent >= 60 ? 'Solid Foundation 👍'
-        : 'Needs Review 📖';
+        : scorePercent >= 80 ? 'Mastery Achieved'
+        : scorePercent >= 60 ? 'Solid Foundation'
+        : 'Needs Review';
 
     const gradeColor = scorePercent === null ? 'text-slate-400'
         : scorePercent >= 80 ? 'text-emerald-700'
@@ -128,22 +128,26 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
                         {/* Tabs */}
                         <div className="flex border-b-2 border-slate-100 bg-slate-50/50 flex-shrink-0">
                             {[
-                                { id: 'overview', label: 'Overview', icon: '📊' },
-                                { id: 'stages', label: 'Timeline', icon: '📋' },
-                                { id: 'insights', label: 'AI Forensics', icon: '🧠' },
-                            ].map(t => (
-                                <button
-                                    key={t.id}
-                                    onClick={() => setTab(t.id)}
-                                    className={`flex-1 py-3 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer ${
-                                        tab === t.id
-                                            ? 'text-[#ea580c] border-[#ea580c] bg-white'
-                                            : 'text-slate-500 border-transparent hover:text-slate-800'
-                                    }`}
-                                >
-                                    {t.icon} {t.label}
-                                </button>
-                            ))}
+                                { id: 'overview', label: 'Overview', icon: BarChart3 },
+                                { id: 'stages', label: 'Timeline', icon: Clock },
+                                { id: 'insights', label: 'AI Forensics', icon: Brain },
+                            ].map(t => {
+                                const TabIcon = t.icon;
+                                return (
+                                    <button
+                                        key={t.id}
+                                        onClick={() => setTab(t.id)}
+                                        className={`flex-1 py-3 text-xs font-black uppercase tracking-wider transition-all border-b-2 cursor-pointer flex items-center justify-center gap-2 ${
+                                            tab === t.id
+                                                ? 'text-[#ea580c] border-[#ea580c] bg-white'
+                                                : 'text-slate-500 border-transparent hover:text-slate-800'
+                                        }`}
+                                    >
+                                        <TabIcon size={14} />
+                                        <span>{t.label}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
 
                         {/* Tab Content */}
@@ -262,7 +266,7 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
                                                 <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${
                                                     isDone ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
                                                 }`}>
-                                                    {isDone ? '✓' : i + 1}
+                                                    {isDone ? <Check size={14} className="text-white" /> : i + 1}
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                     <p className={`text-xs font-black truncate ${isDone ? 'text-emerald-950' : 'text-slate-600'}`}>
@@ -380,8 +384,9 @@ function StudentAnalyticsModal({ isOpen, onClose, session, mcqResults = {}, topi
                                             ))}
                                         </div>
                                     ) : (
-                                        <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-xs text-emerald-950 font-bold text-center">
-                                            🎉 Zero cognitive misconceptions flagged during this session!
+                                        <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-xs text-emerald-950 font-bold text-center flex items-center justify-center gap-2">
+                                            <Sparkles size={16} className="text-emerald-600" />
+                                            <span>Zero cognitive misconceptions flagged during this session!</span>
                                         </div>
                                     )}
                                 </div>

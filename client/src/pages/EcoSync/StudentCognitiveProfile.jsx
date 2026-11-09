@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
     Brain, Target, Sparkles, CheckCircle2, AlertTriangle, ArrowRight,
     TrendingUp, Award, Zap, BookOpen, Layers, RefreshCw, ChevronRight,
-    Compass, Clock, Check
+    Compass, Clock, Check, X
 } from 'lucide-react';
 import api from '../../utils/api';
 import AuthContext from '../../context/AuthContext';
@@ -12,11 +12,11 @@ import DashboardLayout from '../../components/DashboardLayout';
 import { ecosyncToast } from '../../utils/ecosyncToast';
 
 const PREFERRED_METHODS = [
-    { id: 'visual', label: 'Visual Diagrams', icon: '📐', desc: 'Mermaid charts, memory flow, AST diagrams' },
-    { id: 'analogy', label: 'Feynman Analogies', icon: '💡', desc: 'Real-world physical models and metaphors' },
-    { id: 'simple', label: 'Simple / ELI5', icon: '🔬', desc: 'Plain language, fundamental first principles' },
-    { id: 'code', label: 'Polyglot Code', icon: '💻', desc: 'Multi-language implementation traces' },
-    { id: 'examples', label: 'Real-World Examples', icon: '📝', desc: 'Concrete industrial use cases and apps' },
+    { id: 'visual', label: 'Visual Diagrams', icon: Layers, desc: 'Mermaid charts, memory flow, AST diagrams' },
+    { id: 'analogy', label: 'Feynman Analogies', icon: Sparkles, desc: 'Real-world physical models and metaphors' },
+    { id: 'simple', label: 'Simple / ELI5', icon: Brain, desc: 'Plain language, fundamental first principles' },
+    { id: 'code', label: 'Polyglot Code', icon: Target, desc: 'Multi-language implementation traces' },
+    { id: 'examples', label: 'Real-World Examples', icon: BookOpen, desc: 'Concrete industrial use cases and apps' },
 ];
 
 export default function StudentCognitiveProfile() {
@@ -213,6 +213,7 @@ export default function StudentCognitiveProfile() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                         {PREFERRED_METHODS.map((method) => {
                             const isSelected = profile?.preferredMethod === method.id;
+                            const MethodIcon = method.icon;
                             return (
                                 <button
                                     key={method.id}
@@ -226,7 +227,9 @@ export default function StudentCognitiveProfile() {
                                     }`}
                                 >
                                     <div className="flex items-center justify-between w-full">
-                                        <span className="text-xl">{method.icon}</span>
+                                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${isSelected ? 'bg-[#ea580c] text-white shadow-xs' : 'bg-slate-100 text-slate-600'}`}>
+                                            <MethodIcon size={16} />
+                                        </div>
                                         {isSelected && (
                                             <span className="p-1 rounded-full bg-[#ea580c] text-white">
                                                 <Check size={10} />
@@ -341,7 +344,7 @@ export default function StudentCognitiveProfile() {
                                     onClick={() => setSelectedAudit(null)}
                                     className="p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-all cursor-pointer"
                                 >
-                                    ✕
+                                    <X size={16} />
                                 </button>
                             </div>
 

@@ -5,7 +5,7 @@ import {
     BookOpen, Mic, MicOff, Send, Loader2, Sparkles,
     ChevronRight, Cpu, BarChart3, Code2, Layers, Target,
     Brain, Zap, GraduationCap, History, ArrowRight, CheckCircle2,
-    Compass, Globe, Sliders, Check, MessageSquare
+    Compass, Globe, Sliders, Check, MessageSquare, AlertTriangle, X
 } from 'lucide-react';
 import api from '../../utils/api';
 import AuthContext from '../../context/AuthContext';
@@ -39,31 +39,19 @@ const INGESTION_MODES = [
 ];
 
 const LANGUAGES = [
-    { code: 'en', label: 'English (Global)', flag: '🌐' },
-    { code: 'hi', label: 'Hindi (हिंदी)', flag: '🇮🇳' },
-    { code: 'hinglish', label: 'Hinglish (Colloquial)', flag: '🇮🇳' },
-    { code: 'te', label: 'Telugu (తెలుగు)', flag: '🇮🇳' },
-    { code: 'ta', label: 'Tamil (தமிழ்)', flag: '🇮🇳' },
-    { code: 'kn', label: 'Kannada (ಕನ್ನಡ)', flag: '🇮🇳' },
-    { code: 'es', label: 'Spanish (Español)', flag: '🇪🇸' },
+    { code: 'en', label: 'English (Global)' },
+    { code: 'hi', label: 'Hindi (हिंदी)' },
+    { code: 'hinglish', label: 'Hinglish (Colloquial)' },
+    { code: 'te', label: 'Telugu (తెలుగు)' },
+    { code: 'ta', label: 'Tamil (தமிழ்)' },
+    { code: 'kn', label: 'Kannada (ಕನ್ನಡ)' },
+    { code: 'es', label: 'Spanish (Español)' },
 ];
 
 const LEVELS = [
-    { id: 'beginner', label: 'Beginner', desc: 'Intuition, zero jargon, analogies', icon: '🌱' },
-    { id: 'intermediate', label: 'Intermediate', desc: 'Formal traces, Big-O trade-offs', icon: '⚡' },
-    { id: 'advanced', label: 'Advanced', desc: 'System scale, invariants, proofs', icon: '🚀' },
-];
-
-// ── Smart Prompt Pills ─────────────────────────────────────────────────────────
-const SMART_PROMPTS = [
-    { label: 'Linked Lists 🔗', query: 'Teach me linked lists from scratch', mode: 'live_teacher' },
-    { label: 'Binary Search 🔍', query: 'Teach me binary search with dry run', mode: 'live_teacher' },
-    { label: 'Virtual Functions ⚙️', query: 'Why do we need virtual functions in OOP? High-density blueprint', mode: 'content' },
-    { label: 'Dynamic Programming 🧩', query: 'Teach me dynamic programming from scratch', mode: 'live_teacher' },
-    { label: 'Pointers 🎯', query: "Pointers syntax, memory addresses, and arithmetic blueprint", mode: 'content' },
-    { label: 'Recursion 🔄', query: 'Practice recursion edge cases and call stack questions', mode: 'practice' },
-    { label: 'Binary Trees 🌲', query: 'Teach me binary trees and BST', mode: 'live_teacher' },
-    { label: 'Graph Algorithms 🕸️', query: 'Practice BFS and DFS questions on graphs', mode: 'practice' },
+    { id: 'beginner', label: 'Beginner', desc: 'Intuition, zero jargon, analogies', icon: Sparkles },
+    { id: 'intermediate', label: 'Intermediate', desc: 'Formal traces, Big-O trade-offs', icon: Zap },
+    { id: 'advanced', label: 'Advanced', desc: 'System scale, invariants, proofs', icon: Cpu },
 ];
 
 const FEATURE_CARDS = [
@@ -260,12 +248,7 @@ export default function EcoSyncHub() {
         setIsListening(false);
     };
 
-    const handlePillClick = (prompt) => {
-        setQuery(prompt.query);
-        const targetMode = prompt.mode || mode;
-        setMode(targetMode);
-        setTimeout(() => handleSubmit(prompt.query, targetMode), 50);
-    };
+    
 
     const role = user?.role === 'teacher' ? 'teacher' : 'student';
 
@@ -302,7 +285,7 @@ export default function EcoSyncHub() {
                     </p>
 
                     {/* ── 3 Ingestion Mode Cards ── */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2 text-left">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 text-left">
                         {INGESTION_MODES.map((m) => {
                             const Icon = m.icon;
                             const isSelected = mode === m.id;
@@ -311,19 +294,19 @@ export default function EcoSyncHub() {
                                     key={m.id}
                                     type="button"
                                     onClick={() => setMode(m.id)}
-                                    className={`p-4 rounded-3xl transition-all cursor-pointer flex flex-col justify-between space-y-3 text-left ${
+                                    className={`p-6 rounded-[2rem] transition-all cursor-pointer flex flex-col justify-between space-y-4 text-left border-2 active:scale-98 ${
                                         isSelected
-                                            ? 'bg-orange-50/80 border-2 border-[#ea580c] shadow-md ring-2 ring-[#ea580c]/20'
-                                            : 'bg-white border-2 border-slate-200 hover:border-orange-200 hover:bg-slate-50/70 shadow-2xs'
+                                            ? 'bg-orange-50/90 border-[#ea580c] shadow-lg ring-4 ring-[#ea580c]/15'
+                                            : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm'
                                     }`}
                                 >
-                                    <div className="flex items-start justify-between w-full">
-                                        <div className={`w-9 h-9 rounded-2xl flex items-center justify-center ${
-                                            isSelected ? 'bg-[#ea580c] text-white' : 'bg-orange-100 text-[#ea580c]'
+                                    <div className="flex items-center justify-between w-full">
+                                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs transition-colors ${
+                                            isSelected ? 'bg-[#ea580c] text-white' : 'bg-slate-100 text-slate-700'
                                         }`}>
-                                            <Icon size={18} />
+                                            <Icon size={22} className={isSelected ? 'text-white' : 'text-slate-700'} />
                                         </div>
-                                        <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                                        <span className={`text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full border ${
                                             isSelected
                                                 ? 'bg-[#ea580c] text-white border-[#ea580c]'
                                                 : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -332,16 +315,16 @@ export default function EcoSyncHub() {
                                         </span>
                                     </div>
 
-                                    <div>
-                                        <div className="flex items-center gap-1.5">
-                                            <h3 className="text-sm font-black text-[#0f172a] tracking-tight">
+                                    <div className="space-y-1.5">
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-base font-black text-slate-900 tracking-tight">
                                                 {m.title}
                                             </h3>
                                             {isSelected && (
-                                                <CheckCircle2 size={14} className="text-[#ea580c]" />
+                                                <CheckCircle2 size={16} className="text-[#ea580c] shrink-0" />
                                             )}
                                         </div>
-                                        <p className="text-[11px] text-slate-600 font-semibold leading-relaxed mt-1">
+                                        <p className="text-xs text-slate-600 font-bold leading-relaxed">
                                             {m.desc}
                                         </p>
                                     </div>
@@ -439,7 +422,7 @@ export default function EcoSyncHub() {
                                         onClick={() => setTeacherCoaching(null)}
                                         className="text-xs font-black text-slate-400 hover:text-slate-700 cursor-pointer"
                                     >
-                                        ✕
+                                        <X size={16} />
                                     </button>
                                 </div>
                                 <div className="bg-amber-50/60 p-3 rounded-xl border border-amber-200 text-xs font-semibold text-amber-950">
@@ -505,7 +488,7 @@ export default function EcoSyncHub() {
                                 >
                                     {LANGUAGES.map(lang => (
                                         <option key={lang.code} value={lang.code}>
-                                            {lang.flag} {lang.label}
+                                            {lang.label}
                                         </option>
                                     ))}
                                 </select>
@@ -519,19 +502,20 @@ export default function EcoSyncHub() {
                                 <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
                                     {LEVELS.map(lvl => {
                                         const active = level === lvl.id;
+                                        const LevelIcon = lvl.icon;
                                         return (
                                             <button
                                                 key={lvl.id}
                                                 type="button"
                                                 onClick={() => setLevel(lvl.id)}
-                                                className={`px-3 py-1 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 ${
+                                                className={`px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
                                                     active
                                                         ? 'bg-[#ea580c] text-white shadow-xs'
-                                                        : 'text-slate-600 hover:text-slate-900'
+                                                        : 'text-slate-700 hover:text-slate-900 hover:bg-white/80'
                                                 }`}
                                                 style={active ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                                             >
-                                                <span>{lvl.icon}</span>
+                                                <LevelIcon size={13} className={active ? 'text-white' : 'text-slate-600'} />
                                                 <span>{lvl.label}</span>
                                             </button>
                                         );
@@ -657,33 +641,10 @@ export default function EcoSyncHub() {
 
                     {error && (
                         <div className="mt-3 p-3.5 rounded-2xl bg-red-50 border-2 border-red-200 text-xs font-bold text-red-700 flex items-center gap-2">
-                            <span>⚠️</span>
+                            <AlertTriangle size={15} className="text-red-600 shrink-0" />
                             <span>{error}</span>
                         </div>
                     )}
-                </div>
-
-                {/* ── Smart Prompt Pills ── */}
-                <div className="max-w-4xl mx-auto space-y-3">
-                    <div className="flex items-center gap-2 px-1">
-                        <Sparkles size={14} className="text-[#ea580c]" />
-                        <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
-                            Recommended Curated Blueprints
-                        </h2>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2.5">
-                        {SMART_PROMPTS.map((prompt, i) => (
-                            <button
-                                key={i}
-                                onClick={() => handlePillClick(prompt)}
-                                className="px-4 py-2.5 rounded-2xl bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-900 border-2 border-slate-200 hover:border-orange-300 font-black text-xs transition-all shadow-2xs hover:shadow-sm cursor-pointer flex items-center gap-2"
-                            >
-                                <span>{prompt.label}</span>
-                                <ChevronRight size={12} className="text-slate-400" />
-                            </button>
-                        ))}
-                    </div>
                 </div>
 
                 {/* ── Feature Cards Grid ── */}

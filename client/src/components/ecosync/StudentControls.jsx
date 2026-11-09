@@ -1,19 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Gauge, RefreshCw, ChevronUp, Sparkles, Loader2, X } from 'lucide-react';
+import {
+    Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Gauge,
+    RefreshCw, ChevronUp, Sparkles, Loader2, X, Layers, Compass, FileText
+} from 'lucide-react';
 import { motion } from 'framer-motion';
-
-const STAGE_ICONS = {
-    fundamentals: '📋',
-    intuition:    '🔬',
-    analogy:      '💡',
-    visual:       '📐',
-    examples:     '📝',
-    complexity:   '⏱️',
-    code:         '💻',
-    mistakes:     '⚠️',
-    practice:     '🎯',
-    summary:      '🏆',
-};
 
 /**
  * StudentControls — Adaptive playback & navigation bar for the live classroom.
@@ -21,11 +11,11 @@ const STAGE_ICONS = {
  */
 
 const RE_EXPLAIN_METHODS = [
-    { id: 'same',    label: 'Replay Narration',       icon: '🔁', desc: 'Re-listen to current audio' },
-    { id: 'simple',  label: "Explain Like I'm 5",    icon: '👶', desc: 'Zero technical jargon, pure intuition' },
-    { id: 'analogy', label: 'Real-World Analogy',     icon: '💡', desc: 'Physical mechanical comparison' },
-    { id: 'visual',  label: 'Visual Blueprint',      icon: '📐', desc: 'Step-by-step spatial & diagram trace' },
-    { id: 'example', label: 'Worked Example',         icon: '📝', desc: 'Concrete numeric state dry-run' },
+    { id: 'same',    label: 'Replay Narration',       icon: RefreshCw, desc: 'Re-listen to current audio' },
+    { id: 'simple',  label: "Explain Like I'm 5",    icon: Sparkles, desc: 'Zero technical jargon, pure intuition' },
+    { id: 'analogy', label: 'Real-World Analogy',     icon: Layers, desc: 'Physical mechanical comparison' },
+    { id: 'visual',  label: 'Visual Blueprint',      icon: Compass, desc: 'Step-by-step spatial & diagram trace' },
+    { id: 'example', label: 'Worked Example',         icon: FileText, desc: 'Concrete numeric state dry-run' },
 ];
 
 function StudentControls({
@@ -87,7 +77,7 @@ function StudentControls({
                 {/* Stage Info Row */}
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-xl shrink-0">{STAGE_ICONS[currentStage?.id] || '📚'}</span>
+                        <Sparkles size={16} className="text-[#ea580c] shrink-0" />
                         <div className="min-w-0">
                             <p className="text-[#0f172a] font-black text-sm truncate leading-tight">
                                 {currentStage?.title || `Stage ${currentStageIndex + 1}`}
@@ -154,31 +144,34 @@ function StudentControls({
                                     </button>
                                 </div>
 
-                                {RE_EXPLAIN_METHODS.map((m) => (
-                                    <button
-                                        key={m.id}
-                                        type="button"
-                                        onClick={() => {
-                                            if (onReExplainMethod) {
-                                                onReExplainMethod(m.id);
-                                            } else if (onReExplain) {
-                                                onReExplain();
-                                            }
-                                            setReExplainOpen(false);
-                                        }}
-                                        className="w-full text-left p-2.5 rounded-2xl hover:bg-orange-50/80 transition-all flex items-start gap-2.5 group cursor-pointer border-none bg-transparent"
-                                    >
-                                        <span className="text-base shrink-0">{m.icon}</span>
-                                        <div className="min-w-0">
-                                            <p className="text-xs font-black text-[#0f172a] group-hover:text-orange-600 transition-colors leading-tight">
-                                                {m.label}
-                                            </p>
-                                            <p className="text-[10px] text-slate-500 font-semibold leading-tight mt-0.5 truncate">
-                                                {m.desc}
-                                            </p>
-                                        </div>
-                                    </button>
-                                ))}
+                                {RE_EXPLAIN_METHODS.map((m) => {
+                                    const MethodIcon = m.icon;
+                                    return (
+                                        <button
+                                            key={m.id}
+                                            type="button"
+                                            onClick={() => {
+                                                if (onReExplainMethod) {
+                                                    onReExplainMethod(m.id);
+                                                } else if (onReExplain) {
+                                                    onReExplain();
+                                                }
+                                                setReExplainOpen(false);
+                                            }}
+                                            className="w-full text-left p-2.5 rounded-2xl hover:bg-orange-50/80 transition-all flex items-start gap-2.5 group cursor-pointer border-none bg-transparent"
+                                        >
+                                            <MethodIcon size={16} className="text-[#ea580c] shrink-0 mt-0.5" />
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-black text-[#0f172a] group-hover:text-orange-600 transition-colors leading-tight">
+                                                    {m.label}
+                                                </p>
+                                                <p className="text-[10px] text-slate-500 font-semibold leading-tight mt-0.5 truncate">
+                                                    {m.desc}
+                                                </p>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         )}
                     </div>

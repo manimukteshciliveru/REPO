@@ -104,7 +104,7 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
                 {/* Toolbar */}
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/80">
                     <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider">
-                        📐 Interactive Diagram
+                        Interactive Diagram
                     </span>
                     <div className="flex items-center gap-1.5">
                         <button
@@ -143,7 +143,7 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
                 <div className="p-5 overflow-auto bg-white" style={{ maxHeight: '440px' }}>
                     {error ? (
                         <div className="text-xs text-slate-600 bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
-                            <div className="text-amber-800 font-black mb-1">⚠️ Diagram Preview</div>
+                            <div className="text-amber-800 font-black mb-1">Diagram Preview</div>
                             <pre className="whitespace-pre-wrap font-mono text-[11px] text-slate-700">{mermaidCode}</pre>
                         </div>
                     ) : (

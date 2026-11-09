@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Copy, Check, ChevronDown } from 'lucide-react';
 
 const LANG_META = {
-    cpp:        { label: 'C++',      icon: '⚡', ext: 'cpp' },
-    java:       { label: 'Java',     icon: '☕', ext: 'java' },
-    python:     { label: 'Python',   icon: '🐍', ext: 'py' },
-    javascript: { label: 'JS',       icon: '🌐', ext: 'js' },
-    matlab:     { label: 'MATLAB',   icon: '📊', ext: 'm' },
+    cpp:        { label: 'C++',      icon: 'C++', ext: 'cpp' },
+    java:       { label: 'Java',     icon: 'Java', ext: 'java' },
+    python:     { label: 'Python',   icon: 'Python', ext: 'py' },
+    javascript: { label: 'JS',       icon: 'JS', ext: 'js' },
+    matlab:     { label: 'MATLAB',   icon: 'MATLAB', ext: 'm' },
 };
 
 /**

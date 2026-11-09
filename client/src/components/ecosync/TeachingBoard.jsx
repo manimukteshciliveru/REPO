@@ -1,7 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle, XCircle, Loader2, Sparkles, BookOpen, AlertTriangle, ArrowRight } from 'lucide-react';
+import {
+    CheckCircle, XCircle, Loader2, Sparkles, BookOpen, AlertTriangle, ArrowRight,
+    Layers, Compass, FileText, Gauge, Code2, Target, Award, Shield, Mic, Search,
+    Settings, Lock, Brain, X, Check
+} from 'lucide-react';
 import api from '../../utils/api';
 import { ecosyncToast } from '../../utils/ecosyncToast';
 import DiagramViewer from './DiagramViewer';
@@ -9,16 +13,16 @@ import CodeSnippetViewer from './CodeSnippetViewer';
 import WhiteboardCanvas from './WhiteboardCanvas';
 
 const STAGE_ICONS = {
-    fundamentals: '📋',
-    intuition: '🔬',
-    analogy: '💡',
-    visual: '📐',
-    examples: '📝',
-    complexity: '⏱️',
-    code: '💻',
-    mistakes: '⚠️',
-    practice: '🎯',
-    summary: '🏆',
+    fundamentals: BookOpen,
+    intuition: Sparkles,
+    analogy: Layers,
+    visual: Compass,
+    examples: FileText,
+    complexity: Gauge,
+    code: Code2,
+    mistakes: AlertTriangle,
+    practice: Target,
+    summary: Award,
 };
 
 /**
@@ -58,6 +62,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
     }
 
     const { id: stageId, title, pedagogy, voiceNarration, content = {} } = stage;
+    const StageIcon = STAGE_ICONS[stageId] || BookOpen;
 
     // ── MCQ Handler ──
     const handleMCQAnswer = async (question, selectedIndex) => {
@@ -126,7 +131,9 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
 
             {/* Stage Header */}
             <div className="flex items-center gap-3 pb-4 border-b-2 border-slate-100">
-                <span className="text-3xl shrink-0">{STAGE_ICONS[stageId] || '📚'}</span>
+                <div className="w-12 h-12 rounded-2xl bg-orange-100 text-[#ea580c] flex items-center justify-center shrink-0 shadow-xs">
+                    <StageIcon size={24} />
+                </div>
                 <div>
                     <p className="text-xs text-[#ea580c] font-black uppercase tracking-wider">{pedagogy}</p>
                     <h2 className="text-xl font-black text-[#0f172a] tracking-tight">{title}</h2>
@@ -136,7 +143,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {/* Voice Narration Indicator */}
             {voiceNarration && (
                 <div className="flex gap-3 px-4 py-3 rounded-2xl bg-orange-50/80 border-2 border-orange-200/80 shadow-2xs">
-                    <span className="text-base shrink-0 mt-0.5">🎙️</span>
+                    <Mic size={15} className="text-[#ea580c] shrink-0 mt-0.5" />
                     <p className="text-xs text-[#0f172a] font-semibold leading-relaxed italic">{voiceNarration}</p>
                 </div>
             )}
@@ -169,7 +176,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
 
                     {adaptiveReExplanation.takeaway && (
                         <div className="pt-2 border-t border-orange-200/80 flex items-start gap-2 text-xs font-bold text-amber-950">
-                            <span className="text-base shrink-0">💡</span>
+                            <Sparkles size={15} className="text-[#ea580c] shrink-0" />
                             <span>{adaptiveReExplanation.takeaway}</span>
                         </div>
                     )}
@@ -181,13 +188,13 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                 <div className="space-y-5">
                     {content.blueprint && (
                         <div>
-                            <SectionLabel>📋 W3Schools Syntax Blueprint</SectionLabel>
+                            <SectionLabel icon={FileText}>W3Schools Syntax Blueprint</SectionLabel>
                             <CodeSnippetViewer code={content.blueprint} language="cpp" title="Blueprint" />
                         </div>
                     )}
                     {content.parameters?.length > 0 && (
                         <div>
-                            <SectionLabel>⚙️ Formal Parameter Table</SectionLabel>
+                            <SectionLabel icon={Settings}>Formal Parameter Table</SectionLabel>
                             <ProseTable
                                 headers={['Parameter', 'Type', 'Purpose']}
                                 rows={content.parameters.map(p => [p.name, p.type, p.purpose])}
@@ -196,7 +203,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                     )}
                     {content.preconditions?.length > 0 && (
                         <div>
-                            <SectionLabel>🔒 Precondition Assertions</SectionLabel>
+                            <SectionLabel icon={Lock}>Precondition Assertions</SectionLabel>
                             <ul className="space-y-2">
                                 {content.preconditions.map((pc, i) => (
                                     <li key={i} className="flex items-start gap-2.5 text-xs text-slate-800 font-semibold bg-slate-50 rounded-2xl px-3.5 py-2.5 border-2 border-slate-200">
@@ -209,7 +216,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                     )}
                     {content.lineByLineExplanation?.length > 0 && (
                         <div>
-                            <SectionLabel>🔍 Line-by-Line Breakdown</SectionLabel>
+                            <SectionLabel icon={Search}>Line-by-Line Breakdown</SectionLabel>
                             <div className="space-y-2">
                                 {content.lineByLineExplanation.map((item, i) => (
                                     <div key={i} className="grid grid-cols-1 md:grid-cols-5 gap-0 text-xs rounded-2xl overflow-hidden border-2 border-slate-200">
@@ -228,13 +235,13 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                 <div className="space-y-5">
                     {content.invariant && (
                         <div className="px-5 py-4 rounded-2xl bg-amber-50 border-2 border-amber-200 text-xs text-amber-950 font-semibold leading-relaxed shadow-2xs">
-                            <span className="font-black text-amber-800 uppercase tracking-wider block mb-1">🛡️ Algorithmic Invariant</span>
+                            <span className="font-black text-amber-800 uppercase tracking-wider block mb-1">Algorithmic Invariant</span>
                             {content.invariant}
                         </div>
                     )}
                     {content.traceTable && (
                         <div>
-                            <SectionLabel>🔬 GeeksforGeeks State Dry-Run Table</SectionLabel>
+                            <SectionLabel icon={Gauge}>GeeksforGeeks State Dry-Run Table</SectionLabel>
                             <div className="overflow-auto rounded-2xl border-2 border-slate-200 shadow-2xs">
                                 <table className="w-full text-xs">
                                     <thead>
@@ -275,7 +282,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                     )}
                     {content.conceptMapping?.length > 0 && (
                         <div>
-                            <SectionLabel>🗺️ 1-to-1 Physical to Technical Concept Map</SectionLabel>
+                            <SectionLabel icon={Layers}>1-to-1 Physical to Technical Concept Map</SectionLabel>
                             <ProseTable
                                 headers={['Real-World Element', 'Technical Data Component', 'Why It Mirrors It']}
                                 rows={content.conceptMapping.map(m => [m.realWorld, m.technical, m.whyItWorks])}
@@ -290,13 +297,13 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                 <div className="space-y-5">
                     {content.mermaid && (
                         <div>
-                            <SectionLabel>📐 Interactive Architecture Diagram</SectionLabel>
+                            <SectionLabel icon={Compass}>Interactive Architecture Diagram</SectionLabel>
                             <DiagramViewer mermaidCode={content.mermaid} caption={content.diagramCaption} />
                         </div>
                     )}
                     {content.memoryLayout && (
                         <div>
-                            <SectionLabel>🧠 Physical Memory Layout (Heap & Stack)</SectionLabel>
+                            <SectionLabel icon={Brain}>Physical Memory Layout (Heap & Stack)</SectionLabel>
                             <div className="p-5 rounded-2xl bg-slate-900 border-2 border-slate-800 text-xs font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed shadow-sm">
                                 {content.memoryLayout}
                             </div>
@@ -308,7 +315,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {/* ── 5. EXAMPLES ── */}
             {stageId === 'examples' && (
                 <div className="space-y-4">
-                    <SectionLabel>📝 5 Graduated Worked Proofs (Basic → Edge Cases)</SectionLabel>
+                    <SectionLabel icon={FileText}>5 Graduated Worked Proofs (Basic → Edge Cases)</SectionLabel>
                     {content.tieredProblems?.map((prob, i) => (
                         <div key={i} className="p-5 rounded-3xl bg-white border-2 border-slate-200 shadow-2xs space-y-3">
                             <div className="flex items-center justify-between">
@@ -347,7 +354,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                     )}
                     {content.tradeoffs && (
                         <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 text-xs text-slate-700 font-semibold leading-relaxed space-y-2">
-                            <span className="font-black text-[#0f172a] block">⚖️ Architectural Trade-off Analysis:</span>
+                            <span className="font-black text-[#0f172a] block">Architectural Trade-off Analysis:</span>
                             <p>{content.tradeoffs}</p>
                         </div>
                     )}
@@ -357,7 +364,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {/* ── 7. PRODUCTION CODE ── */}
             {stageId === 'code' && (
                 <div className="space-y-5">
-                    <SectionLabel>💻 Production Multi-Language Code (5 Languages)</SectionLabel>
+                    <SectionLabel icon={Code2}>Production Multi-Language Code (5 Languages)</SectionLabel>
                     <CodeSnippetViewer languages={content.languages || {}} />
                 </div>
             )}
@@ -365,21 +372,21 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {/* ── 8. MISTAKES (FAILURE LAB) ── */}
             {stageId === 'mistakes' && (
                 <div className="space-y-5">
-                    <SectionLabel>⚠️ Common Gotchas & Failure Lab</SectionLabel>
+                    <SectionLabel icon={AlertTriangle}>Common Gotchas & Failure Lab</SectionLabel>
                     {content.commonGotchas?.map((g, i) => (
                         <div key={i} className="p-5 rounded-3xl bg-white border-2 border-slate-200 shadow-2xs space-y-3">
                             <div className="flex items-center gap-2">
-                                <span className="text-red-500 font-black">❌</span>
+                                <XCircle size={14} className="text-red-500 shrink-0" />
                                 <h4 className="text-xs font-black text-[#0f172a]">{g.mistake}</h4>
                             </div>
                             <p className="text-xs text-slate-600 font-semibold">{g.whyItFails}</p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                                 <div className="p-3 rounded-2xl bg-red-50 border-2 border-red-200 text-red-950">
-                                    <span className="font-black text-red-700 block mb-1">❌ Anti-Pattern Code:</span>
+                                    <span className="font-black text-red-700 block mb-1">Anti-Pattern Code:</span>
                                     <pre className="font-mono text-[11px] whitespace-pre-wrap">{g.wrongCode}</pre>
                                 </div>
                                 <div className="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-emerald-950">
-                                    <span className="font-black text-emerald-700 block mb-1">✔️ Corrected Code:</span>
+                                    <span className="font-black text-emerald-700 block mb-1">Corrected Code:</span>
                                     <pre className="font-mono text-[11px] whitespace-pre-wrap">{g.correctCode}</pre>
                                 </div>
                             </div>
@@ -391,7 +398,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {/* ── 9. PRACTICE (MCQ ARENA) ── */}
             {stageId === 'practice' && (
                 <div className="space-y-5">
-                    <SectionLabel>🎯 Checkpoint Arena (5 Interactive Questions)</SectionLabel>
+                    <SectionLabel icon={Target}>Checkpoint Arena (5 Interactive Questions)</SectionLabel>
                     {content.questions?.map((question, qIdx) => {
                         const answered = mcqAnswers[question.id] !== undefined;
                         const feedback = mcqFeedback[question.id];
@@ -443,12 +450,12 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                                         >
                                             {feedback.misconception && (
                                                 <p className="font-black text-amber-900">
-                                                    🧠 Diagnosed Cognitive Misconception: <span className="font-semibold text-slate-800">{feedback.misconception}</span>
+                                                    Diagnosed Cognitive Misconception: <span className="font-semibold text-slate-800">{feedback.misconception}</span>
                                                 </p>
                                             )}
                                             {feedback.reTeachingAdvice && (
                                                 <p className="font-semibold text-slate-800">
-                                                    💡 <span className="font-black text-amber-900">Re-Teaching Advice:</span> {feedback.reTeachingAdvice}
+                                                    <span className="font-black text-amber-900">Re-Teaching Advice:</span> {feedback.reTeachingAdvice}
                                                 </p>
                                             )}
                                             <p className="text-slate-600 font-medium">{feedback.explanation}</p>
@@ -473,7 +480,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                 <div className="space-y-5">
                     {content.goldenRules?.length > 0 && (
                         <div>
-                            <SectionLabel>🏆 5 Golden Rules to Never Forget</SectionLabel>
+                            <SectionLabel icon={Award}>5 Golden Rules to Never Forget</SectionLabel>
                             <div className="space-y-2">
                                 {content.goldenRules.map((rule, i) => (
                                     <div key={i} className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50/70 border-2 border-amber-200 shadow-2xs">
@@ -488,7 +495,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                     {/* Real Faculty Quizzes & Assignments */}
                     {connectedQuizzes.length > 0 && (
                         <div>
-                            <SectionLabel>📝 Real Faculty Quizzes & Assignments</SectionLabel>
+                            <SectionLabel icon={BookOpen}>Real Faculty Quizzes & Assignments</SectionLabel>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {connectedQuizzes.map((q, i) => (
                                     <div
@@ -524,7 +531,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
 
                     {content.cheatSheet?.length > 0 && (
                         <div>
-                            <SectionLabel>📋 Quick Cheat Sheet</SectionLabel>
+                            <SectionLabel icon={FileText}>Quick Cheat Sheet</SectionLabel>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 {content.cheatSheet.map((item, i) => (
                                     <div key={i} className="p-3.5 rounded-2xl bg-white border-2 border-slate-200 shadow-2xs">
@@ -537,7 +544,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                     )}
                     {content.nextTopicsToExplore?.length > 0 && (
                         <div>
-                            <SectionLabel>🚀 Explore Downstream Next</SectionLabel>
+                            <SectionLabel icon={ArrowRight}>Explore Downstream Next</SectionLabel>
                             <div className="flex flex-wrap gap-2">
                                 {content.nextTopicsToExplore.map((t, i) => (
                                     <span key={i} className="px-3.5 py-1.5 rounded-full text-xs font-black bg-orange-50 border border-orange-200 text-orange-900 shadow-2xs">
@@ -555,9 +562,12 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function SectionLabel({ children }) {
+function SectionLabel({ icon: Icon, children }) {
     return (
-        <p className="text-xs font-black uppercase tracking-widest text-[#334155] mb-2">{children}</p>
+        <div className="flex items-center gap-2 mb-2">
+            {Icon && <Icon size={14} className="text-[#ea580c] shrink-0" />}
+            <p className="text-xs font-black uppercase tracking-widest text-[#334155]">{children}</p>
+        </div>
     );
 }
 

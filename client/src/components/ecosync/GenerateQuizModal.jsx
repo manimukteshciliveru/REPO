@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Sparkles, Zap, Target, Loader2, CheckCircle2, Copy, Check, Play, BookOpen } from 'lucide-react';
+import { X, Sparkles, Zap, Target, Loader2, CheckCircle2, Copy, Check, Play, BookOpen, Link2, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -48,7 +48,6 @@ export default function GenerateQuizModal({
 
             setGeneratedQuiz(res.data.quiz);
             toast.success(`Assessment created! PIN: ${res.data.quiz.joinCode}`, {
-                icon: '⚡',
                 style: { borderRadius: '16px', background: '#0f172a', color: '#fff', fontWeight: 800 }
             });
         } catch (err) {
@@ -167,7 +166,7 @@ export default function GenerateQuizModal({
                                 {/* Prerequisite-Aware Context Hierarchy Info */}
                                 <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950 font-semibold space-y-1">
                                     <div className="flex items-center gap-1.5 font-black text-amber-900">
-                                        <span>🔗</span>
+                                        <Link2 size={13} className="text-amber-800" />
                                         <span>Prerequisite-Aware Context Hierarchy Active</span>
                                     </div>
                                     <p className="text-[11px] text-amber-900/80 leading-relaxed">
@@ -237,7 +236,7 @@ export default function GenerateQuizModal({
 
                                 {error && (
                                     <div className="p-3.5 rounded-2xl bg-red-50 border-2 border-red-200 text-xs font-bold text-red-700 flex items-center gap-2">
-                                        <span>⚠️</span>
+                                        <AlertTriangle size={15} className="text-red-600 shrink-0" />
                                         <span>{error}</span>
                                     </div>
                                 )}
@@ -302,8 +301,9 @@ export default function GenerateQuizModal({
                                 {/* Prerequisites Anchored Telemetry */}
                                 {generatedQuiz.prerequisitesUsed?.length > 0 && (
                                     <div className="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 text-left space-y-1.5">
-                                        <span className="text-[10px] font-black uppercase tracking-wider text-orange-950 block">
-                                            🔗 Context Hierarchy — Prerequisites Anchored:
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-orange-950 flex items-center gap-1.5">
+                                            <Link2 size={12} className="text-orange-900" />
+                                            <span>Context Hierarchy — Prerequisites Anchored:</span>
                                         </span>
                                         <div className="flex flex-wrap gap-1.5">
                                             {generatedQuiz.prerequisitesUsed.map((p, i) => (
