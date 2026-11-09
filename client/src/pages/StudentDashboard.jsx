@@ -428,7 +428,7 @@ export default function StudentDashboard() {
                     </div>
 
                     
-                    {/* EduSync AI Classroom Banner */}
+                    {/* EduSync: Adaptive AI Teaching Platform Banner */}
                     <motion.div
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -446,7 +446,7 @@ export default function StudentDashboard() {
                                     <span className="text-[10px] font-black uppercase tracking-widest text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-200">Live Classroom</span>
                                 </div>
                                 <h3 className="text-base font-black text-[#0f172a] tracking-tight">EduSync AI Classroom</h3>
-                                <p className="text-xs text-slate-500 font-semibold mt-0.5">Learn any topic with 10-stage blueprints, voice narration, and real class quizzes.</p>
+                                <p className="text-xs text-slate-500 font-semibold mt-0.5">Learn any topic in 3 adaptive styles (ChatGPT, Live Teaching, and Questions-Based). Grounded in your account knowledge memory!</p>
                             </div>
                         </div>
                         <button
@@ -455,7 +455,7 @@ export default function StudentDashboard() {
                             style={{ backgroundColor: '#ea580c', color: '#ffffff', opacity: 1 }}
                         >
                             <Sparkles size={14} className="text-white fill-white" />
-                            <span>Open AI Classroom</span>
+                            <span>Open EduSync (3 Styles)</span>
                         </button>
                     </motion.div>
 {/* Tab Controls */}

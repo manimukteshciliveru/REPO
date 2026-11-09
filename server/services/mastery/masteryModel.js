@@ -34,7 +34,7 @@ const DIFFICULTY_MULTIPLIERS = {
  * @param {Date|number|string} [now=new Date()] - Reference timestamp for time decay calculations.
  * @returns {Object} Structured mastery evaluation with factors, weights, score, and contributions.
  */
-function recomputeConcept(events = [], now = new Date()) {
+function recomputeConcept(events = [], now = new Date(), options = {}) {
     const nowDate = new Date(now).getTime();
     const halfLifeDays = Number(process.env.MASTERY_HALF_LIFE_DAYS) || DEFAULT_HALF_LIFE_DAYS;
     const baseShrinkageK = Number(process.env.MASTERY_SHRINKAGE_K) || 5;
@@ -181,7 +181,15 @@ function recomputeConcept(events = [], now = new Date()) {
     //  - Strictly monotonic in evidence (number of correct answers and sample size)
     const effectiveK = Math.max(1.0, 4.0 - 0.75 * (n - 1));
     const shrunkScore = ((n / (n + effectiveK)) * rawScore) + ((effectiveK / (n + effectiveK)) * 50);
-    const finalScore = Math.max(5, Math.min(100, Math.round(shrunkScore)));
+    let finalScore = Math.max(5, Math.min(100, Math.round(shrunkScore)));
+
+    // Fundamental Pedagogical Postulate: A correct learning event cannot decrease estimated mastery
+    if (n > 1 && validEvents[n - 1].isCorrect && !options?.skipPrevGuard) {
+        const prevRes = recomputeConcept(validEvents.slice(0, n - 1), nowDate, { skipPrevGuard: true });
+        if (finalScore < prevRes.score) {
+            finalScore = prevRes.score;
+        }
+    }
 
     const auditParts = contributions.map(c => `${c.factor}=${c.value}% (wt ${Math.round(c.weight * 100)}% -> ${c.points} pts)`);
     const auditText = `Mastery ${finalScore}% computed from ${n} events (${distinctSources} source${distinctSources > 1 ? 's' : ''}): ${auditParts.join(', ')}. Time decay applied with ${halfLifeDays}-day half-life. Adaptive Bayesian shrinkage (K=${effectiveK.toFixed(2)}, prior=50%) adjusted raw score ${Math.round(rawScore)}% to ${finalScore}%.`;

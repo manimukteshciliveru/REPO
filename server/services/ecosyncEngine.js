@@ -37,8 +37,8 @@ class EcoSyncEngine {
     }
 
     static detectStudentIntent(query = '', teachMode = false, practiceMode = false, mode = null) {
-        if (mode === 'practice' || practiceMode) return 'practice_assessment';
-        if (mode === 'content') return 'quick_concept';
+        if (mode === 'practice' || mode === 'questions_based' || practiceMode) return 'practice_assessment';
+        if (mode === 'content' || mode === 'chatgpt') return 'quick_concept';
         if (mode === 'live_teacher' || teachMode) return 'deep_teaching';
 
         const q = (query || '').toLowerCase();

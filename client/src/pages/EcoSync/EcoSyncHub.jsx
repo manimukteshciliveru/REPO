@@ -5,7 +5,7 @@ import {
     BookOpen, Mic, MicOff, Send, Loader2, Sparkles,
     ChevronRight, Cpu, BarChart3, Code2, Layers, Target,
     Brain, Zap, GraduationCap, History, ArrowRight, CheckCircle2,
-    Compass, Globe, Sliders, Check
+    Compass, Globe, Sliders, Check, MessageSquare
 } from 'lucide-react';
 import api from '../../utils/api';
 import AuthContext from '../../context/AuthContext';
@@ -16,25 +16,25 @@ import { DegradedModeBanner } from '../../components/ecosync/StatusBanners';
 // ── Ingestion Modes (from Architecture Specification) ─────────────────────────
 const INGESTION_MODES = [
     {
-        id: 'live_teacher',
-        title: 'Live Teacher',
-        badge: 'Interactive Audio & Traces',
-        icon: Zap,
-        desc: '10-stage multimodal classroom with voice narration, Feynman analogies, dry runs, and interactive whiteboard'
+        id: 'chatgpt',
+        title: 'ChatGPT Style',
+        badge: 'Conversational Tutor',
+        icon: MessageSquare,
+        desc: 'Instant interactive conversational tutoring, deep conceptual blueprints, parameter tables, and polyglot code traces'
     },
     {
-        id: 'content',
-        title: 'Content Blueprint',
-        badge: 'High-Density Notes',
-        icon: BookOpen,
-        desc: 'W3Schools blueprints, formal syntax parameter tables, GeeksforGeeks trace matrices, and polyglot code'
+        id: 'live_teacher',
+        title: 'Live Teaching Style',
+        badge: 'Audio & Whiteboard',
+        icon: Zap,
+        desc: '10-stage multimodal classroom with voice narration, Feynman analogies, dry runs, and interactive live doubt resolution'
     },
     {
         id: 'practice',
-        title: 'Practice & Mastery',
+        title: 'Questions Based Style',
         badge: 'Diagnostic Arena',
         icon: Target,
-        desc: 'Adaptive MCQ arena with cognitive misconception diagnosis, confidence weighting, and faculty quiz alignment'
+        desc: 'Learn through targeted challenge questions, forensic misconception diagnosis, confidence weighting, and adaptive assessment practice'
     }
 ];
 
@@ -192,7 +192,8 @@ export default function EcoSyncHub() {
         try {
             const res = await api.post('/edusync/learn', {
                 query: q,
-                mode: activeMode,
+                mode: activeMode === "chatgpt" ? "content" : activeMode,
+                teachingStyle: activeMode,
                 teachMode: activeMode !== 'practice',
                 practiceMode: activeMode === 'practice',
                 language,
@@ -279,7 +280,7 @@ export default function EcoSyncHub() {
                         <div className="inline-flex items-center gap-2 bg-orange-100 text-orange-800 border border-orange-200 px-4 py-1.5 rounded-full shadow-2xs">
                             <Sparkles size={14} className="text-[#ea580c]" />
                             <span className="text-[10px] font-black uppercase tracking-widest">
-                                Universal AI Virtual Classroom
+                                For Teachers & Students
                             </span>
                         </div>
                         <button
@@ -293,11 +294,11 @@ export default function EcoSyncHub() {
                     </div>
 
                     <h1 className="type-page-title font-black text-[#0f172a] italic tracking-tight">
-                        What would you like to <span className="text-[#ea580c]">learn today?</span>
+                        Learn Any Concept in <span className="text-[#ea580c]">3 Teaching Styles</span>
                     </h1>
 
                     <p className="text-xs sm:text-sm text-slate-600 font-semibold max-w-xl mx-auto leading-relaxed">
-                        An elite multimodal AI learning companion — W3Schools parameter blueprints, GeeksforGeeks traces, Feynman analogies, and interactive whiteboard narration.
+                        EduSync is an adaptive teaching platform used by both teachers and students. Learn through your preferred style: ChatGPT conversational tutoring, Live Teaching with audio and whiteboard stages, or Question-Based adaptive practice — personalized from your account database history.
                     </p>
 
                     {/* ── 3 Ingestion Mode Cards ── */}
