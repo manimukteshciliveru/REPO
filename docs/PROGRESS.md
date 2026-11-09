@@ -36,4 +36,6 @@
 | E | DONE | eaf69e0 | Split-brain prevention (503 DATABASE_OFFLINE on write during outage, file read-fallback), BullMQ adapter, config-driven LLM whitelist |
 | F | DONE | in-pass | UI Status Banners (DegradedMode, UnverifiedEvidence, Disagreement, FormativeDisclaimer, DisputeButton), .env.example, .github/workflows/ci.yml |
 | H | DONE | in-pass | Comprehensive documentation: `docs/API.md`, `docs/DATA_PROTECTION.md`, `docs/MIGRATION.md` |
-| final | DONE | in-pass | Server integrity suites pass, 86 modern unit tests pass (0 failures), client build passes |
+| I | DONE | e960a99 | Monotonic mastery model safeguard, separate Teacher Reviewer into Quiz Studio, bridge database student intelligence to EduSync 3 styles |
+| J | DONE | a5da606 | EduSync UI Kahoot alignment: remove recommended pills, replace all emojis with Lucide SVG icons (0 emojis), WCAG AAA contrast on selected cards |
+| final | DONE | a5da606 | All 8 integrity suites pass (86 modern unit/property tests, 0 failures), Vite production build passes (33.09s, 0 errors) |

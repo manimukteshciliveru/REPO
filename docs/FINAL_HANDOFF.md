@@ -123,6 +123,20 @@ To avoid false claims, each subsystem is categorized strictly by how it was vali
 - **C6 Legacy Contracts**: 10 legacy REST endpoints tested with supertest for backward compatibility.
 - **C7 Teacher Depth Reliability**: Multi-run $N=3$ aggregation, rater disagreement flags, and fuzzy evidence verification.
 
+### F. EduSync 3-Style Architecture & Kahoot UI Alignment
+- **Separation of Concerns**:
+  - **Teacher Reviewer (AI Lecture Depth Analysis)**: Exclusively faculty-facing tool integrated into Quiz Generation. Analyzes lecture audio/transcripts across 10 pedagogical dimensions and auto-generates grounded quizzes.
+  - **EduSync Platform**: Adaptive multi-style learning system accessible to **both** teachers and students. Powered by account-level database intelligence (prerequisite gaps, retention decay, mastery scores).
+- **Three Supported Learning Styles**:
+  1. *ChatGPT Style*: Conversational tutor, conceptual blueprints, parameter tables, polyglot code traces.
+  2. *Live Teaching Style*: 10-stage multimodal audio classroom with voice narration, Feynman analogies, whiteboard canvas, and live doubts.
+  3. *Questions-Based Style*: Socratic diagnostic challenge arena with misconception forensics and confidence weighting.
+- **UI & Contrast Hardening**:
+  - Eliminated hardcoded blueprint pill clutter from the EduSync Hub.
+  - Replaced 100% of raw Unicode emojis with Lucide React SVG components across 11 files (verified 0 emojis remaining).
+  - Resolved active card contrast issues: active cards render with `bg-orange-50/90 border-[#ea580c] ring-4 ring-[#ea580c]/15`, `text-slate-900` titles, and `text-slate-600 font-bold` descriptions for WCAG AAA compliance.
+  - Standardized Kahoot tactile styling: 2px solid borders, chunky radii (`rounded-2xl`, `rounded-3xl`), bold uppercase typography, and solid orange buttons with pure white text.
+
 ---
 
 ## 6. Backward Compatibility & Contract Verification
