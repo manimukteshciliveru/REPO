@@ -214,22 +214,23 @@ class EcoSyncEngine {
                 console.warn('[ecosyncEngine] Tier 2 (Groq gpt-oss-120b) failed:', err2.message);
             }
 
-            // TIER 3: Groq 'openai/gpt-oss-20b' (or llama-3.3-70b-versatile)
+            // TIER 3: Groq 'openai/gpt-oss-20b'
             try {
                 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
                 const completion = await groq.chat.completions.create({
-                    model: 'llama-3.3-70b-versatile',
+                    model: 'openai/gpt-oss-20b',
                     messages: [
                         ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
                         { role: 'user', content: prompt }
                     ],
                     max_tokens: Math.min(2500, maxTokens),
-                    temperature
+                    temperature,
+                    response_format: jsonMode ? { type: 'json_object' } : undefined
                 });
                 const res = completion.choices?.[0]?.message?.content;
-                if (res) return { text: res, tier: 'Tier 3: Groq llama-3.3-70b' };
+                if (res) return { text: res, tier: 'Tier 3: Groq gpt-oss-20b' };
             } catch (err3) {
-                console.warn('[ecosyncEngine] Tier 3 failed:', err3.message);
+                console.warn('[ecosyncEngine] Tier 3 (Groq gpt-oss-20b) failed:', err3.message);
             }
         }
 
