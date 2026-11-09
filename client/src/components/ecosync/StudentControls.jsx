@@ -89,12 +89,12 @@ function StudentControls({
                     </div>
 
                     {/* Speed Selector */}
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 shrink-0">
-                        <Gauge size={12} className="text-slate-500" />
+                    <div className="flex items-center gap-1 bg-white border-2 border-slate-200 hover:border-orange-400 rounded-xl px-2 py-1 shrink-0 shadow-sm">
+                        <Gauge size={12} className="text-[#ea580c]" />
                         <select
                             value={speechRate}
                             onChange={e => onSpeedChange && onSpeedChange(parseFloat(e.target.value))}
-                            className="bg-transparent text-xs font-black text-[#0f172a] focus:outline-none cursor-pointer"
+                            className="bg-transparent text-xs font-black text-[#0f172a] focus:outline-none cursor-pointer appearance-none pr-1"
                         >
                             {SPEED_OPTIONS.map(r => (
                                 <option key={r} value={r}>

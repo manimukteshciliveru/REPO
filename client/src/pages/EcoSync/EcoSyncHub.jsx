@@ -484,7 +484,8 @@ export default function EcoSyncHub() {
                                 <select
                                     value={language}
                                     onChange={(e) => setLanguage(e.target.value)}
-                                    className="bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                                    className="bg-white border-2 border-slate-200 hover:border-orange-400 focus:border-[#ea580c] focus:ring-2 focus:ring-[#ea580c]/20 rounded-xl px-3 py-1.5 text-xs font-black text-slate-800 focus:outline-none cursor-pointer transition-all appearance-none pr-7 shadow-sm"
+                                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ea580c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 8px center' }}
                                 >
                                     {LANGUAGES.map(lang => (
                                         <option key={lang.code} value={lang.code}>
@@ -559,7 +560,8 @@ export default function EcoSyncHub() {
                                         <select
                                             value={difficulty}
                                             onChange={(e) => setDifficulty(e.target.value)}
-                                            className="bg-white border border-slate-200 rounded-lg px-2.5 py-0.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-orange-500 cursor-pointer"
+                                            className="bg-white border-2 border-slate-200 hover:border-orange-400 focus:border-[#ea580c] focus:ring-2 focus:ring-[#ea580c]/20 rounded-xl px-3 py-1.5 text-xs font-black text-slate-800 focus:outline-none cursor-pointer transition-all appearance-none pr-7 shadow-sm"
+                                            style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ea580c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 8px center' }}
                                         >
                                             <option value="easy">Easy</option>
                                             <option value="medium">Medium</option>

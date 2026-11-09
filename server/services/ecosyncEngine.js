@@ -399,7 +399,18 @@ Return JSON: { "misconception": "string", "reTeachingAdvice": "string" }`;
         const mastered = profile?.topicsMastered || [];
         const misconceptions = (profile?.misconceptions || []).map(m => typeof m === 'string' ? m : (m.trap || m.text || '')).filter(Boolean);
 
-        let answer = `Regarding "${doubtText}" in the context of ${stageTitle}: Focus on the state invariant. In ${topic}, every step guarantees that memory addresses and structural boundaries remain safely bounded.`;
+        let answer = `Regarding "${doubtText}" for ${topic} (${stageTitle}): The fundamental key is to trace execution step-by-step. In ${topic}, verify your boundary conditions first, then follow how state transitions preserve correctness.`;
+
+        const dLower = (doubtText || '').toLowerCase();
+        if (dLower.includes('why') || dLower.includes('reason') || dLower.includes('benefit')) {
+            answer = `Why ${topic} is designed this way: It provides mathematical and computational guarantees so your program executes efficiently without memory leaks, unexpected bugs, or data corruption as inputs scale.`;
+        } else if (dLower.includes('example') || dLower.includes('how to') || dLower.includes('show')) {
+            answer = `Concrete example for ${topic}: Start with the smallest possible test case (like a 1-element input). Verify your guard conditions, and observe how each subsequent operation safely builds upon the previous state.`;
+        } else if (dLower.includes('complexity') || dLower.includes('time') || dLower.includes('space') || dLower.includes('big o') || dLower.includes('big-o')) {
+            answer = `Complexity analysis for ${topic}: Time complexity measures operational scaling as input size N grows, while space complexity accounts for auxiliary heap and call stack memory allocated during execution.`;
+        } else if (dLower.includes('difference') || dLower.includes('versus') || dLower.includes('vs')) {
+            answer = `Key distinction in ${topic}: One approach prioritizes raw runtime throughput while the other conserves memory overhead. Always balance time vs space tradeoffs for your specific hardware limits.`;
+        }
 
         if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
             const contextLine = `Student Background Knowledge & Telemetry:
@@ -491,21 +502,21 @@ Return JSON: { "answer": "string", "quickTip": "string" }`;
         let takeaway = `Key takeaway: In ${topic}, the invariant is preserved across every step.`;
 
         if (method === 'simple') {
-            explanation = `Imagine you have a row of toy train cars. Each car has a hook that connects to the next car behind it. If you want to add a new car in the middle, you just unhook one car, connect the new car's hook, and reconnect the line! That is all that ${topic} is doing.`;
-            voiceNarration = `Think of it like a line of toy trains hooked together. When you want to add or remove one, you only touch the hooks right next to it!`;
-            takeaway = `No need to move the whole train — just change the hooks!`;
+            explanation = `Think of ${topic} like assembling Lego bricks. Instead of worrying about the whole giant castle at once, you focus strictly on how two individual pieces connect together. In ${topic}, once you understand how the fundamental piece connects, you can build up to any size!`;
+            voiceNarration = `Think of ${topic} like connecting Lego pieces. Once you know how the single base piece works, you can easily snap together the rest.`;
+            takeaway = `Master the single base piece, and the whole system follows!`;
         } else if (method === 'analogy') {
-            explanation = `Consider a treasure hunt map where each clue tells you where to find the next clue. You do not need to know the entire route in advance; you just hold the first clue, and each box contains the exact address of the next stop.`;
-            voiceNarration = `It is like a treasure hunt where clue A points to clue B, and clue B points to clue C. You follow the chain step by step!`;
-            takeaway = `1-to-1 Mapping: Treasure clue = Data node; Directions on the paper = Pointer to the next address.`;
+            explanation = `Consider an assembly line where each station has a specific checklist. In ${topic}, a task enters station A, gets inspected and transformed according to defined rules, and moves to station B only when all invariant checks pass.`;
+            voiceNarration = `Imagine an automated assembly line station. Each item is verified before moving to the next stage, guaranteeing zero defects.`;
+            takeaway = `Step-by-step verification prevents errors from propagating downstream.`;
         } else if (method === 'visual') {
-            explanation = `Picture 3 boxes in memory: [Box A: 10] -> [Box B: 20] -> [Box C: 30] -> NULL. An arrow always connects the right side of one box to the left side of the next box. Notice that memory between boxes does not need to be contiguous.`;
-            voiceNarration = `Visually, imagine three labeled boxes linked by arrows in memory. Each arrow keeps the chain unbroken.`;
-            takeaway = `Visual Invariant: The chain is unbroken until the final arrow points to NULL.`;
+            explanation = `Picture ${topic} visually as three distinct zones: on the left sits your Input State, in the center is the Transformation Pipeline with guard rails, and on the right is your Verified Output. Notice how the guard rails keep data within bounds.`;
+            voiceNarration = `Visually imagine an input zone on the left, a guided pipeline in the center, and a clean output state on the right.`;
+            takeaway = `Visual Invariant: State flows cleanly through guided boundaries.`;
         } else if (method === 'example') {
-            explanation = `Step-by-Step Walkthrough: Given input values [5, 12, 19]. Step 1: Initialize Head at 5. Step 2: Append 12, setting 5.next = 12. Step 3: Append 19, setting 12.next = 19. Final state: 5 -> 12 -> 19 -> NULL. Total steps: 3.`;
-            voiceNarration = `Let us trace a worked example. With values 5, 12, and 19, we link 5 to 12, then 12 to 19, ending at NULL. Each insertion takes constant time.`;
-            takeaway = `Dry-Run Invariant: Order is preserved with zero shifting of existing elements.`;
+            explanation = `Step-by-Step Walkthrough for ${topic}: Given initial input parameters [A = 10, B = 20]. Step 1: Precondition check verifies inputs are within valid bounds. Step 2: Core logic executes the state transition. Step 3: Result is committed and returned. Total operations: bounded and verified.`;
+            voiceNarration = `Let us trace a worked example for ${topic}. With inputs 10 and 20, we verify our guards, apply our transformation, and commit the verified result.`;
+            takeaway = `Concrete tracing proves correctness from initial state to final output.`;
         }
 
         // Call LLM if available

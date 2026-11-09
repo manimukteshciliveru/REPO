@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     CheckCircle, XCircle, Loader2, Sparkles, BookOpen, AlertTriangle, ArrowRight,
     Layers, Compass, FileText, Gauge, Code2, Target, Award, Shield, Mic, Search,
-    Settings, Lock, Brain, X, Check
+    Settings, Lock, Brain, X, Check, Triangle, Diamond, Circle, Square
 } from 'lucide-react';
 import api from '../../utils/api';
 import { ecosyncToast } from '../../utils/ecosyncToast';
@@ -63,6 +63,42 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
 
     const { id: stageId, title, pedagogy, voiceNarration, content = {} } = stage;
     const StageIcon = STAGE_ICONS[stageId] || BookOpen;
+
+    // Defensive normalization of content fields across template versions
+    const physicalAnalogy = content.physicalAnalogy || (content.analogyTitle ? { title: content.analogyTitle, story: content.analogyDescription } : null);
+    const conceptMapping = content.conceptMapping || content.conceptMappingTable?.map(m => ({
+        realWorld: m.realWorld,
+        technical: m.csConcept || m.technical,
+        whyItWorks: m.whyItWorks || m.whyItMirrorsIt || '1-to-1 computational mapping'
+    })) || [];
+    const mermaidDiagram = content.mermaid || content.mermaidCode;
+    const tieredProblems = content.tieredProblems || content.problems?.map(p => ({
+        title: p.title,
+        difficulty: (p.level || p.difficulty || 'basic').toLowerCase().replace('level ', '').replace(':', '').trim(),
+        description: p.problem || p.description,
+        walkthrough: p.walkthrough || (p.solution ? `${p.solution}\n\nExplanation: ${p.explanation || ''}` : p.explanation)
+    })) || [];
+    const complexityMatrix = content.complexityMatrix || content.matrix?.map(m => ({
+        operation: m.operation,
+        best: m.best,
+        average: m.average,
+        worst: m.worst,
+        space: m.space
+    })) || [];
+    const commonGotchas = content.commonGotchas || content.gotchas?.map(g => ({
+        mistake: g.mistakeTitle || g.mistake,
+        whyItFails: g.consequence || g.whyItFails || 'Violates memory safety contract',
+        wrongCode: g.wrongCode,
+        correctCode: g.rightCode || g.correctCode
+    })) || [];
+
+    // Kahoot signature 4 geometric option themes (Triangle, Diamond, Circle, Square)
+    const KAHOOT_OPTION_THEMES = [
+        { icon: Triangle, color: '#e21b3c', bg: 'bg-[#e21b3c]' },
+        { icon: Diamond,  color: '#1368ce', bg: 'bg-[#1368ce]' },
+        { icon: Circle,   color: '#d89e00', bg: 'bg-[#d89e00]' },
+        { icon: Square,   color: '#26890c', bg: 'bg-[#26890c]' }
+    ];
 
     // ── MCQ Handler ──
     const handleMCQAnswer = async (question, selectedIndex) => {
@@ -270,22 +306,22 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {/* ── 3. ANALOGY ── */}
             {stageId === 'analogy' && (
                 <div className="space-y-5">
-                    {content.physicalAnalogy && (
+                    {physicalAnalogy && (
                         <div className="p-6 rounded-3xl bg-gradient-to-br from-amber-50 via-white to-orange-50 border-2 border-orange-200/90 shadow-2xs space-y-3">
                             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-orange-700">
                                 <Sparkles size={14} className="text-[#ea580c]" />
                                 <span>Feynman Real-World Physical Model</span>
                             </div>
-                            <h3 className="text-lg font-black text-[#0f172a]">{content.physicalAnalogy.title}</h3>
-                            <p className="text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed">{content.physicalAnalogy.story}</p>
+                            <h3 className="text-lg font-black text-[#0f172a]">{physicalAnalogy.title}</h3>
+                            <p className="text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed">{physicalAnalogy.story}</p>
                         </div>
                     )}
-                    {content.conceptMapping?.length > 0 && (
+                    {conceptMapping?.length > 0 && (
                         <div>
                             <SectionLabel icon={Layers}>1-to-1 Physical to Technical Concept Map</SectionLabel>
                             <ProseTable
                                 headers={['Real-World Element', 'Technical Data Component', 'Why It Mirrors It']}
-                                rows={content.conceptMapping.map(m => [m.realWorld, m.technical, m.whyItWorks])}
+                                rows={conceptMapping.map(m => [m.realWorld, m.technical, m.whyItWorks])}
                             />
                         </div>
                     )}
@@ -295,10 +331,10 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {/* ── 4. VISUAL ── */}
             {stageId === 'visual' && (
                 <div className="space-y-5">
-                    {content.mermaid && (
+                    {mermaidDiagram && (
                         <div>
                             <SectionLabel icon={Compass}>Interactive Architecture Diagram</SectionLabel>
-                            <DiagramViewer mermaidCode={content.mermaid} caption={content.diagramCaption} />
+                            <DiagramViewer mermaidCode={mermaidDiagram} caption={content.diagramCaption || content.caption} />
                         </div>
                     )}
                     {content.memoryLayout && (
@@ -316,13 +352,13 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {stageId === 'examples' && (
                 <div className="space-y-4">
                     <SectionLabel icon={FileText}>5 Graduated Worked Proofs (Basic → Edge Cases)</SectionLabel>
-                    {content.tieredProblems?.map((prob, i) => (
+                    {tieredProblems?.map((prob, i) => (
                         <div key={i} className="p-5 rounded-3xl bg-white border-2 border-slate-200 shadow-2xs space-y-3">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-black text-[#0f172a]">Problem #{i + 1}: {prob.title}</span>
                                 <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-                                    prob.difficulty === 'basic' ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                                    : prob.difficulty === 'intermediate' ? 'bg-blue-100 text-blue-800 border-blue-200'
+                                    prob.difficulty === 'basic' || prob.difficulty === 'easy' ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                    : prob.difficulty === 'intermediate' || prob.difficulty === 'medium' ? 'bg-blue-100 text-blue-800 border-blue-200'
                                     : 'bg-orange-100 text-orange-800 border-orange-200'
                                 }`}>
                                     {prob.difficulty}
@@ -343,19 +379,19 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {/* ── 6. COMPLEXITY ── */}
             {stageId === 'complexity' && (
                 <div className="space-y-5">
-                    {content.complexityMatrix && (
+                    {complexityMatrix?.length > 0 && (
                         <div>
-                            <SectionLabel>⏱️ Big-O Time & Space Complexity Matrix</SectionLabel>
+                            <SectionLabel icon={Gauge}>Big-O Time & Space Complexity Matrix</SectionLabel>
                             <ProseTable
                                 headers={['Operation', 'Best Case', 'Average Case', 'Worst Case', 'Space Complexity']}
-                                rows={content.complexityMatrix.map(c => [c.operation, c.best, c.average, c.worst, c.space])}
+                                rows={complexityMatrix.map(c => [c.operation, c.best, c.average, c.worst, c.space])}
                             />
                         </div>
                     )}
-                    {content.tradeoffs && (
+                    {(content.tradeoffs || content.analysisText) && (
                         <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 text-xs text-slate-700 font-semibold leading-relaxed space-y-2">
                             <span className="font-black text-[#0f172a] block">Architectural Trade-off Analysis:</span>
-                            <p>{content.tradeoffs}</p>
+                            <p>{content.tradeoffs || content.analysisText}</p>
                         </div>
                     )}
                 </div>
@@ -373,7 +409,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
             {stageId === 'mistakes' && (
                 <div className="space-y-5">
                     <SectionLabel icon={AlertTriangle}>Common Gotchas & Failure Lab</SectionLabel>
-                    {content.commonGotchas?.map((g, i) => (
+                    {commonGotchas?.map((g, i) => (
                         <div key={i} className="p-5 rounded-3xl bg-white border-2 border-slate-200 shadow-2xs space-y-3">
                             <div className="flex items-center gap-2">
                                 <XCircle size={14} className="text-red-500 shrink-0" />
@@ -405,23 +441,35 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
 
                         return (
                             <div key={question.id || qIdx} className="p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-sm space-y-4">
-                                <p className="text-sm font-black text-[#0f172a]">
-                                    <span className="text-[#ea580c] mr-1.5">Q{qIdx + 1}.</span> {question.question}
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-black uppercase tracking-wider text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                                        Question {qIdx + 1} of {content.questions.length}
+                                    </span>
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-orange-800 bg-orange-100 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                                        Diagnostic Mode
+                                    </span>
+                                </div>
+
+                                <p className="text-sm sm:text-base font-black text-[#0f172a] leading-snug">
+                                    {question.question}
                                 </p>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {question.options?.map((opt, optIdx) => {
                                         const isSelected = mcqAnswers[question.id] === optIdx;
                                         const isCorrect = optIdx === question.correctIndex;
+                                        const theme = KAHOOT_OPTION_THEMES[optIdx % 4];
+                                        const ShapeIcon = theme.icon;
 
-                                        let btnClass = 'bg-slate-50 border-2 border-slate-200 text-slate-800 hover:border-orange-300 hover:bg-orange-50';
+                                        // Kahoot chunky tactile answer styling
+                                        let btnClass = 'bg-white border-2 border-slate-200 text-slate-800 hover:border-slate-800 hover:bg-slate-50 hover:shadow-md active:scale-[0.98]';
                                         if (answered) {
                                             if (isCorrect) {
-                                                btnClass = 'bg-emerald-50 border-2 border-emerald-500 text-emerald-950';
+                                                btnClass = 'bg-emerald-600 border-2 border-emerald-700 text-white shadow-md scale-[1.01]';
                                             } else if (isSelected) {
-                                                btnClass = 'bg-red-50 border-2 border-red-500 text-red-950';
+                                                btnClass = 'bg-rose-600 border-2 border-rose-700 text-white shadow-md';
                                             } else {
-                                                btnClass = 'bg-slate-50 border border-slate-200 text-slate-400 opacity-60';
+                                                btnClass = 'bg-slate-100 border-2 border-slate-200 text-slate-400 opacity-50 grayscale';
                                             }
                                         }
 
@@ -430,11 +478,17 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                                                 key={optIdx}
                                                 disabled={answered}
                                                 onClick={() => handleMCQAnswer(question, optIdx)}
-                                                className={`p-3.5 rounded-2xl text-xs font-bold text-left transition-all flex items-center justify-between cursor-pointer ${btnClass}`}
+                                                className={`px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-black text-left transition-all flex items-center gap-3 cursor-pointer disabled:cursor-default ${btnClass}`}
+                                                style={answered && isCorrect ? { backgroundColor: '#059669', color: '#ffffff' } : answered && isSelected ? { backgroundColor: '#e11d48', color: '#ffffff' } : {}}
                                             >
-                                                <span>{opt}</span>
-                                                {answered && isCorrect && <CheckCircle size={16} className="text-emerald-600 shrink-0" />}
-                                                {answered && isSelected && !isCorrect && <XCircle size={16} className="text-red-600 shrink-0" />}
+                                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                                                    answered ? (isCorrect || isSelected ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-400') : `${theme.bg} text-white`
+                                                }`}>
+                                                    <ShapeIcon size={16} fill="currentColor" strokeWidth={0} />
+                                                </div>
+                                                <span className="leading-snug flex-1 select-text">{opt}</span>
+                                                {answered && isCorrect && <CheckCircle size={18} className="shrink-0 text-white" />}
+                                                {answered && isSelected && !isCorrect && <XCircle size={18} className="shrink-0 text-white" />}
                                             </button>
                                         );
                                     })}
@@ -446,7 +500,7 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
                                         <motion.div
                                             initial={{ opacity: 0, y: 5 }}
                                             animate={{ opacity: 1, y: 0 }}
-                                            className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 text-xs text-amber-950 space-y-2"
+                                            className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs text-amber-950 space-y-2"
                                         >
                                             {feedback.misconception && (
                                                 <p className="font-black text-amber-900">

@@ -17,7 +17,10 @@
 
 'use strict';
 
+const CURATED_LIBRARY = require('./ecosyncCuratedLibrary');
+
 const CURATED_TEMPLATES = {
+    ...CURATED_LIBRARY,
     'linked_lists': {
         topic: 'Linked Lists (Singly & Doubly)',
         stages: [
@@ -814,14 +817,125 @@ end`
     }
 };
 
+function detectDomain(topic) {
+    const t = (topic || '').toLowerCase();
+    if (t.includes('sql') || t.includes('database') || t.includes('query') || t.includes('table') || t.includes('index') || t.includes('postgres') || t.includes('mongo') || t.includes('crud') || t.includes('schema') || t.includes('join')) {
+        return 'database';
+    }
+    if (t.includes('web') || t.includes('react') || t.includes('javascript') || t.includes('js') || t.includes('html') || t.includes('css') || t.includes('frontend') || t.includes('node') || t.includes('api') || t.includes('http') || t.includes('rest') || t.includes('router') || t.includes('state')) {
+        return 'web_development';
+    }
+    if (t.includes('python') || t.includes('data') || t.includes('machine learning') || t.includes('ai') || t.includes('model') || t.includes('pandas') || t.includes('neural') || t.includes('numpy') || t.includes('classification')) {
+        return 'data_ai';
+    }
+    if (t.includes('os') || t.includes('operating system') || t.includes('thread') || t.includes('process') || t.includes('memory') || t.includes('cpu') || t.includes('concurrency') || t.includes('mutex') || t.includes('deadlock') || t.includes('linux') || t.includes('lock')) {
+        return 'systems';
+    }
+    return 'algorithms';
+}
+
 /**
- * Generate a complete 10-stage curriculum for any general topic
+ * Dynamic Domain-Aware Curriculum Synthesizer
+ * Generates authentic, context-rich 10-stage curricula across computing domains.
  */
 function buildGenericCurriculum(topicStr) {
     const titleCase = (topicStr || 'Core Computing Concept')
         .split(' ')
         .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
         .join(' ');
+
+    const domain = detectDomain(topicStr);
+
+    // Domain-Specific Pedagogical Presets
+    const DOMAIN_DATA = {
+        database: {
+            blueprint: `-- SQL Production Blueprint: ${titleCase}\nSELECT id, name, created_at, status\nFROM records\nWHERE status = 'ACTIVE'\nORDER BY created_at DESC\nLIMIT 20;`,
+            invariant: `Database Invariant: ACID transactions guarantee data atomicity, consistency, isolation, and durability across mutations.`,
+            analogyTitle: `The Bank Vault & Transaction Ledger`,
+            analogyStory: `Imagine a bank teller transferring $100 from Alice to Bob. If the power cuts out after deducting $100 from Alice, does the bank lose Bob's money? No! The bank ledger uses an atomic transaction journal: either both deduction and deposit succeed together, or the entire operation is rolled back as if it never happened.`,
+            analogyMapping: [
+                { realWorld: 'Customer bank account card', technical: 'Primary Key Record', whyItWorks: 'Uniquely identifies one persistent entity' },
+                { realWorld: 'Bank teller transaction journal', technical: 'Write-Ahead Log (WAL) / ACID Transaction', whyItWorks: 'Guarantees crash-recovery and zero data loss' },
+                { realWorld: 'Filing cabinet tab index', technical: 'B-Tree Database Index', whyItWorks: 'Enables O(log N) record lookup instead of full table scans' }
+            ],
+            mistakeTitle: 'SQL Injection Vulnerability via String Concatenation',
+            wrongCode: `// ❌ WRONG: Concatenating unescaped user input into query string\nconst query = "SELECT * FROM users WHERE email = '" + userInput + "';"; // INJECTION HAZARD!`,
+            correctCode: `// ✔️ CORRECT: Parameterized prepared statement\nconst query = 'SELECT * FROM users WHERE email = $1;';\nawait db.query(query, [userInput]); // Safely parameterized`,
+            q1: `What is the primary danger of concatenating raw user input directly into a SQL query string?`,
+            q1Opts: ['SQL Injection attacks that can leak or corrupt entire databases', 'It increases compile time', 'It causes hard drive fragmentation', 'It changes the database port'],
+            q1Exp: 'String concatenation allows malicious users to inject SQL control characters (like single quotes) and execute arbitrary database commands.'
+        },
+        web_development: {
+            blueprint: `// Web Architecture Blueprint: ${titleCase}\nexport async function handleRequest(request) {\n    try {\n        const data = await request.json();\n        // Validate request schema\n        if (!data.id) return new Response('Missing ID', { status: 400 });\n        return Response.json({ success: true, processedAt: Date.now() });\n    } catch (err) {\n        return new Response('Internal Server Error', { status: 500 });\n    }\n}`,
+            invariant: `Web Invariant: All client requests are validated on the server boundary; state updates preserve idempotent or deterministic REST contracts.`,
+            analogyTitle: `The Restaurant Kitchen & Order Tickets`,
+            analogyStory: `Think of a web app like a busy restaurant. The diner (Client) cannot walk into the kitchen to grab food directly. Instead, they place an order with the Waiter (HTTP Request). The waiter brings the ticket to the Chef (Server API), who checks if the ingredients exist (Database), cooks the meal, and sends the finished plate back on a tray (HTTP JSON Response).`,
+            analogyMapping: [
+                { realWorld: 'Restaurant Diner', technical: 'Browser Client / Mobile App', whyItWorks: 'Sends requests and renders the returned presentation' },
+                { realWorld: 'Waiter taking order tickets', technical: 'HTTP Network Protocol & API Endpoint', whyItWorks: 'Standardized communication format between client and server' },
+                { realWorld: 'Kitchen Pantry & Fridge', technical: 'Persistent Database Storage', whyItWorks: 'Holds raw data that is queried and prepared on demand' }
+            ],
+            mistakeTitle: 'Direct Mutation of Component State in React',
+            wrongCode: `// ❌ WRONG: Mutating state directly without setter\nstate.items.push(newItem); // Fails to trigger re-render!`,
+            correctCode: `// ✔️ CORRECT: Functional immutable update\nsetItems(prevItems => [...prevItems, newItem]); // Triggers clean re-render`,
+            q1: `Why should component state in modern web frameworks (like React) be treated as immutable?`,
+            q1Opts: ['To allow the virtual DOM reconciler to detect changes by shallow reference comparison', 'Because JavaScript forbids changing arrays', 'To reduce network bandwidth on wifi', 'To convert code into assembly'],
+            q1Exp: 'Immutability lets React compare old and new state references in O(1) time (prev !== next), knowing precisely when to re-render UI elements.'
+        },
+        data_ai: {
+            blueprint: `# Python AI / Data Science Blueprint: ${titleCase}\nimport numpy as np\n\ndef process_feature_pipeline(features: np.ndarray, weights: np.ndarray) -> np.ndarray:\n    """Normalizes features and computes linear combination."""\n    assert features.shape[1] == weights.shape[0], "Dimension mismatch"\n    normalized = (features - np.mean(features, axis=0)) / (np.std(features, axis=0) + 1e-8)\n    return np.dot(normalized, weights)`,
+            invariant: `Data Invariant: Feature transformations maintain dimensionality compatibility and numerical stability without training data leakage.`,
+            analogyTitle: `The Radio Tuner & Frequency Dial`,
+            analogyStory: `Think of training a machine learning model like fine-tuning an old analogue radio. At first, you only hear static noise. By turning the dials (model weights) slightly left or right, the static fades and the music gets clearer. Gradient descent is simply turning the dial in the direction that minimizes static noise until the broadcast is crystal clear!`,
+            analogyMapping: [
+                { realWorld: 'Radio static and noise', technical: 'Loss Function / Prediction Error', whyItWorks: 'The objective metric you want to minimize to zero' },
+                { realWorld: 'Frequency tuning dial knob', technical: 'Model Weights & Biases', whyItWorks: 'Adjustable parameters that control the mathematical transformation' },
+                { realWorld: 'Turning toward clearer audio', technical: 'Gradient Descent Optimization', whyItWorks: 'Calculates the exact direction of steepest improvement' }
+            ],
+            mistakeTitle: 'Data Leakage: Normalizing Test Data with Training Statistics',
+            wrongCode: `// ❌ WRONG: Fitting scaler on entire dataset before train/test split\nscaler.fit(entire_dataset); // LEAKS test distribution into training!`,
+            correctCode: `// ✔️ CORRECT: Fit scaler strictly on training split only\nscaler.fit(X_train);\nX_train_norm = scaler.transform(X_train);\nX_test_norm = scaler.transform(X_test); // Uses train mean/std`,
+            q1: `What is "Data Leakage" in a machine learning pipeline?`,
+            q1Opts: ['When information from outside the training dataset (such as test labels or statistics) contaminates model training', 'When hard drives lose electric charge', 'When Python code is uploaded to Github', 'When GPU fans run too slowly'],
+            q1Exp: 'Data leakage gives models an unrealistically optimistic training score, which then fails catastrophically when deployed to real unseen data.'
+        },
+        systems: {
+            blueprint: `// Systems & Concurrency Blueprint: ${titleCase}\n#include <mutex>\n#include <thread>\n\nclass ThreadSafeResource {\nprivate:\n    std::mutex mtx;\n    int sharedCounter = 0;\npublic:\n    void increment() {\n        // RAII Lock Guard: automatically unlocks on scope exit\n        std::lock_guard<std::mutex> lock(mtx);\n        ++sharedCounter;\n    }\n};`,
+            invariant: `Concurrency Invariant: Critical sections are guarded by mutual exclusion; race conditions and deadlocks are mathematically eliminated.`,
+            analogyTitle: `The Single Key to the Conference Room`,
+            analogyStory: `Imagine a company with 10 team members who all want to use a shared whiteboard. If all 10 walk in and start drawing simultaneously, the whiteboard becomes an unreadable mess (a Race Condition!). Instead, there is only ONE brass key hanging on the wall. To enter, you take the key, lock the door, finish your work, and hang the key back on the wall. That key is a Mutex!`,
+            analogyMapping: [
+                { realWorld: 'Single brass room key', technical: 'Mutex (Mutual Exclusion Lock)', whyItWorks: 'Ensures exactly one execution thread enters the critical section' },
+                { realWorld: 'Multiple people drawing over each other', technical: 'Race Condition & Data Hazard', whyItWorks: 'Unsynchronized concurrent writes corrupt shared memory' },
+                { realWorld: 'Two people each holding one key waiting for the other', technical: 'Deadlock (Circular Wait)', whyItWorks: 'Both execution threads freeze forever waiting on each other' }
+            ],
+            mistakeTitle: 'Missing Mutex Lock on Shared Concurrent State',
+            wrongCode: `// ❌ WRONG: Unsynchronized multi-threaded write\nvoid add() { ++counter; } // RACE CONDITION: Non-atomic increment!`,
+            correctCode: `// ✔️ CORRECT: Atomic variable or mutex lock\nstd::atomic<int> counter{0};\nvoid add() { counter.fetch_add(1); } // Thread-safe atomic execution`,
+            q1: `What is a "Race Condition" in concurrent programming?`,
+            q1Opts: ['When two or more threads access shared memory concurrently and the final result depends on non-deterministic execution order', 'When two CPUs compete for power', 'When network bandwidth is throttled', 'When a program compiles faster than expected'],
+            q1Exp: 'A race condition occurs when concurrent read/modify/write operations overlap in time without synchronization, corrupting data integrity.'
+        },
+        algorithms: {
+            blueprint: `// Algorithmic Blueprint: ${titleCase}\n#include <vector>\n#include <cassert>\n\ntemplate<typename T>\nvoid executeAlgorithm(std::vector<T>& data) {\n    // 1. Validate boundary preconditions\n    if (data.empty()) return;\n    \n    // 2. Core transformation maintaining invariants\n    for (size_t i = 0; i < data.size(); ++i) {\n        // Apply state transition for ${titleCase}\n    }\n}`,
+            invariant: `Algorithmic Invariant: At every step i, the processed sub-sequence [0...i] strictly maintains correctness and boundary bounds.`,
+            analogyTitle: `The Automated Assembly Line Inspection Station`,
+            analogyStory: `Think of ${titleCase} like a high-precision automotive assembly line. Rather than tossing parts together randomly, every car chassis moves forward through designated robotic stations. At each station, mechanical sensors verify that the previous part was installed within millimeter tolerances before the next robotic arm activates. If an anomaly is spotted, the belt pauses and isolates the part before defects propagate!`,
+            analogyMapping: [
+                { realWorld: 'Car chassis moving on conveyor belt', technical: 'Data Collection & State Variables', whyItWorks: 'Transforms incrementally through structured computational phases' },
+                { realWorld: 'Robotic inspection sensors', technical: 'Preconditions & Invariant Assertions', whyItWorks: 'Guarantees state correctness before and after every mutation' },
+                { realWorld: 'Quality-certified finished vehicle', technical: 'Deterministic Verified Output', whyItWorks: 'Correct final state guaranteed by mathematical induction' }
+            ],
+            mistakeTitle: 'Off-By-One Array Boundary Errors',
+            wrongCode: `// ❌ WRONG: Loop condition exceeds valid array indices\nfor (int i = 0; i <= arr.size(); ++i) { // CRASH: Index out of bounds!`,
+            correctCode: `// ✔️ CORRECT: Strict less-than bounds check\nfor (size_t i = 0; i < arr.size(); ++i) { // Safe boundary`,
+            q1: `Why are invariant checks fundamental to proving the correctness of ${titleCase}?`,
+            q1Opts: ['Because an invariant proved by mathematical induction guarantees the algorithm cannot produce an invalid state at any step', 'To slow down code execution', 'To print extra debug strings', 'To convert code into assembly'],
+            q1Exp: 'If an invariant holds before an operation and is preserved through every transition, the algorithm is mathematically guaranteed to terminate in a correct state.'
+        }
+    };
+
+    const preset = DOMAIN_DATA[domain] || DOMAIN_DATA.algorithms;
 
     return {
         topic: titleCase,
@@ -831,20 +945,20 @@ function buildGenericCurriculum(topicStr) {
                 stageNumber: 1,
                 title: `Core Concept & Syntax Blueprint: ${titleCase}`,
                 pedagogy: 'W3Schools Standard',
-                voiceNarration: `Welcome to our session on ${titleCase}. Let us examine the fundamental mechanics, formal syntax blueprint, and precondition assertions.`,
+                voiceNarration: `Welcome to our session on ${titleCase}. Let us examine the fundamental mechanics, production syntax blueprint, and formal preconditions.`,
                 content: {
-                    blueprint: `// Syntax Blueprint for ${titleCase}\nclass ${titleCase.replace(/[^a-zA-Z0-9]/g, '')}Engine {\npublic:\n    void executeOperation();\n    bool validateInvariants();\n};`,
+                    blueprint: preset.blueprint,
                     parameters: [
-                        { name: 'inputPayload', type: 'GenericType', purpose: `Primary operational argument driving ${titleCase}` },
-                        { name: 'configurationOptions', type: 'ConfigStruct', purpose: 'Defines operational constraints and execution parameters' }
+                        { name: 'Core Payload', type: 'Primary Domain Argument', purpose: `Defines the primary operational input driving ${titleCase}` },
+                        { name: 'Boundary Guard', type: 'Precondition Assertion', purpose: 'Enforces safe input bounds prior to execution' }
                     ],
                     preconditions: [
-                        `Valid initialization of state variables for ${titleCase}`,
-                        'Strict memory boundaries and boundary preconditions must be satisfied prior to execution'
+                        `Valid initialization of variables and inputs for ${titleCase}`,
+                        'Strict memory boundaries and preconditions must be verified prior to state mutation'
                     ],
                     lineByLineExplanation: [
-                        { line: 'void executeOperation();', explanation: `Executes the state transition corresponding to ${titleCase}.` },
-                        { line: 'bool validateInvariants();', explanation: 'Assures internal invariants remain strictly preserved after mutation.' }
+                        { line: 'Precondition Guard Clause', explanation: `Validates that all input parameters for ${titleCase} satisfy structural constraints.` },
+                        { line: 'Core State Transition', explanation: `Executes the primary computational transformation corresponding to ${titleCase}.` }
                     ]
                 }
             },
@@ -853,19 +967,19 @@ function buildGenericCurriculum(topicStr) {
                 stageNumber: 2,
                 title: 'Mental Blueprint & State Dry-Run',
                 pedagogy: 'GeeksforGeeks Standard',
-                voiceNarration: `Let us dry-run the execution state of ${titleCase} step by step. Observe how invariants remain rock solid throughout execution.`,
+                voiceNarration: `Let us dry-run the execution state of ${titleCase} step by step. Observe how state mutations maintain mathematical invariants.`,
                 content: {
-                    invariant: `Invariant: Internal state for ${titleCase} satisfies mathematical and memory consistency across all transitions.`,
+                    invariant: preset.invariant,
                     traceTable: {
-                        headers: ['Step', 'Phase', 'Input State', 'Active Mutation', 'Output State'],
+                        headers: ['Step', 'Phase', 'Input / State', 'Active Transition', 'Output State'],
                         rows: [
-                            ['1', 'Initialization', 'Unconfigured', 'Allocate & Verify Preconditions', 'Initialized Clean'],
-                            ['2', 'Core Execution', 'Active Input', `Apply ${titleCase} algorithmic transformation`, 'Intermediate Transformed'],
+                            ['1', 'Initialization', 'Initial Configuration', 'Verify Preconditions & Allocate', 'Clean Initial State'],
+                            ['2', 'Core Execution', 'Active Input', `Apply ${titleCase} transformation`, 'Intermediate Transformed'],
                             ['3', 'Postcondition Validation', 'Pending Commit', 'Verify Invariants & Boundary Guards', 'Committed & Verified']
                         ]
                     },
                     stateVariables: [
-                        { name: 'currentState', description: `Represents the active memory or structural state of ${titleCase}` },
+                        { name: 'currentState', description: `Represents active memory or operational state for ${titleCase}` },
                         { name: 'accumulator', description: 'Gathers computational output or intermediate values' }
                     ]
                 }
@@ -875,81 +989,72 @@ function buildGenericCurriculum(topicStr) {
                 stageNumber: 3,
                 title: 'The Feynman Physical Bridge',
                 pedagogy: 'Feynman Technique',
-                voiceNarration: `Let us build an unforgettable physical intuition for ${titleCase} using everyday real-world mechanics.`,
+                voiceNarration: `Let us build an intuitive physical mental model for ${titleCase} using everyday real-world mechanics.`,
                 content: {
-                    analogyTitle: `The Everyday Mechanics of ${titleCase}`,
-                    analogyDescription: `Think of ${titleCase} like an automated airport luggage sorting system. Instead of tossing luggage randomly, every suitcase is placed on designated rails with barcode sensors. If a suitcase does not meet weight limits, it is caught at the gate before jamming the entire carousel!`,
-                    conceptMappingTable: [
-                        { realWorld: 'Suitcase with destination barcode', csConcept: 'Input Data / Payload' },
-                        { realWorld: 'Sensor conveyor belts', csConcept: `Algorithmic Dispatch for ${titleCase}` },
-                        { realWorld: 'Weight & Dimension Gate', csConcept: 'Precondition Assertion' },
-                        { realWorld: 'Sorted Luggage Bay', csConcept: 'Deterministic Final State' }
-                    ]
+                    physicalAnalogy: {
+                        title: preset.analogyTitle,
+                        story: preset.analogyStory
+                    },
+                    conceptMapping: preset.analogyMapping
                 }
             },
             {
                 id: 'visual',
                 stageNumber: 4,
-                title: 'Visual Architecture & State Machine',
+                title: 'Visual Architecture: State Machine',
                 pedagogy: 'Mermaid Interactive Layout',
-                voiceNarration: `Examine this state machine illustrating the lifecycle and error handling pathways of ${titleCase}.`,
+                voiceNarration: `Examine this state machine illustrating the lifecycle, state mutations, and error handling of ${titleCase}.`,
                 content: {
-                    diagramType: 'mermaid',
-                    mermaidCode: `graph TD
-    A["Initial Request: ${titleCase}"] --> B{"Validate Preconditions"}
+                    mermaid: `graph TD
+    A["Input / Trigger: ${titleCase}"] --> B{"Validate Preconditions"}
     B -- "Invalid" --> Err["Reject & Handle Gracefully"]
     B -- "Valid" --> C["Execute Core Logic"]
     C --> D["Verify Invariants"]
     D --> E["Commit State & Return Result"]
-    style A fill:#f97316,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    style A fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
     style E fill:#22c55e,stroke:#15803d,stroke-width:2px,color:#ffffff
     style Err fill:#ef4444,stroke:#991b1b,stroke-width:2px,color:#ffffff
     style C fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff`,
-                    caption: `Architectural State Machine: Flow of ${titleCase} through validation, execution, and verification.`
+                    diagramCaption: `Architectural State Machine: Flow of ${titleCase} through validation, execution, and verification.`
                 }
             },
             {
                 id: 'examples',
                 stageNumber: 5,
-                title: 'Worked Proof (5 Graduated Problems)',
+                title: '5 Graduated Worked Proofs (Basic → Advanced)',
                 pedagogy: 'Tiered Mastery (Basic to Hard)',
                 voiceNarration: `Here are 5 graduated problems demonstrating ${titleCase} in progressively challenging contexts.`,
                 content: {
-                    problems: [
+                    tieredProblems: [
                         {
-                            level: 'Level 1: Basic',
                             title: `Direct Application of ${titleCase}`,
-                            problem: `Implement basic invocation of ${titleCase} on a standard input set.`,
-                            solution: 'Verify preconditions and apply direct functional execution.',
-                            explanation: 'Establishes baseline correctness with constant or linear overhead.'
+                            difficulty: 'basic',
+                            description: `Implement standard invocation of ${titleCase} on baseline inputs.`,
+                            walkthrough: 'Verify preconditions and apply direct functional execution. Baseline correctness established in constant/linear time.'
                         },
                         {
-                            level: 'Level 2: Easy',
-                            title: 'Boundary & Empty Input Guarding',
-                            problem: 'Handle zero-sized, null, or extreme inputs safely.',
-                            solution: 'Introduce guard assertions at function entry point.',
-                            explanation: 'Prevents null dereference or out-of-bounds array faults.'
+                            title: 'Boundary & Null Guarding',
+                            difficulty: 'easy',
+                            description: 'Safely handle empty, zero-length, or null inputs.',
+                            walkthrough: 'Introduce guard assertions at function entry point to prevent null pointer dereference.'
                         },
                         {
-                            level: 'Level 3: Medium',
                             title: 'Optimized State Tracking',
-                            problem: `Achieve optimal memory utilization while executing ${titleCase}.`,
-                            solution: 'Utilize in-place modifications rather than auxiliary buffer allocations.',
-                            explanation: 'Reduces space overhead to O(1) auxiliary.'
+                            difficulty: 'intermediate',
+                            description: `Achieve optimal memory utilization while executing ${titleCase}.`,
+                            walkthrough: 'Utilize in-place modifications rather than auxiliary buffer allocations to reduce space overhead.'
                         },
                         {
-                            level: 'Level 4: Medium-Hard',
-                            title: 'Concurrent / Edge State Management',
-                            problem: `Maintain invariant safety during rapid state transitions in ${titleCase}.`,
-                            solution: 'Apply atomic transitions or invariant checkpointing.',
-                            explanation: 'Guarantees resilience against race conditions and unexpected state corruption.'
+                            title: 'Edge State Management',
+                            difficulty: 'intermediate',
+                            description: `Maintain invariant safety during rapid state transitions in ${titleCase}.`,
+                            walkthrough: 'Apply atomic transitions or invariant checkpointing to guarantee data integrity.'
                         },
                         {
-                            level: 'Level 5: Hard',
-                            title: 'Scale & Large Dataset Optimization',
-                            problem: `Scale ${titleCase} across datasets exceeding available cache limits.`,
-                            solution: 'Implement chunking, divide-and-conquer, or streaming techniques.',
-                            explanation: 'Preserves logarithmic or linear scalability without memory exhaustion.'
+                            title: 'Scale & High-Volume Optimization',
+                            difficulty: 'advanced',
+                            description: `Scale ${titleCase} across datasets exceeding available cache limits.`,
+                            walkthrough: 'Implement chunking, divide-and-conquer, or streaming techniques to preserve scalability.'
                         }
                     ]
                 }
@@ -957,67 +1062,32 @@ function buildGenericCurriculum(topicStr) {
             {
                 id: 'complexity',
                 stageNumber: 6,
-                title: 'Deep Mechanics & Complexity Matrix',
+                title: 'Big-O Complexity & Trade-Off Analysis',
                 pedagogy: 'GeeksforGeeks Formal Analysis',
                 voiceNarration: `Here is the formal algorithmic complexity matrix for ${titleCase}.`,
                 content: {
-                    matrix: [
+                    complexityMatrix: [
                         { operation: 'Best Case Performance', best: 'O(1)', average: 'Fast-path short-circuit', worst: '-', space: 'O(1)' },
                         { operation: 'Average Case Performance', best: 'O(N)', average: 'Standard linear/log traversal', worst: '-', space: 'O(1)' },
-                        { operation: 'Worst Case Performance', best: 'O(N log N) / O(N)', average: 'Complete problem exploration', worst: '-', space: 'O(1) to O(N)' },
+                        { operation: 'Worst Case Performance', best: 'O(N log N)', average: 'Complete exploration', worst: '-', space: 'O(1) to O(N)' },
                         { operation: 'Auxiliary Memory Space', best: 'O(1)', average: 'In-place state variables', worst: '-', space: 'O(1)' }
                     ],
-                    analysisText: `Mathematical guarantees: Time and space complexities are bounded by the dimensional space of the inputs and the invariant guarantees of ${titleCase}.`
+                    tradeoffs: `Mathematical guarantees: Time and space complexities are strictly bounded by input dimensionality and the invariant guarantees of ${titleCase}.`
                 }
             },
             {
                 id: 'code',
                 stageNumber: 7,
-                title: 'Production Multi-Language Code',
-                pedagogy: 'Runnable Polyglot Standards',
-                voiceNarration: `Let us review production-grade implementations of ${titleCase} across C++, Java, Python, JavaScript, and MATLAB.`,
+                title: 'Production Multi-Language Implementations',
+                pedagogy: 'Polyglot Standard',
+                voiceNarration: `Let us review production-grade implementations of ${titleCase} across C++, Java, Python, JavaScript, and Go.`,
                 content: {
                     languages: {
-                        cpp: `// C++ Implementation: ${titleCase}
-#include <iostream>
-#include <vector>
-
-class ${titleCase.replace(/[^a-zA-Z0-9]/g, '')}Demo {
-public:
-    static void execute() {
-        std::cout << "Executing ${titleCase} with strict invariant validation.\\n";
-    }
-};
-
-int main() {
-    ${titleCase.replace(/[^a-zA-Z0-9]/g, '')}Demo::execute();
-    return 0;
-}`,
-                        java: `// Java Implementation: ${titleCase}
-public class ${titleCase.replace(/[^a-zA-Z0-9]/g, '')}Demo {
-    public static void execute() {
-        System.out.println("Executing ${titleCase} with strict invariant validation.");
-    }
-
-    public static void main(String[] args) {
-        execute();
-    }
-}`,
-                        python: `# Python Implementation: ${titleCase}
-def execute_${titleCase.toLowerCase().replace(/[^a-z0-9]/g, '_')}() -> None:
-    """Executes ${titleCase} safely with invariant verification."""
-    print("Executing ${titleCase} with strict invariant validation.")
-
-if __name__ == "__main__":
-    execute_${titleCase.toLowerCase().replace(/[^a-z0-9]/g, '_')}()`,
-                        javascript: `// JavaScript ES6+: ${titleCase}
-function execute${titleCase.replace(/[^a-zA-Z0-9]/g, '')}() {
-    console.log('Executing ${titleCase} with strict invariant validation.');
-}
-
-execute${titleCase.replace(/[^a-zA-Z0-9]/g, '')}();`,
-                        matlab: `% MATLAB: ${titleCase}
-disp('Executing ${titleCase} with strict invariant validation.');`
+                        cpp: `// C++: Production Implementation of ${titleCase}\n#include <iostream>\n#include <vector>\n\nvoid execute() {\n    std::cout << "Executing ${titleCase} with defensive precondition guards.\\n";\n}\n\nint main() {\n    execute();\n    return 0;\n}`,
+                        java: `// Java: Robust Implementation of ${titleCase}\npublic class App {\n    public static void execute() {\n        System.out.println("Executing ${titleCase} with strict invariant validation.");\n    }\n    public static void main(String[] args) { execute(); }\n}`,
+                        python: `# Python: Clean Implementation of ${titleCase}\ndef execute() -> None:\n    """Executes ${titleCase} safely with invariant verification."""\n    print("Executing ${titleCase} with strict invariant validation.")\n\nif __name__ == "__main__":\n    execute()`,
+                        javascript: `// JavaScript: Idiomatic Implementation of ${titleCase}\nexport function execute() {\n    console.log('Executing ${titleCase} with strict invariant validation.');\n}\nexecute();`,
+                        go: `// Go: Clean Idiomatic Implementation of ${titleCase}\npackage main\nimport "fmt"\n\nfunc main() {\n    fmt.Println("Executing ${titleCase} safely")\n}`
                     }
                 }
             },
@@ -1028,20 +1098,12 @@ disp('Executing ${titleCase} with strict invariant validation.');`
                 pedagogy: 'Mistake Forensics & Anti-Patterns',
                 voiceNarration: `Here are the top pitfalls developers encounter when implementing ${titleCase}.`,
                 content: {
-                    gotchas: [
+                    commonGotchas: [
                         {
-                            mistakeTitle: 'Neglecting Edge Case Preconditions',
-                            wrongCode: `// ❌ WRONG: Assumes input is always valid\nvoid handle(Data* d) {\n    d->process(); // CRASH if d is null or uninitialized!\n}`,
-                            rightCode: `// ✔️ CORRECT: Guard precondition first\nvoid handle(Data* d) {\n    if (!d) return; // Guard clause\n    d->process();\n}`,
-                            consequence: 'Unexpected segmentation faults or runtime exceptions under unvalidated edge cases.',
-                            preventionTip: 'Always insert defensive assertions at function boundaries.'
-                        },
-                        {
-                            mistakeTitle: 'Ignoring Space-Time Tradeoffs',
-                            wrongCode: `// ❌ WRONG: Deep copying heavy structures on each call\nvoid mutate(std::vector<int> arr); // Pass by value forces O(N) allocation`,
-                            rightCode: `// ✔️ CORRECT: Pass by reference / read-only view\nvoid mutate(const std::vector<int>& arr); // Zero copies`,
-                            consequence: 'Massive CPU cycle and memory waste on large collections.',
-                            preventionTip: 'Pass large collections by const reference unless mutation or ownership transfer is required.'
+                            mistake: preset.mistakeTitle,
+                            whyItFails: 'Violating preconditions or state boundaries leads to security vulnerabilities, memory corruption, or unexpected runtime exceptions.',
+                            wrongCode: preset.wrongCode,
+                            correctCode: preset.correctCode
                         }
                     ]
                 }
@@ -1049,81 +1111,76 @@ disp('Executing ${titleCase} with strict invariant validation.');`
             {
                 id: 'practice',
                 stageNumber: 9,
-                title: 'Checkpoint Arena (5 Interactive MCQs)',
+                title: 'Checkpoint Arena: 5 Interactive Diagnostic Questions',
                 pedagogy: 'Misconception Diagnostic Evaluation',
                 voiceNarration: `Let us test your intuition on ${titleCase}. Pick an answer, and our diagnostic engine will analyze any errors.`,
                 content: {
                     questions: [
                         {
-                            id: 'q1',
-                            question: `What is the most critical precondition before executing ${titleCase}?`,
-                            options: [
-                                'Ensuring state variables and input boundaries are strictly validated',
-                                'Allocating 1 Gigabyte of uninitialized memory',
-                                'Disabling all runtime assertions',
-                                'Restarting the operating system'
-                            ],
+                            id: 'diag_q1',
+                            question: preset.q1,
+                            options: preset.q1Opts,
                             correctIndex: 0,
-                            explanation: 'Validating inputs and preconditions guarantees internal invariants remain preserved throughout execution.',
+                            explanation: preset.q1Exp,
                             misconceptionMap: {
-                                2: 'Believing turning off checks improves algorithmic correctness'
+                                1: 'Confusing algorithmic security and correctness with hardware or compilation artifacts'
                             }
                         },
                         {
-                            id: 'q2',
-                            question: `Why is an invariant check essential when modifying data in ${titleCase}?`,
+                            id: 'diag_q2',
+                            question: `Why is an Invariant Check essential when mutating state in ${titleCase}?`,
                             options: [
-                                'To slow down program execution',
-                                'To prove mathematically that the data structure remains in a valid consistent state after mutation',
+                                'To prove mathematically that the data remains in a valid, consistent state before and after every transition',
+                                'To make the program execute twice as slow',
                                 'To generate random numbers',
                                 'Invariants are purely decorative'
                             ],
-                            correctIndex: 1,
-                            explanation: 'An invariant is an assertion that must always remain true before and after any operation. Validating it guarantees no hidden corruption.',
+                            correctIndex: 0,
+                            explanation: 'An invariant is an assertion that must always remain true before and after any operation. Validating it guarantees no hidden data corruption.',
                             misconceptionMap: {
                                 3: 'Underestimating the importance of mathematical invariants'
                             }
                         },
                         {
-                            id: 'q3',
-                            question: `When analyzing the time complexity of ${titleCase}, what does Big-O notation represent?`,
+                            id: 'diag_q3',
+                            question: `When analyzing the scalability of ${titleCase}, what does Big-O notation represent?`,
                             options: [
-                                'The exact number of nanoseconds on a specific CPU',
-                                'An asymptotic upper bound on how execution time scales with input size N',
-                                'The size of the source code file in kilobytes',
+                                'An asymptotic upper bound on how execution operations scale with input size N',
+                                'The exact number of nanoseconds on a specific laptop',
+                                'The file size of the source code in kilobytes',
                                 'The battery percentage consumed'
                             ],
-                            correctIndex: 1,
+                            correctIndex: 0,
                             explanation: 'Big-O describes the growth rate of required operations as input size approaches infinity, independent of hardware specifics.',
                             misconceptionMap: {
-                                0: 'Confusing asymptotic growth order with machine-dependent wall-clock nanoseconds'
+                                1: 'Confusing asymptotic growth order with machine-dependent wall-clock nanoseconds'
                             }
                         },
                         {
-                            id: 'q4',
+                            id: 'diag_q4',
                             question: `What is the primary benefit of passing large inputs by reference rather than by value?`,
                             options: [
-                                'Eliminates redundant memory copying and allocation overhead',
-                                'Automatically compiles to quantum computing code',
+                                'Eliminates redundant memory copying and allocation overhead in O(1) space',
                                 'Deletes the original data from disk',
-                                'Makes variables accessible to any program on the internet'
+                                'Makes variables accessible to any program on the internet',
+                                'Automatically compiles to quantum computing code'
                             ],
                             correctIndex: 0,
                             explanation: 'Passing by reference passes only a memory address, preventing O(N) allocation and copying of all elements.',
                             misconceptionMap: {
-                                2: 'Misunderstanding reference semantics'
+                                1: 'Misunderstanding reference semantics'
                             }
                         },
                         {
-                            id: 'q5',
+                            id: 'diag_q5',
                             question: `In the Feynman technique for ${titleCase}, what is the main objective of using a physical analogy?`,
                             options: [
-                                'To make the concept sound as complicated as possible',
                                 'To anchor an abstract technical abstraction to tangible, intuitive real-world experiences',
+                                'To make the concept sound as complicated as possible',
                                 'To avoid learning the underlying syntax',
                                 'To replace computer code with paintings'
                             ],
-                            correctIndex: 1,
+                            correctIndex: 0,
                             explanation: 'The Feynman technique bridges abstract symbolic rules with physical everyday intuitions, dramatically boosting comprehension and retention.',
                             misconceptionMap: {
                                 2: 'Thinking analogies replace technical precision rather than anchoring it'
@@ -1135,7 +1192,7 @@ disp('Executing ${titleCase} with strict invariant validation.');`
             {
                 id: 'summary',
                 stageNumber: 10,
-                title: 'Mastery Map & Cheat Sheet',
+                title: 'Mastery Map & 5 Golden Rules',
                 pedagogy: '5 Golden Rules & Next Steps',
                 voiceNarration: `Mastery achieved for ${titleCase}! Review your 5 Golden Rules and explore downstream topics.`,
                 content: {
@@ -1164,19 +1221,40 @@ class EcoSyncCurriculumTemplates {
         if (!topicKey) return buildGenericCurriculum('Core Concept');
         const normalized = topicKey.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
         
-        // Exact template match
+        // 1. Exact template match
         if (CURATED_TEMPLATES[normalized]) {
             return CURATED_TEMPLATES[normalized];
         }
 
-        // Alias scan
+        // 2. High-precision semantic aliases
+        const TOPIC_ALIASES = [
+            { key: 'recursion', triggers: ['recursion', 'recursive', 'recurse', 'call_stack', 'factorial', 'fibonacci'] },
+            { key: 'binary_trees', triggers: ['tree', 'trees', 'binary_tree', 'bst', 'traversal', 'inorder', 'preorder', 'postorder', 'leaf'] },
+            { key: 'dynamic_programming', triggers: ['dynamic', 'dp', 'memoization', 'tabulation', 'knapsack', 'subproblem', 'subproblems'] },
+            { key: 'binary_search', triggers: ['binary_search', 'bsearch', 'monotonic'] },
+            { key: 'linked_lists', triggers: ['linked', 'list', 'singly', 'doubly', 'node', 'pointers_list'] },
+            { key: 'pointers', triggers: ['pointer', 'pointers', 'memory_address', 'dereference'] },
+            { key: 'virtual_functions', triggers: ['virtual', 'polymorphism', 'vtable', 'dynamic_dispatch'] },
+            { key: 'stack_queue', triggers: ['stack', 'stacks', 'queue', 'queues', 'fifo', 'lifo'] },
+            { key: 'hash_tables', triggers: ['hash', 'hashmap', 'hashtable', 'hashing', 'dictionary'] }
+        ];
+
+        for (const alias of TOPIC_ALIASES) {
+            if (alias.triggers.some(t => normalized.includes(t) || t.includes(normalized))) {
+                if (CURATED_TEMPLATES[alias.key]) {
+                    return CURATED_TEMPLATES[alias.key];
+                }
+            }
+        }
+
+        // 3. General substring match
         for (const [key, tpl] of Object.entries(CURATED_TEMPLATES)) {
             if (normalized.includes(key) || key.includes(normalized)) {
                 return tpl;
             }
         }
 
-        // Generic generator adhering to all 10 stages
+        // 4. Dynamic Domain-Aware Curriculum Synthesizer
         return buildGenericCurriculum(topicKey);
     }
 }
