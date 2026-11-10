@@ -776,83 +776,94 @@ function LiveTeachingSession() {
     return (
         <div className="min-h-screen bg-[#f4f2fb] text-[#0f172a]">
 
-            {/* ── Top Bar ── */}
-            <div className="sticky top-0 z-30 bg-[#46178f] border-b-4 border-[#2c0e5a] shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 h-16">
-                    <div className="flex items-center gap-3 min-w-0">
+            {/* ── Top Bar (Authentic Kahoot 3D Tactile Header) ── */}
+            <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-2 border-slate-200 shadow-sm w-full">
+                <div className="w-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 h-16">
+                    {/* Left: Back button + Topic Title + Stage Badge */}
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
                         <button
                             onClick={() => { stop(); navigate('/edusync'); }}
-                            className="btn-kahoot-white p-2.5 shrink-0"
+                            className="btn-kahoot-white w-9 h-9 sm:w-10 sm:h-10 p-0 flex items-center justify-center shrink-0"
                             title="Back to EduSync Hub"
                         >
-                            <ArrowLeft size={18} />
+                            <ArrowLeft size={18} className="text-slate-800" />
                         </button>
 
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                                <div className="p-1.5 rounded-xl bg-white/20 text-white shadow-xs">
-                                    <BookOpen size={14} />
+                        <div className="min-w-0 flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#ea580c] flex items-center justify-center shrink-0 border border-orange-200 shadow-xs">
+                                <BookOpen size={15} />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 sm:gap-2">
+                                    <h1 className="text-sm sm:text-base font-black text-slate-900 truncate max-w-[120px] sm:max-w-[200px] md:max-w-[260px] lg:max-w-[340px]" title={topic}>
+                                        {topic}
+                                    </h1>
+                                    <span className="hidden sm:inline text-slate-300">•</span>
+                                    <span className="hidden sm:inline-flex items-center text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-orange-700 bg-orange-50 border border-orange-200 px-2 sm:px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                                        {activeViewMode === 'practice'
+                                            ? 'Diagnostic Arena'
+                                            : activeViewMode === 'chatgpt'
+                                                ? 'AI Tutor'
+                                                : `Stage ${Math.max(1, liveTeachingStages.findIndex(s => s.id === currentStage?.id) + 1)} of ${liveTeachingStages.length}`}
+                                    </span>
                                 </div>
-                                <h1 className="text-sm sm:text-base font-black text-white truncate max-w-[140px] sm:max-w-xs">{topic}</h1>
-                                <span className="hidden sm:inline text-xs text-white/40">•</span>
-                                <span className="hidden sm:inline text-[11px] font-black uppercase tracking-wider text-white bg-white/20 border border-white/30 px-2.5 py-0.5 rounded-full">
-                                    {activeViewMode === 'practice'
-                                        ? 'Diagnostic Arena'
-                                        : activeViewMode === 'chatgpt'
-                                            ? 'Conversational Tutor'
-                                            : `Stage ${Math.max(1, liveTeachingStages.findIndex(s => s.id === currentStage?.id) + 1)} of ${liveTeachingStages.length}`}
-                                </span>
                             </div>
                         </div>
                     </div>
 
-                    {/* ── Mode Tabs & Broadcast Center ── */}
-                    <div className="flex items-center gap-2">
-                        {/* 3 Mode Switcher Tabs — Kahoot 3D Chunky Style */}
-                        <div className="hidden md:flex items-center p-1 bg-black/25 border border-white/20 rounded-2xl gap-1.5 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => { setActiveViewMode('chatgpt'); stop(); }}
-                                className={`px-3.5 py-2 flex items-center gap-1.5 ${
-                                    activeViewMode === 'chatgpt' || activeViewMode === 'content'
-                                        ? 'btn-kahoot-orange'
-                                        : 'btn-kahoot-white'
-                                }`}
-                            >
-                                <MessageSquare size={13} />
-                                <span>ChatGPT Style</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => { setActiveViewMode('live_teacher'); }}
-                                className={`px-3.5 py-2 flex items-center gap-1.5 ${
-                                    activeViewMode === 'live_teacher'
-                                        ? 'btn-kahoot-orange'
-                                        : 'btn-kahoot-white'
-                                }`}
-                            >
-                                <Zap size={13} />
-                                <span>Live Teaching</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setActiveViewMode('practice');
-                                    const practiceIdx = stages.findIndex(s => s.id === 'practice');
-                                    if (practiceIdx !== -1) goToStage(practiceIdx);
-                                    stop();
-                                }}
-                                className={`px-3.5 py-2 flex items-center gap-1.5 ${
-                                    activeViewMode === 'practice'
-                                        ? 'btn-kahoot-orange'
-                                        : 'btn-kahoot-white'
-                                }`}
-                            >
-                                <Target size={13} />
-                                <span>Questions Style</span>
-                            </button>
-                        </div>
+                    {/* Center: 3 Mode Switcher Tabs (Segmented Kahoot 3D Control) */}
+                    <div className="hidden md:flex items-center p-1 bg-slate-100 border border-slate-200/90 rounded-2xl gap-1 shrink-0 shadow-xs">
+                        <button
+                            type="button"
+                            onClick={() => { setActiveViewMode('chatgpt'); stop(); }}
+                            className={`px-3 py-1.5 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
+                                activeViewMode === 'chatgpt' || activeViewMode === 'content'
+                                    ? 'btn-kahoot-orange'
+                                    : 'btn-kahoot-white text-slate-700'
+                            }`}
+                            title="ChatGPT Style: Conversational AI tutor, instant dry runs, and code blueprints"
+                        >
+                            <MessageSquare size={13} className="shrink-0" />
+                            <span className="hidden xl:inline">ChatGPT Style</span>
+                            <span className="xl:hidden">ChatGPT</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { setActiveViewMode('live_teacher'); }}
+                            className={`px-3 py-1.5 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
+                                activeViewMode === 'live_teacher'
+                                    ? 'btn-kahoot-orange'
+                                    : 'btn-kahoot-white text-slate-700'
+                            }`}
+                            title="Live Teaching: Guided step-by-step lecture walkthrough with whiteboard integration"
+                        >
+                            <Zap size={13} className="shrink-0" />
+                            <span className="hidden xl:inline">Live Teaching</span>
+                            <span className="xl:hidden">Live Class</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setActiveViewMode('practice');
+                                const practiceIdx = stages.findIndex(s => s.id === 'practice');
+                                if (practiceIdx !== -1) goToStage(practiceIdx);
+                                stop();
+                            }}
+                            className={`px-3 py-1.5 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all ${
+                                activeViewMode === 'practice'
+                                    ? 'btn-kahoot-orange'
+                                    : 'btn-kahoot-white text-slate-700'
+                            }`}
+                            title="Questions Style: Concept priming followed by diagnostic challenges and Socratic guidance"
+                        >
+                            <Target size={13} className="shrink-0" />
+                            <span className="hidden xl:inline">Questions Style</span>
+                            <span className="xl:hidden">Questions</span>
+                        </button>
+                    </div>
 
+                    {/* Right: AI Studio, Broadcast Center, Export Guide, Keyboard Shortcuts, Finish */}
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         {/* AI Whiteboard Studio Launcher Button — Kahoot Purple 3D Chunky */}
                         <button
                             type="button"
@@ -867,50 +878,51 @@ function LiveTeachingSession() {
                                     curriculum
                                 }
                             })}
-                            className="btn-kahoot-blue hidden lg:flex items-center gap-1.5 px-3.5 py-2"
+                            className="btn-kahoot-purple hidden lg:flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase tracking-wider whitespace-nowrap shrink-0"
                             title="Open clean full-screen AI Whiteboard Studio"
                         >
-                            <PenTool size={13} className="text-white" />
-                            <span>AI Studio</span>
+                            <PenTool size={13} className="text-white shrink-0" />
+                            <span className="hidden xl:inline">AI Whiteboard</span>
+                            <span className="xl:hidden">Whiteboard</span>
                         </button>
 
                         {/* Broadcast Live Status or Trigger */}
                         {isBroadcasting ? (
-                            <div className="flex items-center gap-1.5 bg-red-50 border-2 border-red-200 px-3 py-1.5 rounded-2xl">
-                                <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
-                                <span className="text-[11px] font-black uppercase tracking-wider text-red-700 hidden lg:inline">Live Broadcast</span>
+                            <div className="flex items-center gap-1.5 bg-red-50 border-2 border-red-200 px-2.5 py-1 rounded-xl shrink-0">
+                                <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0" />
+                                <span className="text-[10px] font-black uppercase tracking-wider text-red-700 hidden xl:inline whitespace-nowrap">Live</span>
                                 <button
                                     onClick={handleCopyPin}
-                                    className="flex items-center gap-1 font-mono font-black text-xs text-red-900 bg-white px-2 py-0.5 rounded-lg border border-red-200 hover:bg-red-100 transition-all cursor-pointer"
+                                    className="flex items-center gap-1 font-mono font-black text-xs text-red-900 bg-white px-1.5 py-0.5 rounded border border-red-200 hover:bg-red-50 transition-all cursor-pointer whitespace-nowrap"
                                     title="Click to copy PIN"
                                 >
                                     <span>PIN: {broadcastPin}</span>
-                                    {copiedPin ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                                    {copiedPin ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
                                 </button>
-                                <span className="flex items-center gap-1 text-[11px] font-bold text-slate-600 ml-1">
-                                    <Users size={12} /> {connectedStudentsCount}
+                                <span className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                                    <Users size={11} /> {connectedStudentsCount}
                                 </span>
                                 <button
                                     onClick={handleEndBroadcast}
-                                    className="ml-1 px-2.5 py-1 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-[10px] uppercase tracking-wider border-b-2 border-red-800 active:translate-y-0.5 cursor-pointer"
+                                    className="btn-kahoot-red px-2 py-0.5 text-[10px] font-black uppercase tracking-wider whitespace-nowrap"
                                 >
                                     End
                                 </button>
                             </div>
                         ) : isStudentSynced ? (
-                            <div className="flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-200 px-3 py-1.5 rounded-2xl">
-                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800">
+                            <div className="flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-200 px-2.5 py-1 rounded-xl shrink-0">
+                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800 whitespace-nowrap">
                                     Synced: {hostTeacherName} (PIN: {broadcastPin})
                                 </span>
                             </div>
                         ) : (
                             <button
                                 onClick={handleStartBroadcast}
-                                className="btn-kahoot-red flex items-center gap-1.5 px-4 py-2"
+                                className="btn-kahoot-red flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-black uppercase tracking-wider whitespace-nowrap shrink-0"
                                 title="Broadcast live lecture to classroom students"
                             >
-                                <Radio size={14} className="text-white" />
+                                <Radio size={14} className="text-white shrink-0" />
                                 <span className="hidden sm:inline">Broadcast</span>
                             </button>
                         )}
@@ -918,33 +930,80 @@ function LiveTeachingSession() {
                         {/* Export Study Guide Markdown */}
                         <button
                             onClick={handleExportStudyGuide}
-                            className="btn-kahoot-white flex items-center gap-1.5 px-3.5 py-2"
+                            className="btn-kahoot-white flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase tracking-wider whitespace-nowrap shrink-0"
                             title="Export full 10-stage Study Guide to Markdown (Ctrl+E)"
                         >
-                            <Download size={14} />
-                            <span className="hidden lg:inline">Export Guide</span>
+                            <Download size={13} className="shrink-0" />
+                            <span className="hidden xl:inline">Export Guide</span>
+                            <span className="xl:hidden hidden sm:inline">Export</span>
                         </button>
 
                         {/* Shortcuts Modal Trigger */}
                         <button
                             onClick={() => setShowShortcutsModal(true)}
-                            className="p-2.5 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-xs"
+                            className="btn-kahoot-white w-9 h-9 p-0 flex items-center justify-center text-slate-700 shrink-0"
                             title="Keyboard Shortcuts (?)"
                         >
                             <HelpCircle size={15} />
                         </button>
 
-                        {/* Finish Session */}
+                        {/* Finish Session — Always completely visible without horizontal clipping */}
                         <button
                             onClick={handleFinishSession}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#d89e00] hover:bg-[#b58500] text-white border-b-4 border-[#946c00] active:translate-y-1 active:border-b-0 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm"
+                            className="btn-kahoot-gold flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 text-xs font-black uppercase tracking-wider whitespace-nowrap shrink-0"
+                            title="Finish and save lecture progress"
                         >
-                            <Trophy size={14} className="text-white" />
+                            <Trophy size={14} className="text-white shrink-0" />
                             <span>Finish</span>
                         </button>
                     </div>
                 </div>
-            </div>
+
+                {/* Mobile Mode Switcher Sub-Bar (Visible strictly on < md screens) */}
+                <div className="md:hidden flex items-center justify-around bg-slate-100 border-t border-slate-200 px-2 py-1.5 gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => { setActiveViewMode('chatgpt'); stop(); }}
+                        className={`flex-1 py-1.5 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1 ${
+                            activeViewMode === 'chatgpt' || activeViewMode === 'content'
+                                ? 'btn-kahoot-orange'
+                                : 'btn-kahoot-white text-slate-700'
+                        }`}
+                    >
+                        <MessageSquare size={12} />
+                        <span>ChatGPT</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => { setActiveViewMode('live_teacher'); }}
+                        className={`flex-1 py-1.5 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1 ${
+                            activeViewMode === 'live_teacher'
+                                ? 'btn-kahoot-orange'
+                                : 'btn-kahoot-white text-slate-700'
+                        }`}
+                    >
+                        <Zap size={12} />
+                        <span>Live Class</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setActiveViewMode('practice');
+                            const practiceIdx = stages.findIndex(s => s.id === 'practice');
+                            if (practiceIdx !== -1) goToStage(practiceIdx);
+                            stop();
+                        }}
+                        className={`flex-1 py-1.5 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1 ${
+                            activeViewMode === 'practice'
+                                ? 'btn-kahoot-orange'
+                                : 'btn-kahoot-white text-slate-700'
+                        }`}
+                    >
+                        <Target size={12} />
+                        <span>Questions</span>
+                    </button>
+                </div>
+            </header>
 
             {/* ── Main Layout ── */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24">
