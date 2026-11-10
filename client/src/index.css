@@ -3474,3 +3474,6 @@ body, button, input, textarea, select {
   font-family: inherit;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
+
+.border-b-5 { border-bottom-width: 5px !important; }
+.border-b-6 { border-bottom-width: 6px !important; }

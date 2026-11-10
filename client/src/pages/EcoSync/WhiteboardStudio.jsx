@@ -539,7 +539,7 @@ export default function WhiteboardStudio() {
         <div className="min-h-screen bg-slate-950 text-white flex flex-col font-sans select-none overflow-hidden">
 
             {/* ── Top Bar (Kahoot 3D Chunky Header) ── */}
-            <div className="bg-slate-900 border-b-2 border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-md z-20">
+            <div className="bg-[#46178f] border-b-4 border-[#2c0e5a] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shadow-lg z-20">
                 <div className="flex items-center gap-3">
                     <button
                         onClick={handleBackToLecture}
@@ -556,11 +556,11 @@ export default function WhiteboardStudio() {
                         <div>
                             <div className="flex items-center gap-2">
                                 <h1 className="text-sm sm:text-base font-black text-white truncate max-w-xs">{topic}</h1>
-                                <span className="text-[10px] font-black uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-0.5 rounded-full">
+                                <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 text-white border border-white/30 px-2.5 py-0.5 rounded-full">
                                     AI Studio Whiteboard
                                 </span>
                             </div>
-                            <p className="text-[11px] text-slate-400 font-semibold hidden sm:block">Step-by-step visual demonstration on clean canvas</p>
+                            <p className="text-[11px] text-purple-200 font-semibold hidden sm:block">Step-by-step visual demonstration on clean canvas</p>
                         </div>
                     </div>
                 </div>
@@ -624,10 +624,10 @@ export default function WhiteboardStudio() {
             <div className="flex-1 relative bg-white overflow-hidden flex flex-col">
 
                 {/* Floating Tactile Tool Palette (Kahoot Chunky Design) */}
-                <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex flex-wrap items-center gap-2 bg-slate-900/90 backdrop-blur-md p-2 rounded-2xl border-2 border-slate-800 shadow-xl">
+                <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex flex-wrap items-center gap-2 bg-white/95 backdrop-blur-md p-2.5 rounded-3xl border-2 border-slate-300 border-b-4 border-b-slate-400 shadow-xl">
 
                     {/* Tool Selectors */}
-                    <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200">
                         {[
                             { id: 'pen', label: 'Pen', icon: PenTool },
                             { id: 'arrow', label: 'Arrow', icon: MoveRight },
@@ -645,7 +645,7 @@ export default function WhiteboardStudio() {
                                     className={`p-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1 ${
                                         isActive
                                             ? 'bg-[#ea580c] text-white shadow-sm'
-                                            : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                                     }`}
                                     title={t.label}
                                 >
@@ -656,7 +656,7 @@ export default function WhiteboardStudio() {
                     </div>
 
                     {/* Stroke Width Selector */}
-                    <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200">
                         {STROKE_WIDTHS.map((sw) => (
                             <button
                                 key={sw.width}
@@ -665,7 +665,7 @@ export default function WhiteboardStudio() {
                                 className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
                                     strokeWidth === sw.width
                                         ? 'bg-white text-slate-900 font-bold'
-                                        : 'text-slate-400 hover:text-white'
+                                        : 'text-slate-600 hover:text-slate-900'
                                 }`}
                             >
                                 {sw.label}
@@ -690,11 +690,11 @@ export default function WhiteboardStudio() {
                     </div>
 
                     {/* Undo / Redo */}
-                    <div className="flex items-center gap-1 pl-1 border-l border-slate-700">
+                    <div className="flex items-center gap-1 pl-1 border-l border-slate-200">
                         <button
                             type="button"
                             onClick={handleUndo}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
                             title="Undo (Ctrl+Z)"
                         >
                             <RotateCcw size={15} />
@@ -702,7 +702,7 @@ export default function WhiteboardStudio() {
                         <button
                             type="button"
                             onClick={handleRedo}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
                             title="Redo (Ctrl+Y)"
                         >
                             <RotateCw size={15} />
@@ -728,17 +728,19 @@ export default function WhiteboardStudio() {
                         key={currentStepIdx}
                         initial={{ opacity: 0, y: 15 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-slate-900/95 backdrop-blur-md border-2 border-slate-800 p-4 rounded-3xl shadow-2xl flex items-start gap-3"
+                        className="bg-white border-2 border-slate-200 border-b-6 border-b-slate-300 p-4 sm:p-5 rounded-3xl shadow-2xl flex items-start gap-3.5"
                     >
-                        <div className="w-8 h-8 rounded-xl bg-[#46178f] text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5">
-                            <Sparkles size={16} />
+                        <div className="w-10 h-10 rounded-2xl bg-[#46178f] text-white flex items-center justify-center shrink-0 shadow-md border-b-4 border-[#2c0e5a]">
+                            <Sparkles size={20} />
                         </div>
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
-                                <h3 className="text-xs font-black text-amber-400 uppercase tracking-wider">{currentStep.title}</h3>
-                                <span className="text-[10px] font-bold text-slate-400">Step {currentStepIdx + 1} of {script.length}</span>
+                                <h3 className="text-xs sm:text-sm font-black text-[#46178f] uppercase tracking-wider">{currentStep.title}</h3>
+                                <span className="text-[11px] font-black uppercase text-slate-700 bg-purple-50 border border-purple-200 px-3 py-1 rounded-full">
+                                    Step {currentStepIdx + 1} of {script.length}
+                                </span>
                             </div>
-                            <p className="text-xs text-slate-200 font-medium leading-relaxed mt-1 select-text">
+                            <p className="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed mt-1.5 select-text">
                                 {currentStep.narration}
                             </p>
                         </div>

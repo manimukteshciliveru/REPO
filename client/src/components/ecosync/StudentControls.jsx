@@ -1,22 +1,23 @@
 import { useState, useRef, useEffect } from 'react';
 import {
     Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Gauge,
-    RefreshCw, ChevronDown, ChevronRight, Sparkles, Loader2, X, Layers, Compass, FileText, Zap
+    RefreshCw, ChevronDown, ChevronRight, Sparkles, Loader2, X,
+    Triangle, Diamond, Circle, Square, Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /**
  * StudentControls — Production-grade Lecture Playback & Narration Dashboard.
  * Strictly used in Live Teaching mode.
- * Styled with authentic Kahoot tactile 3D buttons, crisp borders, and zero text overlap.
+ * Styled with authentic Kahoot tactile 3D buttons (Red, Blue, Yellow, Green, Purple).
  */
 
 const RE_EXPLAIN_METHODS = [
-    { id: 'same',    label: 'Replay Narration',       icon: RefreshCw, desc: 'Re-listen to current audio',           badgeBg: 'bg-[#46178f]' },
-    { id: 'simple',  label: "Explain Like I'm 5",    icon: Sparkles,  desc: 'Zero technical jargon, pure intuition', badgeBg: 'bg-[#26890c]' },
-    { id: 'analogy', label: 'Real-World Analogy',     icon: Layers,    desc: 'Physical mechanical comparison',       badgeBg: 'bg-[#1368ce]' },
-    { id: 'visual',  label: 'Visual Blueprint',      icon: Compass,   desc: 'Step-by-step spatial & diagram trace',  badgeBg: 'bg-[#ea580c]' },
-    { id: 'example', label: 'Worked Example',         icon: FileText,  desc: 'Concrete numeric state dry-run',        badgeBg: 'bg-[#e21b3c]' },
+    { id: 'same',    label: 'Replay Narration',       icon: Triangle, desc: 'Re-listen to current audio',           btnClass: 'btn-kahoot-red' },
+    { id: 'simple',  label: "Explain Like I'm 5",    icon: Diamond,  desc: 'Zero technical jargon, pure intuition', btnClass: 'btn-kahoot-blue' },
+    { id: 'analogy', label: 'Real-World Analogy',     icon: Circle,   desc: 'Physical mechanical comparison',       btnClass: 'btn-kahoot-gold' },
+    { id: 'visual',  label: 'Visual Blueprint',      icon: Square,   desc: 'Step-by-step spatial & diagram trace',  btnClass: 'btn-kahoot-green' },
+    { id: 'example', label: 'Worked Example',         icon: Sparkles, desc: 'Concrete numeric state dry-run',        btnClass: 'btn-kahoot-purple' },
 ];
 
 function StudentControls({
@@ -64,9 +65,9 @@ function StudentControls({
         : 0;
 
     return (
-        <div className={`bg-white border-2 border-slate-200 rounded-3xl overflow-hidden shadow-md space-y-0 ${className}`}>
+        <div className={`bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 rounded-3xl overflow-hidden shadow-md space-y-0 ${className}`}>
             {/* Top Progress Bar */}
-            <div className="relative h-2 bg-slate-100">
+            <div className="relative h-2.5 bg-slate-100">
                 <motion.div
                     className="h-full bg-gradient-to-r from-orange-500 via-amber-500 to-[#ea580c]"
                     initial={{ width: 0 }}
@@ -93,7 +94,7 @@ function StudentControls({
                 </div>
 
                 {/* ── 2. AUDIO TRANSPORT CONTROLS (KAHOOT CHUNKY 3D BUTTONS) ── */}
-                <div className="p-3.5 bg-slate-50 rounded-2xl border-2 border-slate-200 flex items-center justify-center gap-3">
+                <div className="p-3.5 bg-slate-50 rounded-2xl border-2 border-slate-200 border-b-4 border-b-slate-300 flex items-center justify-center gap-3">
                     {/* Previous Stage */}
                     <button
                         type="button"
@@ -212,14 +213,14 @@ function StudentControls({
                         <ChevronDown size={14} className={`transition-transform ${reExplainOpen ? 'rotate-180 text-white' : 'text-slate-500'}`} />
                     </button>
 
-                    {/* Popover Menu — Kahoot White Cards Palette (NO ugly orange pills) */}
+                    {/* Popover Menu — Authentic Kahoot 3D Buttons (Red, Blue, Yellow, Green, Purple) */}
                     <AnimatePresence>
                         {reExplainOpen && (
                             <motion.div
                                 initial={{ opacity: 0, y: -8, scale: 0.95 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                                className="absolute bottom-full left-0 right-0 mb-2 bg-white border-2 border-slate-300 rounded-3xl shadow-2xl p-3 z-50 space-y-2"
+                                className="absolute bottom-full left-0 right-0 mb-2 bg-white border-2 border-slate-300 border-b-5 border-b-slate-400 rounded-3xl shadow-2xl p-3 z-50 space-y-2"
                             >
                                 <div className="px-2 py-1 border-b border-slate-100 flex items-center justify-between">
                                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
@@ -248,20 +249,20 @@ function StudentControls({
                                                 }
                                                 setReExplainOpen(false);
                                             }}
-                                            className="btn-kahoot-white w-full text-left p-3 flex items-center gap-3 group text-slate-900"
+                                            className={`${m.btnClass} w-full text-left p-3 flex items-center gap-3 text-white mb-2`}
                                         >
-                                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${m.badgeBg} text-white`}>
-                                                <MethodIcon size={16} />
+                                            <div className="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0 shadow-xs">
+                                                <MethodIcon size={16} fill="currentColor" strokeWidth={0} />
                                             </div>
                                             <div className="min-w-0 flex-1">
-                                                <p className="text-xs font-black text-slate-900 group-hover:text-orange-600 transition-colors leading-tight">
+                                                <p className="text-xs font-black text-white uppercase tracking-wider leading-tight">
                                                     {m.label}
                                                 </p>
-                                                <p className="text-[10px] text-slate-500 font-semibold leading-tight mt-0.5 truncate">
+                                                <p className="text-[10px] text-white/90 font-medium leading-tight mt-0.5 truncate">
                                                     {m.desc}
                                                 </p>
                                             </div>
-                                            <ChevronRight size={14} className="text-slate-400 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                                            <ChevronRight size={15} className="text-white/80 shrink-0" />
                                         </button>
                                     );
                                 })}

@@ -774,10 +774,10 @@ function LiveTeachingSession() {
         : currentStageIndex === stages.length - 1;
 
     return (
-        <div className="min-h-screen bg-slate-50 text-[#0f172a]">
+        <div className="min-h-screen bg-[#f4f2fb] text-[#0f172a]">
 
             {/* ── Top Bar ── */}
-            <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-2 border-slate-200 shadow-2xs">
+            <div className="sticky top-0 z-30 bg-[#46178f] border-b-4 border-[#2c0e5a] shadow-lg">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 h-16">
                     <div className="flex items-center gap-3 min-w-0">
                         <button
@@ -790,12 +790,12 @@ function LiveTeachingSession() {
 
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                                <div className="p-1.5 rounded-xl bg-orange-100 text-[#ea580c]">
+                                <div className="p-1.5 rounded-xl bg-white/20 text-white shadow-xs">
                                     <BookOpen size={14} />
                                 </div>
-                                <h1 className="text-sm sm:text-base font-black text-[#0f172a] truncate max-w-[140px] sm:max-w-xs">{topic}</h1>
-                                <span className="hidden sm:inline text-xs text-slate-400">•</span>
-                                <span className="hidden sm:inline text-[11px] font-black uppercase tracking-wider text-[#ea580c] bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                                <h1 className="text-sm sm:text-base font-black text-white truncate max-w-[140px] sm:max-w-xs">{topic}</h1>
+                                <span className="hidden sm:inline text-xs text-white/40">•</span>
+                                <span className="hidden sm:inline text-[11px] font-black uppercase tracking-wider text-white bg-white/20 border border-white/30 px-2.5 py-0.5 rounded-full">
                                     {activeViewMode === 'practice'
                                         ? 'Diagnostic Arena'
                                         : activeViewMode === 'chatgpt'
@@ -809,7 +809,7 @@ function LiveTeachingSession() {
                     {/* ── Mode Tabs & Broadcast Center ── */}
                     <div className="flex items-center gap-2">
                         {/* 3 Mode Switcher Tabs — Kahoot 3D Chunky Style */}
-                        <div className="hidden md:flex items-center p-1 bg-slate-100/90 border-2 border-slate-200 rounded-2xl gap-1.5 shrink-0 shadow-2xs">
+                        <div className="hidden md:flex items-center p-1 bg-black/25 border border-white/20 rounded-2xl gap-1.5 shrink-0">
                             <button
                                 type="button"
                                 onClick={() => { setActiveViewMode('chatgpt'); stop(); }}
@@ -867,7 +867,7 @@ function LiveTeachingSession() {
                                     curriculum
                                 }
                             })}
-                            className="btn-kahoot-purple hidden lg:flex items-center gap-1.5 px-3.5 py-2"
+                            className="btn-kahoot-blue hidden lg:flex items-center gap-1.5 px-3.5 py-2"
                             title="Open clean full-screen AI Whiteboard Studio"
                         >
                             <PenTool size={13} className="text-white" />
@@ -1062,22 +1062,28 @@ function LiveTeachingSession() {
                                     {/* Quick Socratic Prompt Chips — Kahoot Chunky Tactile */}
                                     <div className="flex flex-wrap gap-2.5">
                                         {[
-                                            `Explain the core architecture of ${topic}`,
-                                            `What are the different types and taxonomies of ${topic}?`,
-                                            `Show mathematical formulas & equations for ${topic}`,
-                                            `Provide production Python / C++ implementation with comments`,
-                                            `What are the top 3 interview edge cases and gotchas?`
-                                        ].map((chip, idx) => (
-                                            <button
-                                                key={idx}
-                                                type="button"
-                                                onClick={() => sendTutorQuestion(chip)}
-                                                disabled={tutorLoading}
-                                                className="px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-900 border-2 border-slate-200 border-b-4 border-b-slate-300 hover:border-orange-300 hover:border-b-orange-400 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-2xs"
-                                            >
-                                                <span className="inline-flex items-center gap-1.5"><Sparkles size={12} className="text-[#ea580c]" /> {chip}</span>
-                                            </button>
-                                        ))}
+                                            { text: `Explain the core architecture of ${topic}`, btnClass: 'btn-kahoot-red', icon: Triangle },
+                                            { text: `What are the different types and taxonomies of ${topic}?`, btnClass: 'btn-kahoot-blue', icon: Diamond },
+                                            { text: `Show mathematical formulas & equations for ${topic}`, btnClass: 'btn-kahoot-gold', icon: Circle },
+                                            { text: `Provide production Python / C++ implementation with comments`, btnClass: 'btn-kahoot-green', icon: Square },
+                                            { text: `What are the top 3 interview edge cases and gotchas?`, btnClass: 'btn-kahoot-purple', icon: Sparkles }
+                                        ].map((chip, idx) => {
+                                            const Icon = chip.icon;
+                                            return (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => sendTutorQuestion(chip.text)}
+                                                    disabled={tutorLoading}
+                                                    className={`${chip.btnClass} px-4 py-2.5 text-xs flex items-center gap-2`}
+                                                >
+                                                    <div className="w-5 h-5 rounded-md bg-white/20 flex items-center justify-center shrink-0">
+                                                        <Icon size={12} fill="currentColor" strokeWidth={0} />
+                                                    </div>
+                                                    <span>{chip.text}</span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
 
                                     {/* Q&A Chat History */}
@@ -1129,7 +1135,7 @@ function LiveTeachingSession() {
                                             type="button"
                                             onClick={() => sendTutorQuestion()}
                                             disabled={tutorLoading || !tutorInput.trim()}
-                                            className="btn-kahoot-orange px-6 py-3 text-xs flex items-center gap-1.5"
+                                            className={`${tutorInput.trim() ? 'btn-kahoot-green' : 'btn-kahoot-white opacity-40'} px-6 py-3 text-xs flex items-center gap-1.5`}
                                         >
                                             {tutorLoading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
                                             <span className="hidden sm:inline">Ask</span>
