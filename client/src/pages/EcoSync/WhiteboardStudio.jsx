@@ -591,7 +591,7 @@ export default function WhiteboardStudio() {
                     <button
                         type="button"
                         onClick={handleNextAiStep}
-                        className="btn-kahoot-blue flex items-center gap-1.5 px-5 py-2.5 text-xs"
+                        className="btn-edusync-gradient flex items-center gap-1.5 px-5 py-2.5 text-xs text-white"
                     >
                         <Sparkles size={14} />
                         <span>AI Next Step ({currentStepIdx + 1}/{script.length})</span>

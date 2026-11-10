@@ -1121,11 +1121,11 @@ function LiveTeachingSession() {
                                     {/* Quick Socratic Prompt Chips — Kahoot Chunky Tactile */}
                                     <div className="flex flex-wrap gap-2.5">
                                         {[
-                                            { text: `Explain the core architecture of ${topic}`, btnClass: 'btn-kahoot-red', icon: Triangle },
-                                            { text: `What are the different types and taxonomies of ${topic}?`, btnClass: 'btn-kahoot-blue', icon: Diamond },
-                                            { text: `Show mathematical formulas & equations for ${topic}`, btnClass: 'btn-kahoot-gold', icon: Circle },
-                                            { text: `Provide production Python / C++ implementation with comments`, btnClass: 'btn-kahoot-green', icon: Square },
-                                            { text: `What are the top 3 interview edge cases and gotchas?`, btnClass: 'btn-kahoot-purple', icon: Sparkles }
+                                            { text: `Explain the core architecture of ${topic}`, btnClass: 'btn-edusync-gradient', icon: Triangle },
+                                            { text: `What are the different types and taxonomies of ${topic}?`, btnClass: 'btn-edusync-gradient', icon: Diamond },
+                                            { text: `Show mathematical formulas & equations for ${topic}`, btnClass: 'btn-edusync-gradient', icon: Circle },
+                                            { text: `Provide production Python / C++ implementation with comments`, btnClass: 'btn-edusync-gradient', icon: Square },
+                                            { text: `What are the top 3 interview edge cases and gotchas?`, btnClass: 'btn-edusync-gradient', icon: Sparkles }
                                         ].map((chip, idx) => {
                                             const Icon = chip.icon;
                                             return (
@@ -1414,8 +1414,7 @@ function LiveTeachingSession() {
                                                             type="button"
                                                             onClick={() => sendSocraticDoubt(activePracticeQIdx, currentQ)}
                                                             disabled={socraticLoading || !socraticInput.trim()}
-                                                            className="btn-kahoot-green px-5 py-2.5 text-xs flex items-center gap-1.5"
-                                                            style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                                            className="btn-kahoot-orange px-5 py-2.5 text-xs flex items-center gap-1.5"
                                                         >
                                                             {socraticLoading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                                                             <span>Send</span>
@@ -1504,7 +1503,7 @@ function LiveTeachingSession() {
                                     <button
                                         onClick={handlePrevStage}
                                         disabled={currentStageIndex === 0}
-                                        className="btn-kahoot-white flex items-center gap-2 px-6 py-3"
+                                        className="btn-edusync-gradient flex items-center gap-2 px-6 py-3 text-white disabled:opacity-30 disabled:cursor-not-allowed"
                                     >
                                         <ArrowLeft size={15} /> Previous Stage
                                     </button>
@@ -1512,14 +1511,14 @@ function LiveTeachingSession() {
                                     {isFinalStage ? (
                                         <button
                                             onClick={handleFinishSession}
-                                            className="btn-kahoot-gold flex items-center gap-2 px-7 py-3"
+                                            className="btn-edusync-gradient flex items-center gap-2 px-7 py-3 text-white"
                                         >
                                             <Trophy size={16} className="text-white" /> Complete Session
                                         </button>
                                     ) : (
                                         <button
                                             onClick={handleNextStage}
-                                            className="btn-kahoot-orange flex items-center gap-2 px-7 py-3"
+                                            className="btn-edusync-gradient flex items-center gap-2 px-7 py-3 text-white"
                                         >
                                             <span>Next Stage</span>
                                             <ArrowRight size={15} className="text-white" />

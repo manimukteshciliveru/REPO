@@ -13,11 +13,11 @@ import { motion, AnimatePresence } from 'framer-motion';
  */
 
 const RE_EXPLAIN_METHODS = [
-    { id: 'same',    label: 'Replay Narration',       icon: Triangle, desc: 'Re-listen to current audio',           btnClass: 'btn-kahoot-red' },
-    { id: 'simple',  label: "Explain Like I'm 5",    icon: Diamond,  desc: 'Zero technical jargon, pure intuition', btnClass: 'btn-kahoot-blue' },
-    { id: 'analogy', label: 'Real-World Analogy',     icon: Circle,   desc: 'Physical mechanical comparison',       btnClass: 'btn-kahoot-gold' },
-    { id: 'visual',  label: 'Visual Blueprint',      icon: Square,   desc: 'Step-by-step spatial & diagram trace',  btnClass: 'btn-kahoot-green' },
-    { id: 'example', label: 'Worked Example',         icon: Sparkles, desc: 'Concrete numeric state dry-run',        btnClass: 'btn-kahoot-purple' },
+    { id: 'same',    label: 'Replay Narration',       icon: Triangle, desc: 'Re-listen to current audio',           btnClass: 'btn-edusync-gradient' },
+    { id: 'simple',  label: "Explain Like I'm 5",    icon: Diamond,  desc: 'Zero technical jargon, pure intuition', btnClass: 'btn-edusync-gradient' },
+    { id: 'analogy', label: 'Real-World Analogy',     icon: Circle,   desc: 'Physical mechanical comparison',       btnClass: 'btn-edusync-gradient' },
+    { id: 'visual',  label: 'Visual Blueprint',      icon: Square,   desc: 'Step-by-step spatial & diagram trace',  btnClass: 'btn-edusync-gradient' },
+    { id: 'example', label: 'Worked Example',         icon: Sparkles, desc: 'Concrete numeric state dry-run',        btnClass: 'btn-edusync-gradient' },
 ];
 
 function StudentControls({
@@ -112,7 +112,7 @@ function StudentControls({
                             type="button"
                             onClick={onPause}
                             title="Pause narration (Space)"
-                            className="btn-kahoot-orange w-14 h-14 flex items-center justify-center shrink-0 shadow-md"
+                            className="btn-edusync-gradient w-14 h-14 flex items-center justify-center shrink-0 shadow-md"
                         >
                             <Pause size={22} className="fill-white text-white" />
                         </button>
@@ -121,7 +121,7 @@ function StudentControls({
                             type="button"
                             onClick={onResume}
                             title="Resume narration (Space)"
-                            className="btn-kahoot-green w-14 h-14 flex items-center justify-center shrink-0 shadow-md"
+                            className="btn-edusync-gradient w-14 h-14 flex items-center justify-center shrink-0 shadow-md"
                         >
                             <Play size={22} className="fill-white text-white translate-x-0.5" />
                         </button>
@@ -130,7 +130,7 @@ function StudentControls({
                             type="button"
                             onClick={onPlay}
                             title="Play stage narration (Space)"
-                            className="btn-kahoot-green w-14 h-14 flex items-center justify-center shrink-0 shadow-md"
+                            className="btn-edusync-gradient w-14 h-14 flex items-center justify-center shrink-0 shadow-md"
                         >
                             <Play size={22} className="fill-white text-white translate-x-0.5" />
                         </button>
@@ -199,7 +199,7 @@ function StudentControls({
                         onClick={() => setReExplainOpen(o => !o)}
                         disabled={isReExplaining}
                         className={`w-full py-2.5 px-3.5 text-xs flex items-center justify-between ${
-                            reExplainOpen ? 'btn-kahoot-orange' : 'btn-kahoot-white'
+                            reExplainOpen ? 'btn-edusync-gradient text-white' : 'btn-kahoot-white'
                         }`}
                     >
                         <div className="flex items-center gap-2">

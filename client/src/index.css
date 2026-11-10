@@ -438,8 +438,8 @@ a.bg-orange-500:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
 
 .btn-kahoot-orange,
 button.btn-kahoot-orange {
-  background-color: #ea580c !important;
-  background-image: none !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, #ec5b0d 0%, #f66e15 55%, #3d7e48 100%) !important;
   color: #ffffff !important;
   border-top: none !important;
   border-left: none !important;
@@ -449,23 +449,25 @@ button.btn-kahoot-orange {
   font-weight: 900 !important;
   letter-spacing: 0.05em !important;
   text-transform: uppercase !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
-  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-bottom 120ms ease !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15) !important;
+  transition: transform 300ms ease, box-shadow 300ms ease, filter 300ms ease, border-bottom 120ms ease !important;
   cursor: pointer !important;
 }
 .btn-kahoot-orange:hover:not(:disabled),
 button.btn-kahoot-orange:hover:not(:disabled) {
-  background-color: #c2410c !important;
-  background-image: none !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, #f0671a 0%, #fa7823 55%, #468c52 100%) !important;
   border-bottom: 5px solid #7c2d12 !important;
   transform: translateY(-2px) !important;
-  box-shadow: 0 4px 10px rgba(234, 88, 12, 0.25) !important;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.2) !important;
+  filter: brightness(1.05) !important;
 }
 .btn-kahoot-orange:active:not(:disabled),
 button.btn-kahoot-orange:active:not(:disabled) {
   transform: translateY(3px) !important;
   border-bottom: 2px solid #9a3412 !important;
-  box-shadow: none !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1) !important;
+  filter: none !important;
 }
 
 .btn-kahoot-green,
@@ -657,6 +659,43 @@ button.btn-kahoot-gold:active:not(:disabled) {
   transform: translateY(3px) !important;
   border-bottom: 2px solid #946c00 !important;
   box-shadow: none !important;
+}
+
+
+/* EduSync Orange-to-Green Gradient — applies user-specified gradient to inline orange CTA buttons */
+/* User-Specified Orange-to-Green Gradient Button Styles */
+.button,
+.btn-edusync-gradient {
+  background: linear-gradient(90deg, #ec5b0d 0%, #f66e15 55%, #3d7e48 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 20px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15) !important;
+  transition: all 0.3s ease !important;
+}
+
+.button:hover:not(:disabled),
+.btn-edusync-gradient:hover:not(:disabled) {
+  background: linear-gradient(90deg, #f0671a 0%, #fa7823 55%, #468c52 100%) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.2) !important;
+  filter: brightness(1.05) !important;
+}
+
+.button:active:not(:disabled),
+.btn-edusync-gradient:active:not(:disabled) {
+  transform: translateY(1px) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+  filter: none !important;
+}
+
+.button:disabled,
+.btn-edusync-gradient:disabled {
+  opacity: 0.4 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
 }
 
 /* Disabled state across all Kahoot buttons */
