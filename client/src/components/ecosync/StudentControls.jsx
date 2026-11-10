@@ -257,7 +257,7 @@ function StudentControls({
                                                 }
                                                 setReExplainOpen(false);
                                             }}
-                                            className="w-full text-left p-2.5 rounded-2xl hover:bg-orange-50 transition-all flex items-start gap-2.5 group cursor-pointer border-none bg-transparent"
+                                            className="w-full text-left p-2.5 rounded-2xl hover:bg-orange-50 border-2 border-transparent hover:border-orange-200 hover:border-b-4 hover:border-b-orange-300 active:translate-y-0.5 transition-all flex items-start gap-2.5 group cursor-pointer bg-transparent"
                                         >
                                             <MethodIcon size={16} className="text-[#ea580c] shrink-0 mt-0.5" />
                                             <div className="min-w-0">

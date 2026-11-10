@@ -225,7 +225,7 @@ export default function GenerateQuizModal({
                                         <select
                                             value={difficulty}
                                             onChange={e => setDifficulty(e.target.value)}
-                                            className="w-full py-2.5 px-3 rounded-xl bg-white border-2 border-slate-200 text-xs font-bold text-[#0f172a] focus:outline-none focus:border-orange-500 cursor-pointer"
+                                            className="w-full py-2.5 px-4 rounded-2xl bg-white border-2 border-slate-300 border-b-4 border-b-slate-400 text-xs font-black uppercase tracking-wider text-[#0f172a] focus:outline-none focus:border-orange-500 focus:border-b-orange-700 cursor-pointer shadow-xs"
                                         >
                                             <option value="Easy">Easy (Foundation)</option>
                                             <option value="Medium">Medium (Core Exam)</option>

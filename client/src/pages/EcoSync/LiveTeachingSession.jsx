@@ -5,7 +5,7 @@ import {
     ArrowLeft, ArrowRight, Loader2, Trophy, RefreshCw, BookOpen, Sparkles,
     CheckCircle2, AlertTriangle, MessageSquare, Zap, Target, Send, Bot,
     Radio, Users, Copy, Check, Download, Keyboard, HelpCircle, X,
-    Lightbulb, CheckCircle, XCircle, Triangle, Diamond, Circle, Square, Layers, Gauge, Code2
+    Lightbulb, CheckCircle, XCircle, Triangle, Diamond, Circle, Square, Layers, Gauge, Code2, PenTool
 } from 'lucide-react';
 import api from '../../utils/api';
 import socket from '../../utils/socket';
@@ -836,6 +836,27 @@ function LiveTeachingSession() {
                                 <span>Questions Style</span>
                             </button>
                         </div>
+
+                        {/* AI Whiteboard Studio Launcher Button — Kahoot Purple 3D Chunky */}
+                        <button
+                            type="button"
+                            onClick={() => navigate(`/edusync/whiteboard/${sessionId}`, {
+                                state: {
+                                    sessionId,
+                                    topic,
+                                    stage: currentStage,
+                                    stageTitle: currentStage?.title,
+                                    pedagogy: currentStage?.pedagogy,
+                                    session,
+                                    curriculum
+                                }
+                            })}
+                            className="hidden lg:flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#46178f] hover:bg-[#381273] text-white border-b-4 border-[#2c0e5a] active:translate-y-1 active:border-b-0 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm"
+                            title="Open clean full-screen AI Whiteboard Studio"
+                        >
+                            <PenTool size={13} className="text-white" />
+                            <span>AI Studio</span>
+                        </button>
 
                         {/* Broadcast Live Status or Trigger */}
                         {isBroadcasting ? (

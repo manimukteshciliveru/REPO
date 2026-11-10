@@ -32,29 +32,48 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
         } catch (_) {}
     };
 
-    // Very lightweight syntax colorizer for display
+    // Robust single-pass tokenizer for syntax colorization (prevents nested regex attribute mangling)
     function colorize(src, lang) {
         if (!src) return '';
-        let html = src
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
 
-        // Comments
-        html = html.replace(/(\/\/[^\n]*)/g, '<span style="color:#64748b;font-style:italic">$1</span>');
-        html = html.replace(/(#[^\n]*)/g, '<span style="color:#64748b;font-style:italic">$1</span>');
-        html = html.replace(/(\/\*[\s\S]*?\*\/)/g, '<span style="color:#64748b;font-style:italic">$1</span>');
-        // Strings
-        html = html.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g, '<span style="color:#86efac">$1</span>');
-        // Keywords
-        const keywords = /\b(int|float|double|char|bool|void|return|if|else|while|for|class|struct|public|private|protected|static|const|auto|new|delete|nullptr|null|true|false|this|import|from|def|print|self|function|let|const|var|async|await|extends|implements|interface|abstract|override|virtual)\b/g;
-        html = html.replace(keywords, '<span style="color:#f472b6">$1</span>');
-        // Types / classes
-        html = html.replace(/\b([A-Z][a-zA-Z0-9_]*)\b/g, '<span style="color:#93c5fd">$1</span>');
-        // Numbers
-        html = html.replace(/\b(\d+\.?\d*)\b/g, '<span style="color:#fb923c">$1</span>');
+        const escapeHtml = (str) =>
+            str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-        return html;
+        // Single master regex matching: Comments, Strings, Keywords, Types/Classes, Numbers
+        const tokenRegex = /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(int|float|double|char|bool|void|return|if|else|while|for|class|struct|public|private|protected|static|const|auto|new|delete|nullptr|null|true|false|this|import|from|def|print|self|function|let|var|async|await|extends|implements|interface|abstract|override|virtual)\b|\b([A-Z][a-zA-Z0-9_]*)\b|\b(\d+\.?\d*)\b/g;
+
+        let result = '';
+        let lastIndex = 0;
+        let match;
+
+        while ((match = tokenRegex.exec(src)) !== null) {
+            // Unmatched text between tokens
+            if (match.index > lastIndex) {
+                result += escapeHtml(src.slice(lastIndex, match.index));
+            }
+
+            const [full, comment, str, keyword, typeName, num] = match;
+
+            if (comment) {
+                result += `<span class="text-slate-500 italic">${escapeHtml(comment)}</span>`;
+            } else if (str) {
+                result += `<span class="text-emerald-300">${escapeHtml(str)}</span>`;
+            } else if (keyword) {
+                result += `<span class="text-pink-400 font-bold">${escapeHtml(keyword)}</span>`;
+            } else if (typeName) {
+                result += `<span class="text-sky-300 font-bold">${escapeHtml(typeName)}</span>`;
+            } else if (num) {
+                result += `<span class="text-amber-400 font-bold">${escapeHtml(num)}</span>`;
+            }
+
+            lastIndex = tokenRegex.lastIndex;
+        }
+
+        if (lastIndex < src.length) {
+            result += escapeHtml(src.slice(lastIndex));
+        }
+
+        return result;
     }
 
     return (

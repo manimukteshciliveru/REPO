@@ -5,7 +5,7 @@ import {
     CheckCircle, XCircle, Loader2, Sparkles, BookOpen, AlertTriangle, ArrowRight,
     Layers, Compass, FileText, Gauge, Code2, Target, Award, Shield, Mic, Search,
     Settings, Lock, Brain, X, Check, Triangle, Diamond, Circle, Square,
-    Lightbulb, TrendingUp
+    Lightbulb, TrendingUp, PenTool
 } from 'lucide-react';
 import api from '../../utils/api';
 import { ecosyncToast } from '../../utils/ecosyncToast';
@@ -38,6 +38,30 @@ function getQuestionHints(question, topicName) {
         `Strategic Elimination: Analyze each option's boundary conditions and how data state changes step-by-step.`,
         cleanExpl ? `Critical Clue: ${cleanExpl} Re-evaluate which choice directly satisfies this rule.` : `Critical Clue: Pay close attention to boundary termination conditions and complexity constraints.`
     ];
+}
+
+/**
+ * Format C++/Java/Python syntax tokens for high-contrast Line-by-Line Breakdown
+ */
+function formatBreakdownLine(code = '') {
+    if (!code) return null;
+    const parts = code.split(/(\b(?:int|float|double|char|bool|void|return|if|else|while|for|class|struct|Node\*|Node|NULL|nullptr|public|private)\b|[\*;&=\-><]+|\b[a-zA-Z_][a-zA-Z0-9_]*\b|\d+)/g);
+    return parts.map((part, pIdx) => {
+        if (!part) return null;
+        if (/^(int|float|double|char|bool|void|return|if|else|while|for|class|struct|public|private)$/.test(part)) {
+            return <span key={pIdx} className="text-pink-400 font-black">{part}</span>;
+        }
+        if (/^(Node\*|Node|NULL|nullptr)$/.test(part)) {
+            return <span key={pIdx} className="text-sky-300 font-black">{part}</span>;
+        }
+        if (/^[\*;&=\-><]+$/.test(part)) {
+            return <span key={pIdx} className="text-amber-400 font-bold">{part}</span>;
+        }
+        if (/^\d+$/.test(part)) {
+            return <span key={pIdx} className="text-amber-300 font-bold">{part}</span>;
+        }
+        return <span key={pIdx} className="text-slate-100 font-bold">{part}</span>;
+    });
 }
 
 /**
@@ -241,25 +265,37 @@ function TeachingBoard({
 
     return (
         <div ref={boardContainerRef} className={`relative space-y-6 ${className}`}>
-            {/* ── Interactive Whiteboard Layer (Draw, Vector Tools, Undo/Redo, Snapshot, Per-Stage Persistence) ── */}
-            <WhiteboardCanvas
-                containerRef={boardContainerRef}
-                stageId={stage?.id || 'stage_0'}
-                onStrokeAdded={onWhiteboardStroke}
-                onClear={onWhiteboardClear}
-                syncedStroke={syncedStroke}
-                remoteClearSignal={remoteClearSignal}
-            />
 
-            {/* Stage Header */}
-            <div className="flex items-center gap-3 pb-4 border-b-2 border-slate-100">
-                <div className="w-12 h-12 rounded-2xl bg-orange-100 text-[#ea580c] flex items-center justify-center shrink-0 shadow-xs">
-                    <StageIcon size={24} />
+            {/* Stage Header & AI Whiteboard Studio Launcher */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-slate-100">
+                <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-orange-100 text-[#ea580c] flex items-center justify-center shrink-0 shadow-xs">
+                        <StageIcon size={24} />
+                    </div>
+                    <div>
+                        <p className="text-xs text-[#ea580c] font-black uppercase tracking-wider">{pedagogy}</p>
+                        <h2 className="text-xl font-black text-[#0f172a] tracking-tight">{title}</h2>
+                    </div>
                 </div>
-                <div>
-                    <p className="text-xs text-[#ea580c] font-black uppercase tracking-wider">{pedagogy}</p>
-                    <h2 className="text-xl font-black text-[#0f172a] tracking-tight">{title}</h2>
-                </div>
+
+                {/* AI Whiteboard Studio Button — Kahoot Purple 3D Chunky */}
+                <button
+                    type="button"
+                    onClick={() => navigate(`/edusync/whiteboard/${sessionId}`, {
+                        state: {
+                            sessionId,
+                            topic,
+                            stage,
+                            stageTitle: title,
+                            pedagogy
+                        }
+                    })}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#46178f] hover:bg-[#381273] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#2c0e5a] active:translate-y-1 active:border-b-0 transition-all shadow-md cursor-pointer"
+                    title="Open clean full-screen AI Whiteboard Studio on an empty canvas"
+                >
+                    <PenTool size={16} className="text-white" />
+                    <span>Open AI Whiteboard Studio</span>
+                </button>
             </div>
 
             {/* Voice Narration Indicator */}
@@ -365,11 +401,15 @@ function TeachingBoard({
                     {content.lineByLineExplanation?.length > 0 && (
                         <div>
                             <SectionLabel icon={Search}>Line-by-Line Breakdown</SectionLabel>
-                            <div className="space-y-2">
+                            <div className="space-y-2.5">
                                 {content.lineByLineExplanation.map((item, i) => (
-                                    <div key={i} className="grid grid-cols-1 md:grid-cols-5 gap-0 text-xs rounded-2xl overflow-hidden border-2 border-slate-200">
-                                        <div className="col-span-2 bg-slate-900 px-3.5 py-2.5 font-mono text-emerald-300 font-bold">{item.line}</div>
-                                        <div className="col-span-3 bg-white px-3.5 py-2.5 text-slate-700 font-semibold border-t md:border-t-0 md:border-l border-slate-200">{item.explanation}</div>
+                                    <div key={i} className="flex flex-col sm:flex-row items-stretch rounded-2xl overflow-hidden border-2 border-slate-200 shadow-2xs hover:border-slate-300 transition-all">
+                                        <div className="sm:w-2/5 bg-[#0b1329] px-4 py-3 font-mono text-xs flex items-center border-b sm:border-b-0 sm:border-r border-slate-800 tracking-wide select-text">
+                                            <code>{formatBreakdownLine(item.line)}</code>
+                                        </div>
+                                        <div className="sm:w-3/5 bg-white px-4 py-3 text-xs text-slate-800 font-semibold flex items-center leading-relaxed">
+                                            {item.explanation}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -572,17 +612,17 @@ function TeachingBoard({
                                         </span>
                                     </div>
 
-                                    {/* Progressive Hint Stepper Button */}
+                                    {/* Progressive Hint Stepper Button — Kahoot 3D Chunky */}
                                     <button
                                         type="button"
                                         onClick={() => handleRequestHint(question.id)}
                                         disabled={answered || hintsCount >= 3}
-                                        className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                                        className={`px-4 py-1.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                                             hintsCount >= 3
-                                                ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                                                ? 'bg-slate-100 text-slate-400 border-2 border-slate-200 border-b-2 border-b-slate-300 cursor-not-allowed'
                                                 : hintsCount > 0
-                                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-2xs'
-                                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 border-b-4 border-b-amber-400 active:translate-y-1 active:border-b-2 shadow-xs'
+                                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-200 border-b-4 border-b-amber-300 active:translate-y-1 active:border-b-2 shadow-2xs'
                                         }`}
                                     >
                                         <Lightbulb size={13} className={hintsCount > 0 ? 'text-amber-600 fill-amber-500' : 'text-amber-500'} />
@@ -754,7 +794,7 @@ function TeachingBoard({
                                         setMcqAnswers(newAnswers);
                                         setMcqFeedback(newFeedback);
                                     }}
-                                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer shadow-xs active:scale-95"
+                                    className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider rounded-2xl border-b-4 border-amber-700 active:translate-y-1 active:border-b-0 transition-all cursor-pointer shadow-sm"
                                 >
                                     Retry Missed
                                 </button>
@@ -767,7 +807,7 @@ function TeachingBoard({
                                         setCorrectStreak(0);
                                         setAdaptiveDifficulty('Standard');
                                     }}
-                                    className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer border border-white/20 active:scale-95"
+                                    className="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-wider rounded-2xl border-2 border-white/20 border-b-4 border-b-white/40 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-sm"
                                 >
                                     Retake All
                                 </button>
