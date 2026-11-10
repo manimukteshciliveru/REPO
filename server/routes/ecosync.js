@@ -324,7 +324,7 @@ router.post('/diagnose-misconception', async (req, res) => {
 // -------------------------------------------------------------
 router.post('/doubt', async (req, res) => {
     try {
-        const { sessionId, doubt, currentStageIndex = 0 } = req.body;
+        const { sessionId, doubt, currentStageIndex = 0, mode = 'live_teacher' } = req.body;
         if (!sessionId || !doubt) {
             return res.status(400).json({ success: false, error: 'Session ID and doubt text are required.' });
         }
@@ -335,7 +335,7 @@ router.post('/doubt', async (req, res) => {
         }
 
         const studentProfile = EcoSyncStorage.getProfile(session.userId || req.userId);
-        const resolution = await EcoSyncEngine.resolveLiveDoubt(session, doubt, currentStageIndex, studentProfile);
+        const resolution = await EcoSyncEngine.resolveLiveDoubt(session, doubt, currentStageIndex, studentProfile, { mode });
 
         return res.json({
             success: true,

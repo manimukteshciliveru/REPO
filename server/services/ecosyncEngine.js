@@ -170,12 +170,12 @@ class EcoSyncEngine {
     static async callLlm(prompt, systemPrompt = '', options = {}) {
         const { maxTokens = 3500, temperature = 0.2, jsonMode = true } = options;
 
-        // TIER 1: Groq 'qwen/qwen3.8-27b'
+        // TIER 1: Groq 'llama-3.3-70b-versatile'
         if (process.env.GROQ_API_KEY) {
             try {
                 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
                 const completion = await groq.chat.completions.create({
-                    model: 'qwen/qwen3.8-27b',
+                    model: 'llama-3.3-70b-versatile',
                     messages: [
                         ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
                         { role: 'user', content: prompt }
@@ -185,21 +185,21 @@ class EcoSyncEngine {
                     response_format: jsonMode ? { type: 'json_object' } : undefined
                 });
                 const res = completion.choices?.[0]?.message?.content;
-                if (res) return { text: res, tier: 'Tier 1: Groq qwen3.8-27b' };
+                if (res) return { text: res, tier: 'Tier 1: Groq llama-3.3-70b-versatile' };
             } catch (err1) {
-                console.warn('[ecosyncEngine] Tier 1 (Groq qwen3.8-27b) failed:', err1.message);
+                console.warn('[ecosyncEngine] Tier 1 (Groq llama-3.3-70b) failed:', err1.message);
                 const rescued = this.extractFailedGeneration(err1);
                 if (rescued) {
                     const parsed = this.cleanAndParseJson(rescued);
-                    if (parsed) return { text: JSON.stringify(parsed), tier: 'Tier 1 Rescued: Groq qwen3.8-27b' };
+                    if (parsed) return { text: JSON.stringify(parsed), tier: 'Tier 1 Rescued: Groq llama-3.3-70b' };
                 }
             }
 
-            // TIER 2: Groq 'openai/gpt-oss-120b'
+            // TIER 2: Groq 'llama-3.1-8b-instant' (Ultra-fast, high capacity)
             try {
                 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
                 const completion = await groq.chat.completions.create({
-                    model: 'openai/gpt-oss-120b',
+                    model: 'llama-3.1-8b-instant',
                     messages: [
                         ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
                         { role: 'user', content: prompt }
@@ -209,16 +209,16 @@ class EcoSyncEngine {
                     response_format: jsonMode ? { type: 'json_object' } : undefined
                 });
                 const res = completion.choices?.[0]?.message?.content;
-                if (res) return { text: res, tier: 'Tier 2: Groq gpt-oss-120b' };
+                if (res) return { text: res, tier: 'Tier 2: Groq llama-3.1-8b-instant' };
             } catch (err2) {
-                console.warn('[ecosyncEngine] Tier 2 (Groq gpt-oss-120b) failed:', err2.message);
+                console.warn('[ecosyncEngine] Tier 2 (Groq llama-3.1-8b) failed:', err2.message);
             }
 
-            // TIER 3: Groq 'openai/gpt-oss-20b'
+            // TIER 3: Groq 'mixtral-8x7b-32768'
             try {
                 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
                 const completion = await groq.chat.completions.create({
-                    model: 'openai/gpt-oss-20b',
+                    model: 'mixtral-8x7b-32768',
                     messages: [
                         ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
                         { role: 'user', content: prompt }
@@ -228,9 +228,9 @@ class EcoSyncEngine {
                     response_format: jsonMode ? { type: 'json_object' } : undefined
                 });
                 const res = completion.choices?.[0]?.message?.content;
-                if (res) return { text: res, tier: 'Tier 3: Groq gpt-oss-20b' };
+                if (res) return { text: res, tier: 'Tier 3: Groq mixtral-8x7b-32768' };
             } catch (err3) {
-                console.warn('[ecosyncEngine] Tier 3 (Groq gpt-oss-20b) failed:', err3.message);
+                console.warn('[ecosyncEngine] Tier 3 (Groq mixtral-8x7b) failed:', err3.message);
             }
         }
 
@@ -350,12 +350,86 @@ Return a strict JSON object with:
             }
         }
 
-        // Ensure mermaid is sanitized
+        // Ensure all stages are strictly normalized, enriched, and never empty
         if (activeCurriculum && Array.isArray(activeCurriculum.stages)) {
-            const visualStage = activeCurriculum.stages.find(s => s.id === 'visual');
-            if (visualStage && visualStage.content?.mermaidCode) {
-                visualStage.content.mermaidCode = this.sanitizeMermaid(visualStage.content.mermaidCode);
-            }
+            const topicLower = canonicalTopic.toLowerCase();
+            activeCurriculum.stages = activeCurriculum.stages.map((st, idx) => {
+                const stageId = st.id || ['fundamentals', 'intuition', 'analogy', 'visual', 'examples', 'complexity', 'code', 'mistakes', 'practice', 'summary'][idx] || `stage_${idx}`;
+                let content = st.content || {};
+
+                // If content was returned as a raw string or flat markdown by LLM, normalize into rich object
+                if (typeof content === 'string') {
+                    content = {
+                        overview: content,
+                        text: content,
+                        explanation: content,
+                        blueprint: `// ${canonicalTopic}: Core Formulation & Logic\n// ${st.title || canonicalTopic}\n${content.slice(0, 180)}...`
+                    };
+                }
+
+                // Guarantee visual stage has a high-quality Mermaid diagram
+                if (stageId === 'visual' && !content.mermaidCode && !content.mermaid) {
+                    if (topicLower.includes('tree') || topicLower.includes('bst')) {
+                        content.mermaidCode = `graph TD
+    Root["Root: 10"] --> Left["Left Child: 5"]
+    Root --> Right["Right Child: 15"]
+    Left --> L1["Leaf: 2"]
+    Left --> L2["Leaf: 8"]
+    Right --> R1["Leaf: 12"]
+    Right --> R2["Leaf: 20"]
+    style Root fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    style Left fill:#3b82f6,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    style Right fill:#3b82f6,stroke:#1d4ed8,stroke-width:2px,color:#ffffff`;
+                    } else if (topicLower.includes('deep') || topicLower.includes('neural') || topicLower.includes('cnn') || topicLower.includes('network')) {
+                        content.mermaidCode = `graph LR
+    Input["Input Tensor\n(H x W x C)"] --> Conv["Conv Layer\n(Feature Extraction)"]
+    Conv --> Act["ReLU Activation\nmax(0, x)"]
+    Act --> Pool["Max Pooling\n(Downsampling)"]
+    Pool --> Dense["Dense Layer\n(Feature Combinations)"]
+    Dense --> Softmax["Softmax Layer\n(Class Probabilities)"]
+    style Input fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff
+    style Conv fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    style Act fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#ffffff
+    style Pool fill:#8b5cf6,stroke:#7c3aed,stroke-width:2px,color:#ffffff
+    style Softmax fill:#10b981,stroke:#059669,stroke-width:2px,color:#ffffff`;
+                    } else if (topicLower.includes('graph') || topicLower.includes('bfs') || topicLower.includes('dfs')) {
+                        content.mermaidCode = `graph TD
+    A["Source Node (s)"] --> B["Adjacent Node (u)"]
+    A --> C["Adjacent Node (v)"]
+    B --> D["Target Node (t)"]
+    C --> D
+    style A fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    style D fill:#10b981,stroke:#059669,stroke-width:2px,color:#ffffff`;
+                    } else {
+                        content.mermaidCode = `graph TD
+    In["Input: ${canonicalTopic}"] --> Val{"Validate Preconditions"}
+    Val -- "Valid" --> Exec["Transform & Process State"]
+    Exec --> Inv{"Verify Invariants"}
+    Inv -- "Holds" --> Out["Committed Output"]
+    Val -- "Invalid" --> Err["Reject & Handle Gracefully"]
+    style In fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    style Out fill:#10b981,stroke:#059669,stroke-width:2px,color:#ffffff
+    style Err fill:#ef4444,stroke:#dc2626,stroke-width:2px,color:#ffffff`;
+                    }
+                }
+
+                // Sanitize any mermaid diagram present
+                if (content.mermaidCode) {
+                    content.mermaidCode = this.sanitizeMermaid(content.mermaidCode);
+                } else if (content.mermaid) {
+                    content.mermaidCode = this.sanitizeMermaid(content.mermaid);
+                }
+
+                return {
+                    ...st,
+                    id: stageId,
+                    stageNumber: st.stageNumber || (idx + 1),
+                    title: st.title || `Stage ${idx + 1}: ${canonicalTopic}`,
+                    pedagogy: st.pedagogy || 'University Standard',
+                    voiceNarration: st.voiceNarration || st.voice_narration || (typeof st.content === 'string' ? st.content.slice(0, 160) : `Welcome to ${st.title || canonicalTopic}. Let us master the mechanics step by step.`),
+                    content
+                };
+            });
         }
 
         // Save to warm cache and fast in-memory cache (0ms lookup)
@@ -429,10 +503,11 @@ Return JSON: { "misconception": "string", "reTeachingAdvice": "string" }`;
     // -------------------------------------------------------------
     // 7. INSTANT LIVE DOUBT INTERRUPTION RESOLUTION
     // -------------------------------------------------------------
-    static async resolveLiveDoubt(session, doubtText, currentStageIndex = 0, studentProfile = null) {
+    static async resolveLiveDoubt(session, doubtText, currentStageIndex = 0, studentProfile = null, options = {}) {
         const topic = session.topic || 'Computer Science';
         const currentStage = session.curriculum?.stages?.[currentStageIndex] || {};
         const stageTitle = currentStage.title || 'Current Concept';
+        const mode = options.mode || session.mode || 'live_teacher';
 
         const profile = studentProfile || EcoSyncStorage.getProfile(session.userId || 'guest');
         const masteryScore = profile?.overallMastery ?? 70;
@@ -440,39 +515,186 @@ Return JSON: { "misconception": "string", "reTeachingAdvice": "string" }`;
         const mastered = profile?.topicsMastered || [];
         const misconceptions = (profile?.misconceptions || []).map(m => typeof m === 'string' ? m : (m.trap || m.text || '')).filter(Boolean);
 
-        let answer = `Regarding "${doubtText}" for ${topic} (${stageTitle}): The fundamental key is to trace execution step-by-step. In ${topic}, verify your boundary conditions first, then follow how state transitions preserve correctness.`;
-
         const dLower = (doubtText || '').toLowerCase();
-        if (dLower.includes('why') || dLower.includes('reason') || dLower.includes('benefit')) {
-            answer = `Why ${topic} is designed this way: It provides mathematical and computational guarantees so your program executes efficiently without memory leaks, unexpected bugs, or data corruption as inputs scale.`;
-        } else if (dLower.includes('example') || dLower.includes('how to') || dLower.includes('show')) {
-            answer = `Concrete example for ${topic}: Start with the smallest possible test case (like a 1-element input). Verify your guard conditions, and observe how each subsequent operation safely builds upon the previous state.`;
-        } else if (dLower.includes('complexity') || dLower.includes('time') || dLower.includes('space') || dLower.includes('big o') || dLower.includes('big-o')) {
-            answer = `Complexity analysis for ${topic}: Time complexity measures operational scaling as input size N grows, while space complexity accounts for auxiliary heap and call stack memory allocated during execution.`;
-        } else if (dLower.includes('difference') || dLower.includes('versus') || dLower.includes('vs')) {
-            answer = `Key distinction in ${topic}: One approach prioritizes raw runtime throughput while the other conserves memory overhead. Always balance time vs space tradeoffs for your specific hardware limits.`;
+
+        // ── Comprehensive Knowledge Base Fallbacks (High-yield, Structured GPT Format) ──
+        let answer = '';
+        if (dLower.includes('cnn') && (dLower.includes('type') || dLower.includes('types') || dLower.includes('architecture') || dLower.includes('different'))) {
+            answer = `### Comprehensive Overview of CNN Architectures & Types
+
+Convolutional Neural Networks (CNNs) specialize in processing grid-structured data like images, audio spectrograms, and sequential time-series. Here is the standard taxonomy and architectural progression:
+
+#### 1. Dimensional Types of CNNs
+- **1D-CNN (One-Dimensional):** Processes temporal or sequential data (ECG signals, text embeddings, sensor streams). Kernel slides along a single dimension: \`W_{out} = \\lfloor (W - K + 2P)/S \\rfloor + 1\`.
+- **2D-CNN (Two-Dimensional):** The standard image model. Kernels slide across height and width simultaneously across color channels ($H \\times W \\times C$).
+- **3D-CNN (Three-Dimensional):** Processes volumetric data (MRI/CT scans, video frames with time dimension: $T \\times H \\times W \\times C$).
+
+#### 2. Foundational Classical Architectures
+- **LeNet-5 (1998 - Yann LeCun):** The pioneer for handwritten digit recognition ($32 \\times 32$ images). Utilized: \`Input -> Conv -> AvgPool -> Conv -> AvgPool -> FC -> Output\`.
+- **AlexNet (2012 - Krizhevsky et al.):** Sparked the Deep Learning revolution on ImageNet. Introduced **ReLU activation** (preventing vanishing gradients), **Dropout (0.5)** to combat overfitting, and GPU training.
+- **VGGNet (VGG-16, VGG-19 - 2014):** Proved that depth matters. Replaced large filters ($11 \\times 11$, $5 \\times 5$) with homogenous cascades of small **$3 \\times 3$ filters**, effectively matching receptive fields with significantly fewer parameters.
+
+#### 3. Modern Residual & Multi-Branch Architectures
+- **ResNet (Residual Networks - He et al., 2015):** Solved the degradation/vanishing gradient problem using **Skip Connections (Residual Blocks)**:
+  $$\\mathcal{H}(x) = \\mathcal{F}(x) + x$$
+  Allows gradients to flow unimpeded through 50, 101, or 152+ layers.
+- **Inception / GoogLeNet (Szegedy et al.):** Introduced multi-scale **Inception Modules** computing $1 \\times 1$, $3 \\times 3$, and $5 \\times 5$ convolutions in parallel to capture patterns at various spatial scales with $1 \\times 1$ bottleneck dimensional reduction.
+- **MobileNet / EfficientNet:** Lightweight architectures designed for edge/mobile deployment using **Depthwise Separable Convolutions** and compound coefficient scaling.
+
+#### 4. Practical Implementation (PyTorch 2D Block)
+\`\`\`python
+import torch
+import torch.nn as nn
+
+class ConvBlock(nn.Module):
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+            nn.MaxPool2d(kernel_size=2, stride=2)
+        )
+    def forward(self, x):
+        return self.block(x)
+\`\`\``;
+        } else if (dLower.includes('cnn') || dLower.includes('convolutional')) {
+            answer = `### Understanding Convolutional Neural Networks (CNN)
+
+A **Convolutional Neural Network (CNN)** is a deep learning architecture inspired by the biological visual cortex. Instead of fully connecting every pixel to every neuron (which causes an exponential explosion in parameters), CNNs leverage **Local Receptive Fields**, **Shared Weights**, and **Spatial Translation Invariance**.
+
+#### Core Architectural Pipeline
+1. **Convolutional Layer:** Applies a learnable matrix of weights (a **kernel / filter**) sliding across the input tensor using cross-correlation:
+   $$S(i, j) = (I * K)(i, j) = \\sum_m \\sum_n I(i - m, j - n) K(m, n)$$
+2. **Activation Layer (ReLU):** Introduces non-linearity ($f(x) = \\max(0, x)$) so the network can learn complex feature geometries.
+3. **Pooling Layer (Max/Average):** Downsamples spatial dimensions ($H \\times W$) to reduce computational complexity and provide spatial translation invariance.
+4. **Fully Connected (Dense) Head:** Flattens high-level feature maps into class logits via a final Softmax layer.
+
+#### Why CNNs Outperform Standard MLPs for Images
+- **Parameter Sharing:** A $3 \\times 3$ kernel has only 9 weights plus bias, regardless of whether the image is $28 \\times 28$ or $1024 \\times 1024$.
+- **Translation Invariance:** An edge, corner, or texture learned in the top-left corner is recognized anywhere in the image.`;
+        } else if (dLower.includes('binary tree') || (dLower.includes('tree') && !dLower.includes('street'))) {
+            answer = `### What is a Binary Tree? Formal Definition, Mechanics & Types
+
+A **Binary Tree** is a hierarchical, non-linear data structure where each node contains a data payload and at most **two children**, formally designated as the **left child** and **right child**.
+
+\`\`\`mermaid
+graph TD
+    Root["Root: 10"] --> Left["Left Child: 5"]
+    Root --> Right["Right Child: 15"]
+    Left --> L_Left["Leaf: 2"]
+    Left --> L_Right["Leaf: 8"]
+    Right --> R_Left["Leaf: 12"]
+    Right --> R_Right["Leaf: 20"]
+    style Root fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    style Left fill:#3b82f6,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    style Right fill:#3b82f6,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+\`\`\`
+
+#### Key Structural Properties
+- **Maximum nodes at level $L$:** $2^L$ (where root is level 0).
+- **Maximum total nodes in tree of height $H$:** $2^{H+1} - 1$.
+- **Minimum possible height for $N$ nodes:** $\\lfloor \\log_2(N) \\rfloor$.
+
+#### Common Classifications
+1. **Full Binary Tree:** Every node has either 0 or 2 children (no nodes with 1 child).
+2. **Complete Binary Tree:** All levels are completely filled except possibly the last level, which is filled from left to right.
+3. **Perfect Binary Tree:** All internal nodes have 2 children and all leaves are at the exact same depth.
+4. **Binary Search Tree (BST):** Invariant: For any node $X$, all values in $X$'s left subtree are strictly $< X$, and all values in right subtree are $> X$. Allows average $O(\\log N)$ lookup.
+
+#### Standard Traversals
+- **Inorder (Left, Root, Right):** Produces strictly sorted ascending order in a BST.
+- **Preorder (Root, Left, Right):** Ideal for serializing/copying the tree.
+- **Postorder (Left, Right, Root):** Ideal for deleting trees and evaluating mathematical expression trees.
+- **Level-Order (BFS):** Explores node-by-node using an auxiliary Queue.`;
+        } else if (dLower.includes('deep learning') || dLower.includes('neural net') || dLower.includes('neuron')) {
+            answer = `### Deep Learning & Neural Network Foundations
+
+**Deep Learning** is a subset of Machine Learning based on Artificial Neural Networks with multiple representation layers. Each successive layer learns increasingly abstract representations of the raw input.
+
+#### 1. The Artificial Neuron (Perceptron Model)
+A neuron computes a weighted sum of inputs, adds an intrinsic bias term, and applies a non-linear activation function:
+$$z = \\sum_{i=1}^{n} w_i x_i + b = \\mathbf{w}^T \\mathbf{x} + b$$
+$$a = \\sigma(z)$$
+
+#### 2. Essential Activation Functions
+- **ReLU (Rectified Linear Unit):** $\\sigma(z) = \\max(0, z)$ — Standard default; computationally efficient, avoids saturation for positive activations.
+- **Sigmoid:** $\\sigma(z) = \\frac{1}{1 + e^{-z}}$ — Squeezes values between $(0, 1)$, ideal for binary classification probabilities.
+- **Softmax:** Multi-class generalization converting output logits into a valid probability distribution where $\\sum p_i = 1$.
+
+#### 3. How Neural Networks Learn
+1. **Forward Propagation:** Inputs propagate through hidden layers to generate predictions $\\hat{y}$.
+2. **Loss Computation:** Measures discrepancy between $\\hat{y}$ and true ground-truth $y$ (e.g. Cross-Entropy Loss: $\\mathcal{L} = -\\sum y_i \\log \\hat{y}_i$).
+3. **Backpropagation:** Computes partial derivatives $\\frac{\\partial \\mathcal{L}}{\\partial w}$ via the Chain Rule of Calculus.
+4. **Gradient Descent:** Updates weights in the opposite direction of the gradient:
+   $$w \\leftarrow w - \\eta \\frac{\\partial \\mathcal{L}}{\\partial w}$$`;
+        } else {
+            answer = `### Analysis: "${doubtText}" for ${topic}
+
+Regarding **${topic}** (${stageTitle}):
+
+1. **First Principles Insight:** The primary operational guarantee of this concept is maintaining invariant correctness as scale or input complexity increases.
+2. **State & Execution Trace:** Always trace state mutations starting from the base case or boundary condition. Ensure that preconditions are satisfied prior to mutating memory.
+3. **Practical Application:** When building production solutions, balance time complexity (runtime throughput) against space complexity (auxiliary stack/heap allocation).`;
         }
 
+        // ── LLM Cascade with Mode-Tailored Prompts ──
         if (process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY) {
             const contextLine = `Student Background Knowledge & Telemetry:
+- Target Concept: ${topic}
+- Current Stage: ${stageTitle}
 - Overall Concept Mastery: ${masteryScore}%
 - Mastered Concepts: [${mastered.slice(0, 4).join(', ') || 'Foundations'}]
 - Known Prerequisite Gaps & Struggles: [${gaps.slice(0, 4).join(', ') || 'None recorded'}]
-- Recurring Misconceptions: [${misconceptions.slice(0, 3).join('; ') || 'None recorded'}]
 - Preferred Style: ${profile?.preferredMethod || 'visual'}`;
 
-            const prompt = `A student in a live virtual classroom asked a doubt about "${topic}" during stage "${stageTitle}".
+            let systemInstruction = 'You are an empathetic, world-class computer science professor and software architect.';
+            let prompt = '';
+            let maxTokens = 1500;
+
+            if (mode === 'chatgpt' || mode === 'content') {
+                systemInstruction = 'You are EduSync ChatGPT Mode: an elite senior AI researcher, software architect, and educator. Provide comprehensive, deeply structured responses formatted in rich Markdown with headings, bullet points, code snippets, mathematical expressions, and real-world taxonomy.';
+                prompt = `The user asked the following question about "${topic}" (Context: ${stageTitle}):
+Question: "${doubtText}"
 ${contextLine}
-Student's Live Doubt: "${doubtText}"
+
+Requirements for your response:
+1. Provide a comprehensive, structured response formatted in clean Markdown.
+2. Structure your response logically:
+   - ## Overview & Intuition
+   - ## Architectural Details / Types / Taxonomy (break down all distinct types or components with bullet points and bold names)
+   - ## Mathematical Formulations & Working Principles (use clean formulas where applicable)
+   - ## Code or Practical Implementation (concise, working snippet in Python or C++)
+   - ## Real-World Applications & Edge Cases
+3. Do NOT compress into 2 sentences. Give a full, high-yield explanation like GPT-4 / Claude would.
+Return JSON: { "answer": "string (formatted with markdown, newlines, headings, and code blocks)", "quickTip": "string" }`;
+            } else if (mode === 'practice') {
+                systemInstruction = 'You are an interactive Socratic tutor guiding a student through active recall and problem-solving.';
+                prompt = `A student working through practice questions on "${topic}" asked: "${doubtText}".
+${contextLine}
+Guide them with Socratic pedagogy:
+1. Explain the underlying invariant or mental model clearly.
+2. If they are asking about why an option is right or wrong, break down the boundary condition.
+3. Offer a guiding follow-up question to test their understanding.
+Return JSON: { "answer": "string", "quickTip": "string" }`;
+                maxTokens = 800;
+            } else {
+                // live_teacher mode
+                systemInstruction = 'You are EduSync Live Classroom Faculty.';
+                prompt = `A student in a live virtual classroom asked a doubt about "${topic}" during stage "${stageTitle}":
+"${doubtText}"
+${contextLine}
 
 Pedagogical Directives:
-1. Ground your explanation in what they already know.
-2. If their doubt stems from a known prerequisite gap, bridge that gap directly.
-3. Provide a direct, crystal-clear 2 to 3 sentence answer using a concise physical analogy or concrete state example.
+1. If the concept is visual or structural (e.g. Binary Trees, Graphs, Neural Networks, Memory pointers), provide a clear explanation AND include a Mermaid diagram or ASCII diagram if helpful.
+2. If the concept is mathematical (e.g. time complexity, loss functions, probabilities), provide clear step-by-step mathematical reasoning.
+3. Be clear, inspiring, and direct.
 Return JSON: { "answer": "string", "quickTip": "string" }`;
+                maxTokens = 1200;
+            }
 
             try {
-                const res = await this.callLlm(prompt, 'You are an empathetic, world-class computer science professor who adapts explanations based on the student\'s exact mastery history and prerequisite gaps.', { maxTokens: 350, jsonMode: true });
+                const res = await this.callLlm(prompt, systemInstruction, { maxTokens, jsonMode: true });
                 if (res && res.text) {
                     const parsed = this.cleanAndParseJson(res.text);
                     if (parsed?.answer) answer = parsed.answer;
@@ -485,13 +707,15 @@ Return JSON: { "answer": "string", "quickTip": "string" }`;
             doubt: doubtText,
             stageIndex: currentStageIndex,
             stageTitle,
-            answer
+            answer,
+            mode
         });
 
         return {
             doubt: doubtText,
             answer,
             stageTitle,
+            mode,
             timestamp: new Date().toISOString()
         };
     }

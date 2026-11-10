@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     ArrowLeft, ArrowRight, Loader2, Trophy, RefreshCw, BookOpen, Sparkles,
     CheckCircle2, AlertTriangle, MessageSquare, Zap, Target, Send, Bot,
-    Radio, Users, Copy, Check, Download, Keyboard, HelpCircle, X
+    Radio, Users, Copy, Check, Download, Keyboard, HelpCircle, X,
+    Lightbulb, CheckCircle, XCircle, Triangle, Diamond, Circle, Square, Layers, Gauge, Code2
 } from 'lucide-react';
 import api from '../../utils/api';
 import socket from '../../utils/socket';
@@ -17,6 +18,8 @@ import StudentControls from '../../components/ecosync/StudentControls';
 import ConceptRadar from '../../components/ecosync/ConceptRadar';
 import DoubtsChat from '../../components/ecosync/DoubtsChat';
 import StudentAnalyticsModal from '../../components/ecosync/StudentAnalyticsModal';
+import DiagramViewer from '../../components/ecosync/DiagramViewer';
+import CodeSnippetViewer from '../../components/ecosync/CodeSnippetViewer';
 
 /**
  * LiveTeachingSession — Production-scale 10-stage virtual classroom orchestrator.
@@ -70,6 +73,14 @@ function LiveTeachingSession() {
     const [tutorInput, setTutorInput] = useState('');
     const [tutorLoading, setTutorLoading] = useState(false);
     const tutorEndRef = useRef(null);
+
+    // ── Questions Style (Interactive Socratic Guidance) State ──
+    const [activePracticeQIdx, setActivePracticeQIdx] = useState(0);
+    const [practiceAnswers, setPracticeAnswers] = useState({});
+    const [practiceHints, setPracticeHints] = useState({});
+    const [socraticChats, setSocraticChats] = useState({});
+    const [socraticInput, setSocraticInput] = useState('');
+    const [socraticLoading, setSocraticLoading] = useState(false);
 
     useEffect(() => {
         if (sessionId && tutorMessages.length > 0) {
@@ -183,7 +194,8 @@ function LiveTeachingSession() {
             const res = await api.post('/edusync/doubt', {
                 sessionId,
                 doubt: text,
-                currentStageIndex
+                currentStageIndex,
+                mode: activeViewMode
             });
             const answer = res.data?.resolution?.answer || 'Let us examine this step by step.';
             setTutorMessages(prev => [...prev, { role: 'ai', text: answer, ts: Date.now() }]);
@@ -192,6 +204,66 @@ function LiveTeachingSession() {
         } finally {
             setTutorLoading(false);
             setTimeout(() => tutorEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+        }
+    };
+
+    // ── Questions Style: Socratic Selection & Guidance Handlers ──
+    const handlePracticeRequestHint = (qIdx) => {
+        setPracticeHints(prev => {
+            const current = prev[qIdx] || 0;
+            return { ...prev, [qIdx]: Math.min(3, current + 1) };
+        });
+    };
+
+    const handlePracticeSelectAnswer = async (qIdx, optIdx, question) => {
+        if (practiceAnswers[qIdx] !== undefined) return;
+        setPracticeAnswers(prev => ({ ...prev, [qIdx]: optIdx }));
+        const isCorrect = optIdx === question.correctIndex;
+        const selectedText = question.options?.[optIdx] || `Option ${optIdx + 1}`;
+        const correctText = question.options?.[question.correctIndex] || `Option ${question.correctIndex + 1}`;
+
+        let initialGuidance = '';
+        if (isCorrect) {
+            initialGuidance = `🎉 **Outstanding! That is the correct answer.**\n\n**Why this holds:** ${question.explanation || 'You preserved the fundamental invariant of this concept.'}\n\n💡 **Deeper Insight:** Notice how this principle prevents edge-case failures as computational scale increases.\n\nAsk any clarifying question below to deepen your understanding, or proceed to the next challenge!`;
+        } else {
+            initialGuidance = `🤔 **Not quite, but this is a very common and instructive mistake.**\n\nYou chose: *"${selectedText}"*.\n\n**The Conceptual Trap:** Many learners pick this because it seems intuitively direct. However, in **${topic}**, this violates the core execution contract.\n\n**The Correct Principle:** The accurate approach is *"${correctText}"*. ${question.explanation || ''}\n\n**Socratic Question for You:** What do you think happens to memory or state transitions when we apply "${correctText}" instead? Ask me anything below to explore together!`;
+        }
+
+        setSocraticChats(prev => ({
+            ...prev,
+            [qIdx]: [{ role: 'ai', text: initialGuidance, ts: Date.now() }]
+        }));
+    };
+
+    const sendSocraticDoubt = async (qIdx, question) => {
+        const text = socraticInput.trim();
+        if (!text || socraticLoading) return;
+        setSocraticChats(prev => ({
+            ...prev,
+            [qIdx]: [...(prev[qIdx] || []), { role: 'user', text, ts: Date.now() }]
+        }));
+        setSocraticInput('');
+        setSocraticLoading(true);
+
+        try {
+            const res = await api.post('/edusync/doubt', {
+                sessionId,
+                doubt: `[Practice Context on Question: "${question.question}"] Student asks: "${text}"`,
+                currentStageIndex: stages.findIndex(s => s.id === 'practice') !== -1 ? stages.findIndex(s => s.id === 'practice') : currentStageIndex,
+                mode: 'practice'
+            });
+            const answer = res.data?.resolution?.answer || 'Let us trace the core state transition step-by-step.';
+            setSocraticChats(prev => ({
+                ...prev,
+                [qIdx]: [...(prev[qIdx] || []), { role: 'ai', text: answer, ts: Date.now() }]
+            }));
+        } catch (_) {
+            setSocraticChats(prev => ({
+                ...prev,
+                [qIdx]: [...(prev[qIdx] || []), { role: 'ai', text: 'Connection issue — could you please rephrase your question?', ts: Date.now() }]
+            }));
+        } finally {
+            setSocraticLoading(false);
         }
     };
 
@@ -851,7 +923,7 @@ function LiveTeachingSession() {
 
                         {/* ── MODE 1: CHATGPT STYLE (CONVERSATIONAL TUTOR & BLUEPRINTS) ── */}
                         {(activeViewMode === 'chatgpt' || activeViewMode === 'content') && (
-                            <div className="space-y-5">
+                            <div className="space-y-6">
                                 {/* Mode Banner */}
                                 <div className="p-4 rounded-3xl bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border-2 border-orange-200 flex items-center justify-between">
                                     <div className="flex items-center gap-3">
@@ -860,7 +932,7 @@ function LiveTeachingSession() {
                                         </div>
                                         <div>
                                             <h3 className="text-sm font-black text-slate-900">ChatGPT Style: Conversational Tutor & Blueprints</h3>
-                                            <p className="text-xs text-slate-600 font-semibold">Instant blueprints, polyglot code traces, and interactive real-time Q&A</p>
+                                            <p className="text-xs text-slate-600 font-semibold">Structured GPT knowledge blueprint, polyglot code traces, and deep real-time Q&A</p>
                                         </div>
                                     </div>
                                     <button
@@ -873,35 +945,89 @@ function LiveTeachingSession() {
                                     </button>
                                 </div>
 
-                                {/* Full Architecture & Code Blueprint */}
-                                <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-8 shadow-sm">
-                                    <TeachingBoard
-                                        stage={stages[0] || currentStage}
-                                        sessionId={sessionId}
-                                        topic={topic}
-                                        adaptiveReExplanation={adaptiveReExplanation}
-                                        onMCQComplete={handleMCQComplete}
-                                        onWhiteboardStroke={isBroadcasting ? handleTeacherWhiteboardStroke : null}
-                                        onWhiteboardClear={isBroadcasting ? handleTeacherWhiteboardClear : null}
-                                        syncedStroke={syncedStroke}
-                                        remoteClearSignal={remoteClearSignal}
-                                    />
+                                {/* Structured GPT Knowledge Blueprint Card */}
+                                <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                                        <div className="flex items-center gap-2">
+                                            <div className="p-2 rounded-xl bg-orange-100 text-[#ea580c]">
+                                                <Sparkles size={18} />
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] font-black uppercase tracking-wider text-[#ea580c]">Executive Knowledge Blueprint</span>
+                                                <h2 className="text-xl font-black text-[#0f172a] tracking-tight">{topic}: Master Architecture & Theory</h2>
+                                            </div>
+                                        </div>
+                                        <span className="text-xs font-black uppercase tracking-wider bg-orange-50 text-orange-900 border border-orange-200 px-3 py-1 rounded-full">
+                                            GPT Architecture Model
+                                        </span>
+                                    </div>
+
+                                    {/* 1. Core Concept Theory */}
+                                    <div className="p-5 rounded-2xl bg-slate-50/80 border-2 border-slate-200 space-y-2">
+                                        <span className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                                            <BookOpen size={14} className="text-[#ea580c]" /> 1. Foundational Overview & Core Invariant
+                                        </span>
+                                        <div className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed">
+                                            <MarkdownContent text={
+                                                typeof stages[0]?.content === 'string'
+                                                    ? stages[0]?.content
+                                                    : (stages[0]?.content?.overview || stages[0]?.content?.text || stages[0]?.content?.explanation ||
+                                                       `${topic} is a cornerstone computer science discipline. It provides rigorous mathematical and computational guarantees for transforming data structures and state transitions safely at scale.`)
+                                            } />
+                                        </div>
+                                    </div>
+
+                                    {/* 2. Visual Architecture Diagram if available */}
+                                    {(stages.find(s => s.id === 'visual')?.content?.mermaidCode || stages.find(s => s.id === 'visual')?.content?.mermaid) && (
+                                        <div className="space-y-2">
+                                            <span className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                                                <Layers size={14} className="text-[#ea580c]" /> 2. Architectural Pipeline & State Model
+                                            </span>
+                                            <DiagramViewer
+                                                mermaidCode={stages.find(s => s.id === 'visual')?.content?.mermaidCode || stages.find(s => s.id === 'visual')?.content?.mermaid}
+                                                caption={`${topic} Architecture Pipeline`}
+                                            />
+                                        </div>
+                                    )}
+
+                                    {/* 3. Code Blueprint */}
+                                    {(stages.find(s => s.id === 'code')?.content?.languages || stages[0]?.content?.blueprint) && (
+                                        <div className="space-y-2">
+                                            <span className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                                                <Code2 size={14} className="text-[#ea580c]" /> 3. Implementation Code Blueprint
+                                            </span>
+                                            {stages.find(s => s.id === 'code')?.content?.languages ? (
+                                                <CodeSnippetViewer languages={stages.find(s => s.id === 'code')?.content?.languages} />
+                                            ) : (
+                                                <CodeSnippetViewer code={stages[0]?.content?.blueprint} language="cpp" title={`${topic} Blueprint`} />
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Interactive Conversational Tutor Chat Panel */}
                                 <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 shadow-sm space-y-4">
-                                    <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-                                        <Bot size={18} className="text-[#ea580c]" />
-                                        <h3 className="text-sm font-black text-slate-900">Ask Your Personal AI Tutor Anything</h3>
+                                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                                        <div className="flex items-center gap-2">
+                                            <Bot size={20} className="text-[#ea580c]" />
+                                            <div>
+                                                <h3 className="text-sm font-black text-slate-900">EduSync GPT Conversational Assistant</h3>
+                                                <p className="text-[11px] text-slate-500 font-semibold">Ask any conceptual, mathematical, code, or architectural question</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Ready
+                                        </span>
                                     </div>
 
                                     {/* Quick Socratic Prompt Chips */}
                                     <div className="flex flex-wrap gap-2">
                                         {[
-                                            "Explain this to me like I'm 5",
-                                            "Show a line-by-line dry run with numbers",
-                                            "What are the top 3 interview gotchas?",
-                                            "Give me an intuitive physical analogy"
+                                            `Explain the core architecture of ${topic}`,
+                                            `What are the different types and taxonomies of ${topic}?`,
+                                            `Show mathematical formulas & equations for ${topic}`,
+                                            `Provide production Python / C++ implementation with comments`,
+                                            `What are the top 3 interview edge cases and gotchas?`
                                         ].map((chip, idx) => (
                                             <button
                                                 key={idx}
@@ -917,26 +1043,33 @@ function LiveTeachingSession() {
 
                                     {/* Q&A Chat History */}
                                     {tutorMessages.length > 0 && (
-                                        <div className="space-y-3 max-h-96 overflow-y-auto p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                                        <div className="space-y-4 max-h-[500px] overflow-y-auto p-4 bg-slate-50 rounded-2xl border border-slate-200">
                                             {tutorMessages.map((m, idx) => (
                                                 <div
                                                     key={idx}
-                                                    className={`p-3.5 rounded-2xl text-xs ${
+                                                    className={`p-4 rounded-2xl text-xs sm:text-sm ${
                                                         m.role === 'user'
                                                             ? 'bg-[#ea580c] text-white ml-8 font-bold'
-                                                            : 'bg-white text-slate-800 mr-8 font-medium border border-slate-200 shadow-2xs leading-relaxed whitespace-pre-line'
+                                                            : 'bg-white text-slate-800 mr-8 font-medium border border-slate-200 shadow-2xs leading-relaxed'
                                                     }`}
                                                 >
                                                     {m.role === 'ai' && (
-                                                        <span className="font-black text-[#ea580c] block mb-1">EduSync Tutor:</span>
+                                                        <div className="flex items-center gap-1.5 mb-2 pb-1.5 border-b border-slate-100">
+                                                            <Bot size={14} className="text-[#ea580c]" />
+                                                            <span className="font-black text-[#ea580c] uppercase tracking-wider text-[11px]">EduSync GPT Tutor:</span>
+                                                        </div>
                                                     )}
-                                                    {m.text}
+                                                    {m.role === 'user' ? (
+                                                        <p className="whitespace-pre-line">{m.text}</p>
+                                                    ) : (
+                                                        <MarkdownContent text={m.text} />
+                                                    )}
                                                 </div>
                                             ))}
                                             {tutorLoading && (
-                                                <div className="flex items-center gap-2 p-3 text-xs font-bold text-[#ea580c]">
-                                                    <Loader2 size={14} className="animate-spin" />
-                                                    <span>Tutor is formulating pedagogical answer...</span>
+                                                <div className="flex items-center gap-2 p-3 text-xs font-bold text-[#ea580c] bg-white rounded-2xl border border-slate-200">
+                                                    <Loader2 size={15} className="animate-spin text-[#ea580c]" />
+                                                    <span>Formulating comprehensive structured answer...</span>
                                                 </div>
                                             )}
                                             <div ref={tutorEndRef} />
@@ -950,7 +1083,7 @@ function LiveTeachingSession() {
                                             value={tutorInput}
                                             onChange={e => setTutorInput(e.target.value)}
                                             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendTutorQuestion()}
-                                            placeholder={`Ask anything about ${topic}... (e.g. "Why is this better than an array?")`}
+                                            placeholder={`Ask anything about ${topic}... (e.g. "What is CNN?", "Explain binary tree types")`}
                                             className="flex-1 bg-slate-50 border-2 border-slate-200 focus:border-[#ea580c] focus:bg-white rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none transition-all"
                                         />
                                         <button
@@ -968,46 +1101,273 @@ function LiveTeachingSession() {
                             </div>
                         )}
 
-                        {/* ── MODE 2: QUESTIONS BASED STYLE (SOCRATIC DIAGNOSTIC ARENA) ── */}
-                        {activeViewMode === 'practice' && (
-                            <div className="space-y-5">
-                                {/* Mode Banner */}
-                                <div className="p-4 rounded-3xl bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border-2 border-orange-200 flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-2xl bg-[#ea580c] text-white flex items-center justify-center shadow-xs">
-                                            <Target size={18} />
+                        {/* ── MODE 2: QUESTIONS BASED STYLE (EXPLAIN → QUESTION → SOCRATIC CHAT GUIDANCE) ── */}
+                        {activeViewMode === 'practice' && (() => {
+                            const practiceStage = stages.find(s => s.id === 'practice') || currentStage;
+                            const practiceQuestions = practiceStage?.content?.questions || [];
+                            const currentQ = practiceQuestions[activePracticeQIdx] || practiceQuestions[0] || null;
+                            const isAnswered = currentQ ? practiceAnswers[activePracticeQIdx] !== undefined : false;
+                            const selectedIdx = practiceAnswers[activePracticeQIdx];
+                            const hintsCount = practiceHints[activePracticeQIdx] || 0;
+                            const hintsList = currentQ ? (currentQ.hints || [
+                                `First Principles: Reflect on the fundamental invariant of ${topic}. What must always hold true before and after this operation?`,
+                                `Strategic Elimination: Analyze each option's boundary conditions and how state changes step-by-step.`,
+                                currentQ.explanation ? `Critical Clue: ${currentQ.explanation.split('.')[0]}. Re-evaluate which choice directly satisfies this rule.` : `Critical Clue: Pay close attention to boundary termination conditions.`
+                            ]) : [];
+                            const activeChat = socraticChats[activePracticeQIdx] || [];
+
+                            return (
+                                <div className="space-y-6">
+                                    {/* Mode Banner */}
+                                    <div className="p-4 rounded-3xl bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border-2 border-orange-200 flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded-2xl bg-[#ea580c] text-white flex items-center justify-center shadow-xs">
+                                                <Target size={18} />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-sm font-black text-slate-900">Questions Style: Explain → Challenge → Socratic Guidance</h3>
+                                                <p className="text-xs text-slate-600 font-semibold">Master concepts through guided explanation, targeted questions, and interactive AI dialogue</p>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <h3 className="text-sm font-black text-slate-900">Questions Based Style: Socratic Diagnostic Arena</h3>
-                                            <p className="text-xs text-slate-600 font-semibold">Targeted challenge questions with forensic misconception diagnosis</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveViewMode('live_teacher')}
+                                            className="text-xs font-black uppercase tracking-wider text-[#ea580c] hover:underline cursor-pointer flex items-center gap-1"
+                                        >
+                                            <span>Switch to 10-Stage Lecture</span>
+                                            <ArrowRight size={12} />
+                                        </button>
+                                    </div>
+
+                                    {/* ── STEP 1: CONCEPT BRIEFING / PRIMER ── */}
+                                    <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 shadow-sm space-y-3">
+                                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#ea580c]">
+                                                <BookOpen size={16} className="text-[#ea580c]" />
+                                                <span>Step 1: Core Concept Primer & Invariant Rules</span>
+                                            </div>
+                                            <span className="text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-900 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                                                Read Before Solving
+                                            </span>
+                                        </div>
+                                        <div className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed">
+                                            <MarkdownContent text={
+                                                typeof stages[0]?.content === 'string'
+                                                    ? stages[0]?.content
+                                                    : (stages[0]?.content?.overview || stages[0]?.content?.explanation ||
+                                                       `Before tackling this diagnostic question, remember the core invariant of **${topic}**: Verify your boundary conditions, understand how memory and state mutate at each step, and ensure all preconditions are validated before state commits.`)
+                                            } />
                                         </div>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveViewMode('live_teacher')}
-                                        className="text-xs font-black uppercase tracking-wider text-[#ea580c] hover:underline cursor-pointer flex items-center gap-1"
-                                    >
-                                        <span>Switch to 10-Stage Lecture</span>
-                                        <ArrowRight size={12} />
-                                    </button>
-                                </div>
 
-                                {/* Diagnostic Question Arena Card */}
-                                <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-8 shadow-sm">
-                                    <TeachingBoard
-                                        stage={stages.find(s => s.id === 'practice') || currentStage}
-                                        sessionId={sessionId}
-                                        topic={topic}
-                                        adaptiveReExplanation={adaptiveReExplanation}
-                                        onMCQComplete={handleMCQComplete}
-                                        onWhiteboardStroke={isBroadcasting ? handleTeacherWhiteboardStroke : null}
-                                        onWhiteboardClear={isBroadcasting ? handleTeacherWhiteboardClear : null}
-                                        syncedStroke={syncedStroke}
-                                        remoteClearSignal={remoteClearSignal}
-                                    />
+                                    {/* ── STEP 2: TARGETED QUESTION WITH KAHOOT-STYLE CHOICES ── */}
+                                    {currentQ ? (
+                                        <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-black uppercase tracking-wider text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                                                        Question {activePracticeQIdx + 1} of {practiceQuestions.length}
+                                                    </span>
+                                                    <span className="text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-900 border border-blue-200 px-2.5 py-0.5 rounded-full">
+                                                        Step 2: Diagnostic Challenge
+                                                    </span>
+                                                </div>
+
+                                                {/* Progressive Hint Stepper Button */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handlePracticeRequestHint(activePracticeQIdx)}
+                                                    disabled={isAnswered || hintsCount >= 3}
+                                                    className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                                                        hintsCount >= 3
+                                                            ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                                                            : hintsCount > 0
+                                                                ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-2xs'
+                                                                : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                                                    }`}
+                                                >
+                                                    <Lightbulb size={13} className={hintsCount > 0 ? 'text-amber-600 fill-amber-500' : 'text-amber-500'} />
+                                                    <span>
+                                                        {hintsCount === 0 ? 'Need a Hint?' : hintsCount === 1 ? 'Next Hint (2/3)' : hintsCount === 2 ? 'Final Clue (3/3)' : 'All 3 Hints Unlocked'}
+                                                    </span>
+                                                </button>
+                                            </div>
+
+                                            {/* Progressive Hint Stepper Card */}
+                                            {hintsCount > 0 && (
+                                                <div className="p-4 rounded-2xl bg-amber-50/90 border-2 border-amber-200/90 space-y-2">
+                                                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-900 block">
+                                                        Progressive Scaffolding Hints ({hintsCount}/3)
+                                                    </span>
+                                                    {hintsCount >= 1 && (
+                                                        <div className="p-2.5 rounded-xl bg-white border border-amber-200 text-xs text-slate-800 font-medium">
+                                                            <strong className="text-amber-800">Tier 1 (Intuition):</strong> {hintsList[0]}
+                                                        </div>
+                                                    )}
+                                                    {hintsCount >= 2 && (
+                                                        <div className="p-2.5 rounded-xl bg-white border border-amber-200 text-xs text-slate-800 font-medium">
+                                                            <strong className="text-amber-800">Tier 2 (Invariant):</strong> {hintsList[1]}
+                                                        </div>
+                                                    )}
+                                                    {hintsCount >= 3 && (
+                                                        <div className="p-2.5 rounded-xl bg-white border border-amber-200 text-xs text-slate-800 font-medium">
+                                                            <strong className="text-amber-800">Tier 3 (Key Clue):</strong> {hintsList[2]}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            <h3 className="text-base sm:text-lg font-black text-[#0f172a] leading-snug">
+                                                {currentQ.question}
+                                            </h3>
+
+                                            {/* Kahoot Chunky Tactile Option Grid */}
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                {currentQ.options?.map((opt, optIdx) => {
+                                                    const isSelected = selectedIdx === optIdx;
+                                                    const isCorrect = optIdx === currentQ.correctIndex;
+                                                    const theme = KAHOOT_OPTION_THEMES[optIdx % 4];
+                                                    const ShapeIcon = theme.icon;
+
+                                                    let btnClass = 'bg-white border-2 border-slate-200 text-slate-800 hover:border-slate-800 hover:bg-slate-50 hover:shadow-md active:scale-[0.98]';
+                                                    if (isAnswered) {
+                                                        if (isCorrect) {
+                                                            btnClass = 'bg-emerald-600 border-2 border-emerald-700 text-white shadow-md scale-[1.01]';
+                                                        } else if (isSelected) {
+                                                            btnClass = 'bg-rose-600 border-2 border-rose-700 text-white shadow-md';
+                                                        } else {
+                                                            btnClass = 'bg-slate-100 border-2 border-slate-200 text-slate-400 opacity-50 grayscale';
+                                                        }
+                                                    }
+
+                                                    return (
+                                                        <button
+                                                            key={optIdx}
+                                                            disabled={isAnswered}
+                                                            onClick={() => handlePracticeSelectAnswer(activePracticeQIdx, optIdx, currentQ)}
+                                                            className={`px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-black text-left transition-all flex items-center gap-3 cursor-pointer disabled:cursor-default ${btnClass}`}
+                                                            style={isAnswered && isCorrect ? { backgroundColor: '#059669', color: '#ffffff' } : isAnswered && isSelected ? { backgroundColor: '#e11d48', color: '#ffffff' } : {}}
+                                                        >
+                                                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                                                                isAnswered ? (isCorrect || isSelected ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-400') : `${theme.bg} text-white`
+                                                            }`}>
+                                                                <ShapeIcon size={16} fill="currentColor" strokeWidth={0} />
+                                                            </div>
+                                                            <span className="leading-snug flex-1 select-text">{opt}</span>
+                                                            {isAnswered && isCorrect && <CheckCircle size={18} className="shrink-0 text-white" />}
+                                                            {isAnswered && isSelected && !isCorrect && <XCircle size={18} className="shrink-0 text-white" />}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            {/* ── STEP 3: INTERACTIVE SOCRATIC GUIDANCE CHAT ── */}
+                                            {isAnswered && (
+                                                <div className="pt-4 border-t-2 border-slate-100 space-y-4">
+                                                    <div className="flex items-center gap-2">
+                                                        <Bot size={18} className="text-[#ea580c]" />
+                                                        <span className="text-xs font-black uppercase tracking-wider text-[#ea580c]">
+                                                            Step 3: Interactive Socratic Guidance & Dialogue
+                                                        </span>
+                                                    </div>
+
+                                                    {/* Socratic Chat Thread for this Question */}
+                                                    <div className="space-y-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                                                        {activeChat.map((msg, mIdx) => (
+                                                            <div
+                                                                key={mIdx}
+                                                                className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                                                                    msg.role === 'user'
+                                                                        ? 'bg-[#ea580c] text-white ml-8 font-bold'
+                                                                        : 'bg-white text-slate-800 mr-8 font-medium border border-slate-200 shadow-2xs'
+                                                                }`}
+                                                            >
+                                                                {msg.role === 'ai' ? (
+                                                                    <MarkdownContent text={msg.text} />
+                                                                ) : (
+                                                                    <p className="whitespace-pre-line">{msg.text}</p>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                        {socraticLoading && (
+                                                            <div className="flex items-center gap-2 p-3 text-xs font-bold text-[#ea580c] bg-white rounded-xl border border-slate-200">
+                                                                <Loader2 size={14} className="animate-spin" />
+                                                                <span>Socratic AI is formulating guidance...</span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Socratic Chat Input */}
+                                                    <div className="flex items-center gap-2">
+                                                        <input
+                                                            type="text"
+                                                            value={socraticInput}
+                                                            onChange={e => setSocraticInput(e.target.value)}
+                                                            onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendSocraticDoubt(activePracticeQIdx, currentQ)}
+                                                            placeholder={`Ask why an option failed or request another analogy...`}
+                                                            className="flex-1 bg-white border-2 border-slate-200 focus:border-[#ea580c] rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none transition-all"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => sendSocraticDoubt(activePracticeQIdx, currentQ)}
+                                                            disabled={socraticLoading || !socraticInput.trim()}
+                                                            className="px-4 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                                                            style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                                        >
+                                                            {socraticLoading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                                                            <span>Send</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Stepper Navigation between Practice Questions */}
+                                            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                                                <button
+                                                    type="button"
+                                                    disabled={activePracticeQIdx === 0}
+                                                    onClick={() => setActivePracticeQIdx(i => Math.max(0, i - 1))}
+                                                    className="px-4 py-2 rounded-xl border-2 border-slate-200 text-slate-700 text-xs font-black uppercase tracking-wider hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                                                >
+                                                    <ArrowLeft size={14} /> Previous Question
+                                                </button>
+
+                                                <div className="flex items-center gap-1.5">
+                                                    {practiceQuestions.map((_, dotIdx) => (
+                                                        <button
+                                                            key={dotIdx}
+                                                            onClick={() => setActivePracticeQIdx(dotIdx)}
+                                                            className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${
+                                                                dotIdx === activePracticeQIdx
+                                                                    ? 'bg-[#ea580c] scale-125'
+                                                                    : practiceAnswers[dotIdx] !== undefined
+                                                                        ? 'bg-emerald-500'
+                                                                        : 'bg-slate-300'
+                                                            }`}
+                                                            title={`Go to Question ${dotIdx + 1}`}
+                                                        />
+                                                    ))}
+                                                </div>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={activePracticeQIdx >= practiceQuestions.length - 1}
+                                                    onClick={() => setActivePracticeQIdx(i => Math.min(practiceQuestions.length - 1, i + 1))}
+                                                    className="px-4 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                                                    style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                                >
+                                                    <span>Next Question</span> <ArrowRight size={14} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="p-8 bg-white rounded-3xl border-2 border-slate-200 text-center text-slate-500 text-sm font-bold">
+                                            Generating interactive diagnostic questions for {topic}...
+                                        </div>
+                                    )}
                                 </div>
-                            </div>
-                        )}
+                            );
+                        })()}
 
                         {/* ── MODE 3: LIVE TEACHING STYLE (10-STAGE MULTIMODAL CLASSROOM) ── */}
                         {activeViewMode === 'live_teacher' && (
@@ -1214,6 +1574,144 @@ function LiveTeachingSession() {
             </AnimatePresence>
         </div>
     );
+}
+
+// ── Helper Components & Formatters for Rich Multimodal EduSync ──
+
+const KAHOOT_OPTION_THEMES = [
+    { icon: Triangle, color: '#e21b3c', bg: 'bg-[#e21b3c]' },
+    { icon: Diamond,  color: '#1368ce', bg: 'bg-[#1368ce]' },
+    { icon: Circle,   color: '#d89e00', bg: 'bg-[#d89e00]' },
+    { icon: Square,   color: '#26890c', bg: 'bg-[#26890c]' }
+];
+
+function MarkdownContent({ text = '' }) {
+    if (!text) return null;
+
+    // Split text into code blocks and prose
+    const parts = text.split(/(```[\s\S]*?```)/g);
+
+    return (
+        <div className="space-y-3 text-slate-800 leading-relaxed text-xs sm:text-sm">
+            {parts.map((part, pIdx) => {
+                if (part.startsWith('```')) {
+                    const firstLineEnd = part.indexOf('\n');
+                    const lang = part.substring(3, firstLineEnd).trim().toLowerCase();
+                    const code = part.substring(firstLineEnd + 1, part.length - 3).trim();
+
+                    if (lang === 'mermaid') {
+                        return (
+                            <div key={pIdx} className="my-3 rounded-2xl overflow-hidden border border-slate-200 bg-white p-2">
+                                <DiagramViewer mermaidCode={code} caption="Visual Architecture Model" />
+                            </div>
+                        );
+                    }
+
+                    return (
+                        <div key={pIdx} className="my-3 rounded-2xl overflow-hidden border border-slate-800 shadow-sm">
+                            <CodeSnippetViewer
+                                code={code}
+                                language={lang || 'python'}
+                                title={lang ? `${lang.toUpperCase()} Implementation` : 'Code Block'}
+                            />
+                        </div>
+                    );
+                }
+
+                // Process prose lines
+                const lines = part.split('\n');
+                return (
+                    <div key={pIdx} className="space-y-1.5">
+                        {lines.map((line, lIdx) => {
+                            const trimmed = line.trim();
+                            if (!trimmed) return <div key={lIdx} className="h-1" />;
+
+                            if (trimmed.startsWith('### ')) {
+                                return (
+                                    <h3 key={lIdx} className="text-sm sm:text-base font-black text-slate-900 pt-2 border-b border-slate-100 pb-1">
+                                        {trimmed.slice(4)}
+                                    </h3>
+                                );
+                            }
+                            if (trimmed.startsWith('#### ')) {
+                                return (
+                                    <h4 key={lIdx} className="text-xs sm:text-sm font-black text-[#ea580c] pt-1">
+                                        {trimmed.slice(5)}
+                                    </h4>
+                                );
+                            }
+                            if (trimmed.startsWith('## ')) {
+                                return (
+                                    <h2 key={lIdx} className="text-base sm:text-lg font-black text-slate-950 pt-2 border-b border-slate-200 pb-1">
+                                        {trimmed.slice(3)}
+                                    </h2>
+                                );
+                            }
+                            if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                                return (
+                                    <div key={lIdx} className="flex items-start gap-2 ml-2">
+                                        <span className="text-[#ea580c] font-black mt-0.5">•</span>
+                                        <span className="flex-1 font-medium text-slate-800">
+                                            {renderFormattedSpan(trimmed.slice(2))}
+                                        </span>
+                                    </div>
+                                );
+                            }
+                            if (/^\d+\.\s/.test(trimmed)) {
+                                const match = trimmed.match(/^(\d+)\.\s(.*)/);
+                                return (
+                                    <div key={lIdx} className="flex items-start gap-2 ml-2">
+                                        <span className="text-[#ea580c] font-black">{match[1]}.</span>
+                                        <span className="flex-1 font-medium text-slate-800">
+                                            {renderFormattedSpan(match[2])}
+                                        </span>
+                                    </div>
+                                );
+                            }
+
+                            return (
+                                <p key={lIdx} className="font-medium text-slate-800">
+                                    {renderFormattedSpan(line)}
+                                </p>
+                            );
+                        })}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function renderFormattedSpan(text) {
+    if (!text) return null;
+    const parts = text.split(/(\*\*.*?\*\*|`.*?`|\$\$.*?\$\$|\$.*?\$)/g);
+    return parts.map((chunk, idx) => {
+        if (chunk.startsWith('**') && chunk.endsWith('**')) {
+            return <strong key={idx} className="font-black text-slate-950">{chunk.slice(2, -2)}</strong>;
+        }
+        if (chunk.startsWith('`') && chunk.endsWith('`')) {
+            return (
+                <code key={idx} className="px-1.5 py-0.5 rounded-md bg-slate-100 text-orange-950 font-mono text-[11px] font-bold border border-slate-200">
+                    {chunk.slice(1, -1)}
+                </code>
+            );
+        }
+        if (chunk.startsWith('$$') && chunk.endsWith('$$')) {
+            return (
+                <span key={idx} className="block my-2 p-2 bg-slate-900 text-emerald-300 font-mono text-center rounded-xl font-bold shadow-xs">
+                    {chunk.slice(2, -2)}
+                </span>
+            );
+        }
+        if (chunk.startsWith('$') && chunk.endsWith('$')) {
+            return (
+                <span key={idx} className="px-1 py-0.5 bg-amber-50 text-amber-950 font-mono font-bold rounded-sm border border-amber-200 text-[11px]">
+                    {chunk.slice(1, -1)}
+                </span>
+            );
+        }
+        return chunk;
+    });
 }
 
 export default LiveTeachingSession;

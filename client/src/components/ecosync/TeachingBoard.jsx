@@ -101,14 +101,48 @@ function TeachingBoard({
     const { id: stageId, title, pedagogy, voiceNarration, content = {} } = stage;
     const StageIcon = STAGE_ICONS[stageId] || BookOpen;
 
-    // Defensive normalization of content fields across template versions
+    // Defensive normalization of content fields across template versions & LLM outputs
+    const rawTextContent = typeof content === 'string' ? content : (content.overview || content.text || content.explanation || content.description || '');
     const physicalAnalogy = content.physicalAnalogy || (content.analogyTitle ? { title: content.analogyTitle, story: content.analogyDescription } : null);
     const conceptMapping = content.conceptMapping || content.conceptMappingTable?.map(m => ({
         realWorld: m.realWorld,
         technical: m.csConcept || m.technical,
         whyItWorks: m.whyItWorks || m.whyItMirrorsIt || '1-to-1 computational mapping'
     })) || [];
-    const mermaidDiagram = content.mermaid || content.mermaidCode;
+    
+    // Auto-synthesize diagrams for visual concepts if omitted
+    const topicLower = (topic || '').toLowerCase();
+    const fallbackTreeMermaid = `graph TD
+    Root["Root: 10"] --> Left["Left Child: 5"]
+    Root --> Right["Right Child: 15"]
+    Left --> L1["Leaf: 2"]
+    Left --> L2["Leaf: 8"]
+    Right --> R1["Leaf: 12"]
+    Right --> R2["Leaf: 20"]
+    style Root fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    style Left fill:#3b82f6,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
+    style Right fill:#3b82f6,stroke:#1d4ed8,stroke-width:2px,color:#ffffff`;
+
+    const fallbackDeepLearningMermaid = `graph LR
+    Input["Input Tensor\n(H x W x C)"] --> Conv["Conv Layer\n(Feature Extraction)"]
+    Conv --> Act["ReLU Activation\nmax(0, x)"]
+    Act --> Pool["Max Pooling\n(Downsampling)"]
+    Pool --> Dense["Dense Layer\n(Feature Combinations)"]
+    Dense --> Softmax["Softmax Layer\n(Class Probabilities)"]
+    style Input fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff
+    style Conv fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
+    style Act fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#ffffff
+    style Pool fill:#8b5cf6,stroke:#7c3aed,stroke-width:2px,color:#ffffff
+    style Softmax fill:#10b981,stroke:#059669,stroke-width:2px,color:#ffffff`;
+
+    let mermaidDiagram = content.mermaid || content.mermaidCode;
+    if (!mermaidDiagram && (stageId === 'visual' || stageId === 'fundamentals')) {
+        if (topicLower.includes('tree') || topicLower.includes('bst')) {
+            mermaidDiagram = fallbackTreeMermaid;
+        } else if (topicLower.includes('deep') || topicLower.includes('neural') || topicLower.includes('cnn')) {
+            mermaidDiagram = fallbackDeepLearningMermaid;
+        }
+    }
     const tieredProblems = content.tieredProblems || content.problems?.map(p => ({
         title: p.title,
         difficulty: (p.level || p.difficulty || 'basic').toLowerCase().replace('level ', '').replace(':', '').trim(),
@@ -269,6 +303,32 @@ function TeachingBoard({
                         </div>
                     )}
                 </motion.div>
+            )}
+
+            {/* ── Universal Structured Concept Card (Ensures Content is NEVER Blank) ── */}
+            {rawTextContent && (
+                <div className="p-6 rounded-3xl bg-gradient-to-br from-white via-slate-50 to-orange-50/40 border-2 border-slate-200 shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
+                        <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#ea580c]">
+                            <BookOpen size={16} className="text-[#ea580c]" />
+                            <span>Core Instructional Theory & Architecture</span>
+                        </div>
+                        <span className="text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-900 border border-orange-200 px-2.5 py-0.5 rounded-full">
+                            Pedagogy: {pedagogy || 'W3Schools Standard'}
+                        </span>
+                    </div>
+                    <div className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed whitespace-pre-line space-y-2.5">
+                        {rawTextContent}
+                    </div>
+                </div>
+            )}
+
+            {/* ── Interactive Architecture Diagram (For Fundamentals when diagram exists) ── */}
+            {mermaidDiagram && stageId === 'fundamentals' && (
+                <div className="space-y-3">
+                    <SectionLabel icon={Compass}>Interactive Visual Architecture & State Diagram</SectionLabel>
+                    <DiagramViewer mermaidCode={mermaidDiagram} caption={content.diagramCaption || `${topic}: Architecture Model`} />
+                </div>
             )}
 
             {/* ── 1. FUNDAMENTALS ── */}
