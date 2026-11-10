@@ -424,14 +424,14 @@ export default function WhiteboardCanvas({
             {/* ── Floating Whiteboard Controls Header ── */}
             <div className="flex flex-wrap items-center justify-between gap-2 p-2 sm:p-2.5 rounded-2xl bg-white/95 backdrop-blur-md border-2 border-slate-200 shadow-sm mb-4 sticky top-1 z-30">
                 <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-                    {/* Mode Toggle Button */}
+                    {/* Mode Toggle Button — Kahoot 3D Chunky */}
                     <button
                         type="button"
                         onClick={() => setIsDrawingMode(!isDrawingMode)}
-                        className={`px-3 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer border ${
+                        className={`px-3.5 py-1.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                             isDrawingMode
-                                ? 'bg-[#ea580c] text-white border-[#ea580c] shadow-xs'
-                                : 'bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-900 border-slate-200'
+                                ? 'bg-[#ea580c] text-white border-b-4 border-[#9a3412] active:translate-y-0.5 shadow-xs'
+                                : 'bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-900 border-2 border-slate-200 border-b-4 border-b-slate-300 hover:border-orange-300 hover:border-b-orange-400 active:translate-y-0.5 shadow-2xs'
                         }`}
                         style={isDrawingMode ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                     >

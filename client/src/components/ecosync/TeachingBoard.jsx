@@ -664,15 +664,15 @@ function TeachingBoard({
                                         const theme = KAHOOT_OPTION_THEMES[optIdx % 4];
                                         const ShapeIcon = theme.icon;
 
-                                        // Kahoot chunky tactile answer styling
-                                        let btnClass = 'bg-white border-2 border-slate-200 text-slate-800 hover:border-slate-800 hover:bg-slate-50 hover:shadow-md active:scale-[0.98]';
+                                        // Kahoot chunky tactile answer styling — 3D Press Buttons
+                                        let btnClass = 'bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-900 hover:bg-slate-50 hover:border-slate-300 hover:border-b-slate-400 active:translate-y-1 active:border-b-2 shadow-xs';
                                         if (answered) {
                                             if (isCorrect) {
-                                                btnClass = 'bg-emerald-600 border-2 border-emerald-700 text-white shadow-md scale-[1.01]';
+                                                btnClass = 'bg-emerald-600 border-2 border-emerald-700 border-b-4 border-b-emerald-800 text-white shadow-md';
                                             } else if (isSelected) {
-                                                btnClass = 'bg-rose-600 border-2 border-rose-700 text-white shadow-md';
+                                                btnClass = 'bg-rose-600 border-2 border-rose-700 border-b-4 border-b-rose-800 text-white shadow-md';
                                             } else {
-                                                btnClass = 'bg-slate-100 border-2 border-slate-200 text-slate-400 opacity-50 grayscale';
+                                                btnClass = 'bg-slate-100 border-2 border-slate-200 border-b-2 border-b-slate-300 text-slate-400 opacity-40 grayscale cursor-not-allowed';
                                             }
                                         }
 
@@ -681,17 +681,17 @@ function TeachingBoard({
                                                 key={optIdx}
                                                 disabled={answered}
                                                 onClick={() => handleMCQAnswer(question, optIdx)}
-                                                className={`px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-black text-left transition-all flex items-center gap-3 cursor-pointer disabled:cursor-default ${btnClass}`}
+                                                className={`px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-black text-left transition-all flex items-center gap-3.5 cursor-pointer disabled:cursor-default ${btnClass}`}
                                                 style={answered && isCorrect ? { backgroundColor: '#059669', color: '#ffffff' } : answered && isSelected ? { backgroundColor: '#e11d48', color: '#ffffff' } : {}}
                                             >
-                                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${
                                                     answered ? (isCorrect || isSelected ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-400') : `${theme.bg} text-white`
                                                 }`}>
-                                                    <ShapeIcon size={16} fill="currentColor" strokeWidth={0} />
+                                                    <ShapeIcon size={18} fill="currentColor" strokeWidth={0} />
                                                 </div>
                                                 <span className="leading-snug flex-1 select-text">{opt}</span>
-                                                {answered && isCorrect && <CheckCircle size={18} className="shrink-0 text-white" />}
-                                                {answered && isSelected && !isCorrect && <XCircle size={18} className="shrink-0 text-white" />}
+                                                {answered && isCorrect && <CheckCircle size={20} className="shrink-0 text-white" />}
+                                                {answered && isSelected && !isCorrect && <XCircle size={20} className="shrink-0 text-white" />}
                                             </button>
                                         );
                                     })}

@@ -89,26 +89,6 @@ function ConceptRadar({ radar = {}, className = '' }) {
                     </div>
                 </div>
             )}
-
-            {/* Downstream Next Concepts */}
-            {nextConcepts.length > 0 && (
-                <div className="space-y-2 pt-1 border-t border-slate-100">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-[#334155]">Next Concepts</p>
-                    <div className="space-y-1.5">
-                        {nextConcepts.map((c, i) => (
-                            <div
-                                key={typeof c === 'string' ? c : c.id || i}
-                                className="flex items-center justify-between text-xs px-3 py-2 rounded-2xl bg-orange-50/50 hover:bg-orange-50 border border-orange-200/80 transition-all"
-                            >
-                                <span className="text-[#0f172a] font-bold truncate mr-2">
-                                    {typeof c === 'string' ? c : c.name || c.id || 'Related concept'}
-                                </span>
-                                <ArrowRight size={12} className="text-orange-600 shrink-0" />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

@@ -767,7 +767,7 @@ function LiveTeachingSession() {
                     <div className="flex items-center gap-3 min-w-0">
                         <button
                             onClick={() => { stop(); navigate('/edusync'); }}
-                            className="p-2.5 rounded-2xl text-slate-500 hover:text-orange-600 hover:bg-orange-50 border border-transparent hover:border-orange-200 transition-all cursor-pointer"
+                            className="p-2.5 rounded-2xl bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 hover:text-[#ea580c] hover:bg-orange-50 hover:border-orange-300 hover:border-b-orange-400 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-xs"
                             title="Back to EduSync Hub"
                         >
                             <ArrowLeft size={18} />
@@ -789,15 +789,15 @@ function LiveTeachingSession() {
 
                     {/* ── Mode Tabs & Broadcast Center ── */}
                     <div className="flex items-center gap-2">
-                        {/* 3 Mode Switcher Tabs */}
-                        <div className="hidden md:flex items-center p-1 bg-slate-100 border-2 border-slate-200 rounded-2xl gap-1 shrink-0">
+                        {/* 3 Mode Switcher Tabs — Kahoot 3D Chunky Style */}
+                        <div className="hidden md:flex items-center p-1 bg-slate-100/90 border-2 border-slate-200 rounded-2xl gap-1.5 shrink-0 shadow-2xs">
                             <button
                                 type="button"
                                 onClick={() => { setActiveViewMode('chatgpt'); stop(); }}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                                className={`px-3.5 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                                     activeViewMode === 'chatgpt' || activeViewMode === 'content'
-                                        ? 'bg-[#ea580c] text-white shadow-xs'
-                                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                                        ? 'bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 shadow-sm'
+                                        : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-2 border-slate-200 border-b-4 border-b-slate-300 active:translate-y-1 active:border-b-2'
                                 }`}
                                 style={activeViewMode === 'chatgpt' || activeViewMode === 'content' ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                             >
@@ -807,10 +807,10 @@ function LiveTeachingSession() {
                             <button
                                 type="button"
                                 onClick={() => { setActiveViewMode('live_teacher'); }}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                                className={`px-3.5 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                                     activeViewMode === 'live_teacher'
-                                        ? 'bg-[#ea580c] text-white shadow-xs'
-                                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                                        ? 'bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 shadow-sm'
+                                        : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-2 border-slate-200 border-b-4 border-b-slate-300 active:translate-y-1 active:border-b-2'
                                 }`}
                                 style={activeViewMode === 'live_teacher' ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                             >
@@ -825,10 +825,10 @@ function LiveTeachingSession() {
                                     if (practiceIdx !== -1) goToStage(practiceIdx);
                                     stop();
                                 }}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                                className={`px-3.5 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                                     activeViewMode === 'practice'
-                                        ? 'bg-[#ea580c] text-white shadow-xs'
-                                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                                        ? 'bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 shadow-sm'
+                                        : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-2 border-slate-200 border-b-4 border-b-slate-300 active:translate-y-1 active:border-b-2'
                                 }`}
                                 style={activeViewMode === 'practice' ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                             >
@@ -855,7 +855,7 @@ function LiveTeachingSession() {
                                 </span>
                                 <button
                                     onClick={handleEndBroadcast}
-                                    className="ml-1 px-2 py-0.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-black text-[10px] uppercase tracking-wider cursor-pointer"
+                                    className="ml-1 px-2.5 py-1 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-[10px] uppercase tracking-wider border-b-2 border-red-800 active:translate-y-0.5 cursor-pointer"
                                 >
                                     End
                                 </button>
@@ -870,10 +870,10 @@ function LiveTeachingSession() {
                         ) : (
                             <button
                                 onClick={handleStartBroadcast}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-orange-50 hover:bg-orange-100 border-2 border-orange-200 text-orange-900 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs"
+                                className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#e21b3c] hover:bg-[#b8142f] text-white border-b-4 border-[#8e0e22] text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm active:translate-y-1 active:border-b-0"
                                 title="Broadcast live lecture to classroom students"
                             >
-                                <Radio size={14} className="text-[#ea580c]" />
+                                <Radio size={14} className="text-white" />
                                 <span className="hidden sm:inline">Broadcast</span>
                             </button>
                         )}
@@ -881,7 +881,7 @@ function LiveTeachingSession() {
                         {/* Export Study Guide Markdown */}
                         <button
                             onClick={handleExportStudyGuide}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-orange-50 border-2 border-slate-200 hover:border-orange-300 text-slate-700 hover:text-orange-900 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs"
+                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 hover:text-orange-900 border-2 border-slate-200 border-b-4 border-b-slate-300 hover:border-orange-300 hover:border-b-orange-400 active:translate-y-1 active:border-b-2 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-xs"
                             title="Export full 10-stage Study Guide to Markdown (Ctrl+E)"
                         >
                             <Download size={14} />
@@ -891,7 +891,7 @@ function LiveTeachingSession() {
                         {/* Shortcuts Modal Trigger */}
                         <button
                             onClick={() => setShowShortcutsModal(true)}
-                            className="p-2 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 transition-all cursor-pointer"
+                            className="p-2.5 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-xs"
                             title="Keyboard Shortcuts (?)"
                         >
                             <HelpCircle size={15} />
@@ -900,9 +900,9 @@ function LiveTeachingSession() {
                         {/* Finish Session */}
                         <button
                             onClick={handleFinishSession}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-2xs"
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#d89e00] hover:bg-[#b58500] text-white border-b-4 border-[#946c00] active:translate-y-1 active:border-b-0 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm"
                         >
-                            <Trophy size={14} className="text-amber-700" />
+                            <Trophy size={14} className="text-white" />
                             <span>Finish</span>
                         </button>
                     </div>
@@ -911,15 +911,17 @@ function LiveTeachingSession() {
 
             {/* ── Main Layout ── */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24">
-                <div className="flex gap-6 items-start">
+                <div className={`flex gap-6 items-start ${activeViewMode !== 'live_teacher' ? 'justify-center' : ''}`}>
 
-                    {/* ── Left: Concept Radar (hidden on mobile) ── */}
-                    <div className="hidden lg:block w-72 shrink-0 sticky top-20">
-                        <ConceptRadar radar={session?.prerequisites} />
-                    </div>
+                    {/* ── Left: Concept Radar (ONLY in Live Teaching mode) ── */}
+                    {activeViewMode === 'live_teacher' && (
+                        <div className="hidden lg:block w-72 shrink-0 sticky top-20">
+                            <ConceptRadar radar={session?.prerequisites} />
+                        </div>
+                    )}
 
                     {/* ── Center: Mode-Aware Content Renderer ── */}
-                    <div className="flex-1 min-w-0 space-y-5">
+                    <div className={`flex-1 min-w-0 space-y-5 ${activeViewMode === 'chatgpt' ? 'max-w-4xl w-full mx-auto' : activeViewMode === 'practice' ? 'max-w-3xl w-full mx-auto' : ''}`}>
 
                         {/* ── MODE 1: CHATGPT STYLE (CONVERSATIONAL TUTOR & BLUEPRINTS) ── */}
                         {(activeViewMode === 'chatgpt' || activeViewMode === 'content') && (
@@ -938,7 +940,7 @@ function LiveTeachingSession() {
                                     <button
                                         type="button"
                                         onClick={() => setActiveViewMode('live_teacher')}
-                                        className="text-xs font-black uppercase tracking-wider text-[#ea580c] hover:underline cursor-pointer flex items-center gap-1"
+                                        className="px-3.5 py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-[#ea580c] border-2 border-orange-200 border-b-4 border-b-orange-300 active:translate-y-1 active:border-b-2 font-black text-xs uppercase tracking-wider cursor-pointer flex items-center gap-1.5 transition-all shadow-xs"
                                     >
                                         <span>Switch to 10-Stage Lecture</span>
                                         <ArrowRight size={12} />
@@ -1020,8 +1022,8 @@ function LiveTeachingSession() {
                                         </span>
                                     </div>
 
-                                    {/* Quick Socratic Prompt Chips */}
-                                    <div className="flex flex-wrap gap-2">
+                                    {/* Quick Socratic Prompt Chips — Kahoot Chunky Tactile */}
+                                    <div className="flex flex-wrap gap-2.5">
                                         {[
                                             `Explain the core architecture of ${topic}`,
                                             `What are the different types and taxonomies of ${topic}?`,
@@ -1034,9 +1036,9 @@ function LiveTeachingSession() {
                                                 type="button"
                                                 onClick={() => sendTutorQuestion(chip)}
                                                 disabled={tutorLoading}
-                                                className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-900 border border-slate-200 hover:border-orange-300 transition-all cursor-pointer"
+                                                className="px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-900 border-2 border-slate-200 border-b-4 border-b-slate-300 hover:border-orange-300 hover:border-b-orange-400 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-2xs"
                                             >
-                                                <span className="inline-flex items-center gap-1.5"><Sparkles size={12} className="text-amber-500" /> {chip}</span>
+                                                <span className="inline-flex items-center gap-1.5"><Sparkles size={12} className="text-[#ea580c]" /> {chip}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -1084,13 +1086,13 @@ function LiveTeachingSession() {
                                             onChange={e => setTutorInput(e.target.value)}
                                             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendTutorQuestion()}
                                             placeholder={`Ask anything about ${topic}... (e.g. "What is CNN?", "Explain binary tree types")`}
-                                            className="flex-1 bg-slate-50 border-2 border-slate-200 focus:border-[#ea580c] focus:bg-white rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none transition-all"
+                                            className="flex-1 bg-slate-50 border-2 border-slate-200 focus:border-[#ea580c] focus:bg-white rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none transition-all shadow-inner"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => sendTutorQuestion()}
                                             disabled={tutorLoading || !tutorInput.trim()}
-                                            className="px-5 py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                                            className="px-6 py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
                                             style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
                                         >
                                             {tutorLoading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
@@ -1132,7 +1134,7 @@ function LiveTeachingSession() {
                                         <button
                                             type="button"
                                             onClick={() => setActiveViewMode('live_teacher')}
-                                            className="text-xs font-black uppercase tracking-wider text-[#ea580c] hover:underline cursor-pointer flex items-center gap-1"
+                                            className="px-3.5 py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-[#ea580c] border-2 border-orange-200 border-b-4 border-b-orange-300 active:translate-y-1 active:border-b-2 font-black text-xs uppercase tracking-wider cursor-pointer flex items-center gap-1.5 transition-all shadow-xs"
                                         >
                                             <span>Switch to 10-Stage Lecture</span>
                                             <ArrowRight size={12} />
@@ -1173,17 +1175,17 @@ function LiveTeachingSession() {
                                                     </span>
                                                 </div>
 
-                                                {/* Progressive Hint Stepper Button */}
+                                                {/* Progressive Hint Stepper Button — Kahoot 3D Chunky */}
                                                 <button
                                                     type="button"
                                                     onClick={() => handlePracticeRequestHint(activePracticeQIdx)}
                                                     disabled={isAnswered || hintsCount >= 3}
-                                                    className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                                                    className={`px-4 py-1.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                                                         hintsCount >= 3
-                                                            ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                                                            ? 'bg-slate-100 text-slate-400 border-2 border-slate-200 border-b-2 border-b-slate-300 cursor-not-allowed'
                                                             : hintsCount > 0
-                                                                ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-2xs'
-                                                                : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                                                                ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 border-b-4 border-b-amber-400 active:translate-y-1 active:border-b-2 shadow-xs'
+                                                                : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-200 border-b-4 border-b-amber-300 active:translate-y-1 active:border-b-2 shadow-2xs'
                                                     }`}
                                                 >
                                                     <Lightbulb size={13} className={hintsCount > 0 ? 'text-amber-600 fill-amber-500' : 'text-amber-500'} />
@@ -1221,22 +1223,22 @@ function LiveTeachingSession() {
                                                 {currentQ.question}
                                             </h3>
 
-                                            {/* Kahoot Chunky Tactile Option Grid */}
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            {/* Kahoot Chunky Tactile Option Grid — 3D Press Buttons */}
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                                 {currentQ.options?.map((opt, optIdx) => {
                                                     const isSelected = selectedIdx === optIdx;
                                                     const isCorrect = optIdx === currentQ.correctIndex;
                                                     const theme = KAHOOT_OPTION_THEMES[optIdx % 4];
                                                     const ShapeIcon = theme.icon;
 
-                                                    let btnClass = 'bg-white border-2 border-slate-200 text-slate-800 hover:border-slate-800 hover:bg-slate-50 hover:shadow-md active:scale-[0.98]';
+                                                    let btnClass = 'bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-900 hover:bg-slate-50 hover:border-slate-300 hover:border-b-slate-400 active:translate-y-1 active:border-b-2 shadow-xs';
                                                     if (isAnswered) {
                                                         if (isCorrect) {
-                                                            btnClass = 'bg-emerald-600 border-2 border-emerald-700 text-white shadow-md scale-[1.01]';
+                                                            btnClass = 'bg-emerald-600 border-2 border-emerald-700 border-b-4 border-b-emerald-800 text-white shadow-md';
                                                         } else if (isSelected) {
-                                                            btnClass = 'bg-rose-600 border-2 border-rose-700 text-white shadow-md';
+                                                            btnClass = 'bg-rose-600 border-2 border-rose-700 border-b-4 border-b-rose-800 text-white shadow-md';
                                                         } else {
-                                                            btnClass = 'bg-slate-100 border-2 border-slate-200 text-slate-400 opacity-50 grayscale';
+                                                            btnClass = 'bg-slate-100 border-2 border-slate-200 border-b-2 border-b-slate-300 text-slate-400 opacity-40 grayscale cursor-not-allowed';
                                                         }
                                                     }
 
@@ -1248,14 +1250,14 @@ function LiveTeachingSession() {
                                                             className={`px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-black text-left transition-all flex items-center gap-3 cursor-pointer disabled:cursor-default ${btnClass}`}
                                                             style={isAnswered && isCorrect ? { backgroundColor: '#059669', color: '#ffffff' } : isAnswered && isSelected ? { backgroundColor: '#e11d48', color: '#ffffff' } : {}}
                                                         >
-                                                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                                                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${
                                                                 isAnswered ? (isCorrect || isSelected ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-400') : `${theme.bg} text-white`
                                                             }`}>
-                                                                <ShapeIcon size={16} fill="currentColor" strokeWidth={0} />
+                                                                <ShapeIcon size={18} fill="currentColor" strokeWidth={0} />
                                                             </div>
                                                             <span className="leading-snug flex-1 select-text">{opt}</span>
-                                                            {isAnswered && isCorrect && <CheckCircle size={18} className="shrink-0 text-white" />}
-                                                            {isAnswered && isSelected && !isCorrect && <XCircle size={18} className="shrink-0 text-white" />}
+                                                            {isAnswered && isCorrect && <CheckCircle size={20} className="shrink-0 text-white" />}
+                                                            {isAnswered && isSelected && !isCorrect && <XCircle size={20} className="shrink-0 text-white" />}
                                                         </button>
                                                     );
                                                 })}
@@ -1305,13 +1307,13 @@ function LiveTeachingSession() {
                                                             onChange={e => setSocraticInput(e.target.value)}
                                                             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendSocraticDoubt(activePracticeQIdx, currentQ)}
                                                             placeholder={`Ask why an option failed or request another analogy...`}
-                                                            className="flex-1 bg-white border-2 border-slate-200 focus:border-[#ea580c] rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none transition-all"
+                                                            className="flex-1 bg-white border-2 border-slate-200 focus:border-[#ea580c] rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none transition-all shadow-inner"
                                                         />
                                                         <button
                                                             type="button"
                                                             onClick={() => sendSocraticDoubt(activePracticeQIdx, currentQ)}
                                                             disabled={socraticLoading || !socraticInput.trim()}
-                                                            className="px-4 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                                                            className="px-5 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
                                                             style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
                                                         >
                                                             {socraticLoading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
@@ -1327,7 +1329,7 @@ function LiveTeachingSession() {
                                                     type="button"
                                                     disabled={activePracticeQIdx === 0}
                                                     onClick={() => setActivePracticeQIdx(i => Math.max(0, i - 1))}
-                                                    className="px-4 py-2 rounded-xl border-2 border-slate-200 text-slate-700 text-xs font-black uppercase tracking-wider hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                                                    className="px-5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 hover:bg-slate-50 active:translate-y-1 active:border-b-2 text-xs font-black uppercase tracking-wider transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5 shadow-2xs"
                                                 >
                                                     <ArrowLeft size={14} /> Previous Question
                                                 </button>
@@ -1337,7 +1339,7 @@ function LiveTeachingSession() {
                                                         <button
                                                             key={dotIdx}
                                                             onClick={() => setActivePracticeQIdx(dotIdx)}
-                                                            className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${
+                                                            className={`w-3 h-3 rounded-full transition-all cursor-pointer ${
                                                                 dotIdx === activePracticeQIdx
                                                                     ? 'bg-[#ea580c] scale-125'
                                                                     : practiceAnswers[dotIdx] !== undefined
@@ -1353,7 +1355,7 @@ function LiveTeachingSession() {
                                                     type="button"
                                                     disabled={activePracticeQIdx >= practiceQuestions.length - 1}
                                                     onClick={() => setActivePracticeQIdx(i => Math.min(practiceQuestions.length - 1, i + 1))}
-                                                    className="px-4 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                                                    className="px-6 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 text-xs font-black uppercase tracking-wider shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
                                                     style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
                                                 >
                                                     <span>Next Question</span> <ArrowRight size={14} />
@@ -1396,12 +1398,12 @@ function LiveTeachingSession() {
                                     </motion.div>
                                 </AnimatePresence>
 
-                                {/* ── Navigation Footer ── */}
+                                {/* ── Navigation Footer — Kahoot 3D Chunky ── */}
                                 <div className="flex items-center justify-between gap-3 pt-2">
                                     <button
                                         onClick={handlePrevStage}
                                         disabled={currentStageIndex === 0}
-                                        className="flex items-center gap-2 px-5 py-3 rounded-2xl border-2 border-slate-200 text-slate-700 text-xs font-black uppercase tracking-wider hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                                        className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 hover:bg-orange-50 hover:border-orange-300 hover:border-b-orange-400 font-black text-xs uppercase tracking-wider active:translate-y-1 active:border-b-2 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-xs"
                                     >
                                         <ArrowLeft size={15} /> Previous Stage
                                     </button>
@@ -1409,7 +1411,7 @@ function LiveTeachingSession() {
                                     {isFinalStage ? (
                                         <button
                                             onClick={handleFinishSession}
-                                            className="flex items-center gap-2 px-7 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer"
+                                            className="flex items-center gap-2 px-7 py-3 rounded-2xl bg-[#d89e00] hover:bg-[#b58500] text-white border-b-4 border-[#946c00] active:translate-y-1 active:border-b-0 font-black text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
                                             style={{ color: '#ffffff' }}
                                         >
                                             <Trophy size={16} className="text-white" /> Complete Session
@@ -1417,7 +1419,7 @@ function LiveTeachingSession() {
                                     ) : (
                                         <button
                                             onClick={handleNextStage}
-                                            className="flex items-center gap-2 px-7 py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer"
+                                            className="flex items-center gap-2 px-7 py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 font-black text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
                                             style={{ color: '#ffffff' }}
                                         >
                                             <span>Next Stage</span>
@@ -1429,62 +1431,68 @@ function LiveTeachingSession() {
                         )}
                     </div>
 
-                    {/* ── Right: Student Controls (Desktop) ── */}
-                    <div className="hidden xl:block w-72 shrink-0 sticky top-20">
-                        <StudentControls
-                            stages={stages}
-                            currentStageIndex={currentStageIndex}
-                            onGoToStage={goToStage}
-                            isSpeaking={isSpeaking}
-                            isPaused={isPaused}
-                            isMuted={isMuted}
-                            speechRate={speechRate}
-                            autoAdvance={autoAdvance}
-                            onToggleAutoAdvance={setAutoAdvance}
-                            onPlay={() => !isMuted && currentStage?.voiceNarration && speak(currentStage.voiceNarration)}
-                            onPause={pause}
-                            onResume={resume}
-                            onStop={stop}
-                            onToggleMute={() => { setIsMuted(m => !m); if (isSpeaking) stop(); }}
-                            onSpeedChange={setSpeechRate}
-                            onReExplain={handleReExplain}
-                            onReExplainMethod={handleReExplainMethod}
-                            isReExplaining={isReExplaining}
-                        />
-                    </div>
+                    {/* ── Right: Student Controls (Desktop — ONLY in Live Teaching mode) ── */}
+                    {activeViewMode === 'live_teacher' && (
+                        <div className="hidden xl:block w-72 shrink-0 sticky top-20">
+                            <StudentControls
+                                stages={stages}
+                                currentStageIndex={currentStageIndex}
+                                onGoToStage={goToStage}
+                                isSpeaking={isSpeaking}
+                                isPaused={isPaused}
+                                isMuted={isMuted}
+                                speechRate={speechRate}
+                                autoAdvance={autoAdvance}
+                                onToggleAutoAdvance={setAutoAdvance}
+                                onPlay={() => !isMuted && currentStage?.voiceNarration && speak(currentStage.voiceNarration)}
+                                onPause={pause}
+                                onResume={resume}
+                                onStop={stop}
+                                onToggleMute={() => { setIsMuted(m => !m); if (isSpeaking) stop(); }}
+                                onSpeedChange={setSpeechRate}
+                                onReExplain={handleReExplain}
+                                onReExplainMethod={handleReExplainMethod}
+                                isReExplaining={isReExplaining}
+                            />
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* ── Mobile Controls Bar ── */}
-            <div className="xl:hidden fixed bottom-6 left-4 right-4 z-30">
-                <StudentControls
-                    stages={stages}
-                    currentStageIndex={currentStageIndex}
-                    onGoToStage={goToStage}
-                    isSpeaking={isSpeaking}
-                    isPaused={isPaused}
-                    isMuted={isMuted}
-                    speechRate={speechRate}
-                    autoAdvance={autoAdvance}
-                    onToggleAutoAdvance={setAutoAdvance}
-                    onPlay={() => !isMuted && currentStage?.voiceNarration && speak(currentStage.voiceNarration)}
-                    onPause={pause}
-                    onResume={resume}
-                    onStop={stop}
-                    onToggleMute={() => { setIsMuted(m => !m); if (isSpeaking) stop(); }}
-                    onSpeedChange={setSpeechRate}
-                    onReExplain={handleReExplain}
-                    onReExplainMethod={handleReExplainMethod}
-                    isReExplaining={isReExplaining}
-                />
-            </div>
+            {/* ── Mobile Controls Bar (ONLY in Live Teaching mode) ── */}
+            {activeViewMode === 'live_teacher' && (
+                <div className="xl:hidden fixed bottom-6 left-4 right-4 z-30">
+                    <StudentControls
+                        stages={stages}
+                        currentStageIndex={currentStageIndex}
+                        onGoToStage={goToStage}
+                        isSpeaking={isSpeaking}
+                        isPaused={isPaused}
+                        isMuted={isMuted}
+                        speechRate={speechRate}
+                        autoAdvance={autoAdvance}
+                        onToggleAutoAdvance={setAutoAdvance}
+                        onPlay={() => !isMuted && currentStage?.voiceNarration && speak(currentStage.voiceNarration)}
+                        onPause={pause}
+                        onResume={resume}
+                        onStop={stop}
+                        onToggleMute={() => { setIsMuted(m => !m); if (isSpeaking) stop(); }}
+                        onSpeedChange={setSpeechRate}
+                        onReExplain={handleReExplain}
+                        onReExplainMethod={handleReExplainMethod}
+                        isReExplaining={isReExplaining}
+                    />
+                </div>
+            )}
 
-            {/* ── Live Doubts Panel ── */}
-            <DoubtsChat
-                sessionId={sessionId}
-                currentStageIndex={currentStageIndex}
-                stageTitle={currentStage?.title}
-            />
+            {/* ── Live Doubts Panel (Floating — ONLY in Live Teaching mode) ── */}
+            {activeViewMode === 'live_teacher' && (
+                <DoubtsChat
+                    sessionId={sessionId}
+                    currentStageIndex={currentStageIndex}
+                    stageTitle={currentStage?.title}
+                />
+            )}
 
             {/* ── Analytics Modal ── */}
             <StudentAnalyticsModal
@@ -1563,7 +1571,7 @@ function LiveTeachingSession() {
 
                             <button
                                 onClick={() => setShowShortcutsModal(false)}
-                                className="w-full py-2.5 rounded-2xl bg-[#ea580c] text-white font-black text-xs uppercase tracking-wider hover:bg-[#c2410c] transition-all cursor-pointer"
+                                className="w-full py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 transition-all cursor-pointer shadow-md"
                                 style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
                             >
                                 Got It

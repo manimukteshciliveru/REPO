@@ -120,10 +120,10 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
 
     return (
         <>
-            {/* Floating Trigger Button */}
+            {/* Floating Trigger Button — Kahoot 3D Chunky */}
             <button
                 onClick={() => setIsOpen(true)}
-                className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-500/25 transition-all hover:scale-105 active:scale-95 cursor-pointer border-none"
+                className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-6 py-4 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 shadow-lg shadow-orange-500/30 transition-all hover:scale-105 cursor-pointer"
                 style={{ color: '#ffffff' }}
                 title="Ask a live doubt"
             >
@@ -229,8 +229,8 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
                                     onClick={isListening ? stopVoice : startVoice}
                                     className={`p-3 rounded-2xl transition-all cursor-pointer ${
                                         isListening
-                                            ? 'bg-red-500 text-white animate-pulse'
-                                            : 'bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 border border-slate-200'
+                                            ? 'bg-red-500 text-white animate-pulse border-b-4 border-red-700'
+                                            : 'bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-600 border-2 border-slate-200 border-b-4 border-b-slate-300 active:translate-y-1 active:border-b-2'
                                     }`}
                                     title="Voice Doubt"
                                 >
@@ -243,13 +243,13 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
                                     onChange={e => setInput(e.target.value)}
                                     onKeyDown={handleKeyDown}
                                     placeholder="Type your doubt here..."
-                                    className="flex-1 px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-xs font-semibold text-[#0f172a] placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all"
+                                    className="flex-1 px-4 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-xs font-semibold text-[#0f172a] placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all shadow-inner"
                                 />
 
                                 <button
                                     onClick={() => sendDoubt()}
                                     disabled={!input.trim() || loading}
-                                    className="p-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                    className="p-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                 >
                                     <Send size={16} />
                                 </button>
