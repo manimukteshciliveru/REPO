@@ -5,9 +5,11 @@ import {
     BookOpen, Mic, MicOff, Send, Loader2, Sparkles,
     ChevronRight, Cpu, BarChart3, Code2, Layers, Target,
     Brain, Zap, GraduationCap, History, ArrowRight, CheckCircle2,
-    Compass, Globe, Sliders, Check, MessageSquare, AlertTriangle, X
+    Compass, Globe, Sliders, Check, MessageSquare, AlertTriangle, X,
+    Radio
 } from 'lucide-react';
 import api from '../../utils/api';
+import socket from '../../utils/socket';
 import AuthContext from '../../context/AuthContext';
 import DashboardLayout from '../../components/DashboardLayout';
 import { ecosyncToast } from '../../utils/ecosyncToast';
@@ -114,6 +116,37 @@ export default function EcoSyncHub() {
     const [teacherCoaching, setTeacherCoaching] = useState(null);
     const [loadingCoach, setLoadingCoach] = useState(false);
     const [selectedTopicForCoaching, setSelectedTopicForCoaching] = useState(null);
+    const [broadcastPinInput, setBroadcastPinInput] = useState('');
+    const [joiningBroadcast, setJoiningBroadcast] = useState(false);
+
+    const handleJoinBroadcast = (e) => {
+        if (e) e.preventDefault();
+        const pin = broadcastPinInput.trim();
+        if (pin.length < 6) return;
+
+        setJoiningBroadcast(true);
+        if (!socket.connected) socket.connect();
+
+        socket.emit('edusync_join_broadcast', {
+            pin,
+            studentName: user?.username || 'Student',
+            studentId: user?.id || 'guest'
+        }, (res) => {
+            setJoiningBroadcast(false);
+            if (res?.success) {
+                ecosyncToast.conceptMastered(`Connected to ${res.teacherName || 'Instructor'}'s Broadcast!`);
+                navigate(`/edusync/session/${res.sessionId}`, {
+                    state: {
+                        broadcastPin: res.pin,
+                        hostTeacherName: res.teacherName,
+                        initialStageIndex: res.stageIndex || 0
+                    }
+                });
+            } else {
+                ecosyncToast.doubtFailed(res?.error || 'Broadcast session not found or has concluded.');
+            }
+        });
+    };
 
     // Fetch class telemetry if role === 'teacher'
     useEffect(() => {
@@ -346,6 +379,44 @@ export default function EcoSyncHub() {
                                 </button>
                             );
                         })}
+                    </div>
+
+                    {/* ── LIVE CLASSROOM BROADCAST PIN JOIN CARD ── */}
+                    <div className="bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 border-2 border-orange-200/90 rounded-3xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 mt-2">
+                        <div className="flex items-center gap-3.5 text-left">
+                            <div className="w-11 h-11 rounded-2xl bg-[#ea580c] text-white flex items-center justify-center shrink-0 shadow-xs relative">
+                                <Radio size={20} />
+                                <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white animate-pulse" />
+                            </div>
+                            <div>
+                                <h3 className="text-sm font-black text-slate-900 tracking-tight">
+                                    Join Live Classroom Broadcast
+                                </h3>
+                                <p className="text-xs text-slate-600 font-semibold">
+                                    Have a 6-digit lecture PIN from your instructor? Synchronize in real time.
+                                </p>
+                            </div>
+                        </div>
+
+                        <form onSubmit={handleJoinBroadcast} className="flex items-center gap-2 w-full sm:w-auto">
+                            <input
+                                type="text"
+                                value={broadcastPinInput}
+                                onChange={(e) => setBroadcastPinInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                                placeholder="6-Digit PIN"
+                                maxLength={6}
+                                className="w-full sm:w-32 text-center font-mono font-black text-sm tracking-widest bg-white border-2 border-orange-200 focus:border-[#ea580c] rounded-2xl px-3 py-2.5 focus:outline-none transition-all placeholder:text-slate-400 placeholder:tracking-normal placeholder:font-sans placeholder:text-xs"
+                            />
+                            <button
+                                type="submit"
+                                disabled={joiningBroadcast || broadcastPinInput.trim().length < 6}
+                                className="px-4 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer"
+                                style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                            >
+                                {joiningBroadcast ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
+                                <span>Join</span>
+                            </button>
+                        </form>
                     </div>
                 </div>
 

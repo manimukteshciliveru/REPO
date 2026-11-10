@@ -59,6 +59,7 @@ const { verifyQuizIntegrity } = require('./lib/quizintegrity');
 const { gradeAnswer, resolveCorrectOptionText } = require('./utils/grading');
 const { getCache, setCache } = require('./lib/cache');
 const quizState = require('./lib/quizState'); // In-memory quiz state engine
+const { registerEduSyncSocketHandlers } = require('./services/edusyncSocketHandler');
 
 const gzipCompressionMiddleware = require('./middleware/compression');
 
@@ -672,6 +673,13 @@ async function _submitAnswerLegacy({ socket, quizId, studentId, questionIndex, a
 
 io.on('connection', async (socket) => {
     console.log('User connected securely:', socket.id);
+
+    // Register EduSync real-time classroom broadcast and whiteboard sync
+    try {
+        registerEduSyncSocketHandlers(io, socket);
+    } catch (err) {
+        console.error('[EduSync Socket Error] registration failed:', err.message);
+    }
 
 
     // SECURITY: Validate JWT expiration and signature on every incoming socket event

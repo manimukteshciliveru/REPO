@@ -2,7 +2,7 @@
   "STU_READ_FALLBACK": {
     "studentId": "STU_READ_FALLBACK",
     "studentName": "Test Learner",
-    "createdAt": "2026-11-09T10:25:22.585Z",
+    "createdAt": "2026-11-10T09:06:53.500Z",
     "concepts": {
       "QuickSort Partitioning": {
         "concept": "QuickSort Partitioning",
@@ -22,7 +22,7 @@
             "source": "quiz",
             "cognitiveLevel": "Understand",
             "score": 95,
-            "timestamp": "2026-11-09T10:25:22.585Z"
+            "timestamp": "2026-11-10T09:06:53.500Z"
           }
         ],
         "difficultyBreakdown": {
@@ -66,7 +66,7 @@
         ],
         "misconceptions": [],
         "distractorErrors": {},
-        "lastAttemptedAt": "2026-11-09T10:25:22.585Z",
+        "lastAttemptedAt": "2026-11-10T09:06:53.500Z",
         "rawScore": 100,
         "contributions": [
           {
@@ -106,7 +106,7 @@
     },
     "timeline": [
       {
-        "timestamp": "2026-11-09T10:25:22.586Z",
+        "timestamp": "2026-11-10T09:06:53.502Z",
         "concept": "QuickSort Partitioning",
         "source": "quiz",
         "isCorrect": true,
@@ -119,12 +119,12 @@
       "assignmentsCompleted": 0,
       "gamesPlayed": 0
     },
-    "updatedAt": "2026-11-09T10:25:22.586Z"
+    "updatedAt": "2026-11-10T09:06:53.502Z"
   },
   "STU_ONLINE_TEST": {
     "studentId": "STU_ONLINE_TEST",
     "studentName": "Learner",
-    "createdAt": "2026-11-09T10:25:22.588Z",
+    "createdAt": "2026-11-10T09:06:53.503Z",
     "concepts": {
       "Dijkstra Shortest Path": {
         "concept": "Dijkstra Shortest Path",
@@ -144,7 +144,7 @@
             "source": "quiz",
             "cognitiveLevel": "Understand",
             "score": 100,
-            "timestamp": "2026-11-09T10:25:22.588Z"
+            "timestamp": "2026-11-10T09:06:53.504Z"
           }
         ],
         "difficultyBreakdown": {
@@ -188,7 +188,7 @@
         ],
         "misconceptions": [],
         "distractorErrors": {},
-        "lastAttemptedAt": "2026-11-09T10:25:22.588Z",
+        "lastAttemptedAt": "2026-11-10T09:06:53.504Z",
         "rawScore": 100,
         "contributions": [
           {
@@ -228,7 +228,7 @@
     },
     "timeline": [
       {
-        "timestamp": "2026-11-09T10:25:22.588Z",
+        "timestamp": "2026-11-10T09:06:53.504Z",
         "concept": "Dijkstra Shortest Path",
         "source": "quiz",
         "isCorrect": true,
@@ -241,6 +241,6 @@
       "assignmentsCompleted": 0,
       "gamesPlayed": 0
     },
-    "updatedAt": "2026-11-09T10:25:22.588Z"
+    "updatedAt": "2026-11-10T09:06:53.504Z"
   }
 }

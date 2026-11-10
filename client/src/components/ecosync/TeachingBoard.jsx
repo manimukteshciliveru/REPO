@@ -31,7 +31,19 @@ const STAGE_ICONS = {
  *   - Syntax blueprints, trace tables, analogies, Mermaid diagrams,
  *     code snippets, mistake labs, MCQ practice, summary cheat sheets.
  */
-function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiveReExplanation = null, className = '' }) {
+function TeachingBoard({
+    stage,
+    sessionId,
+    topic,
+    userId,
+    onMCQComplete,
+    adaptiveReExplanation = null,
+    className = '',
+    onWhiteboardStroke = null,
+    onWhiteboardClear = null,
+    syncedStroke = null,
+    remoteClearSignal = 0
+}) {
     const [mcqAnswers, setMcqAnswers] = useState({});
     const [mcqFeedback, setMcqFeedback] = useState({});
     const [diagnosing, setDiagnosing] = useState(null);
@@ -162,8 +174,15 @@ function TeachingBoard({ stage, sessionId, topic, userId, onMCQComplete, adaptiv
 
     return (
         <div ref={boardContainerRef} className={`relative space-y-6 ${className}`}>
-            {/* ── Interactive Whiteboard Layer (Draw, Highlight, Eraser, Snapshot, Per-Stage Persistence) ── */}
-            <WhiteboardCanvas containerRef={boardContainerRef} stageId={stage?.id || 'stage_0'} />
+            {/* ── Interactive Whiteboard Layer (Draw, Vector Tools, Undo/Redo, Snapshot, Per-Stage Persistence) ── */}
+            <WhiteboardCanvas
+                containerRef={boardContainerRef}
+                stageId={stage?.id || 'stage_0'}
+                onStrokeAdded={onWhiteboardStroke}
+                onClear={onWhiteboardClear}
+                syncedStroke={syncedStroke}
+                remoteClearSignal={remoteClearSignal}
+            />
 
             {/* Stage Header */}
             <div className="flex items-center gap-3 pb-4 border-b-2 border-slate-100">

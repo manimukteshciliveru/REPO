@@ -19,6 +19,26 @@ const EcoSyncKnowledgeGraph = require('../services/ecosyncKnowledgeGraph');
 const EcoSyncEngine = require('../services/ecosyncEngine');
 const { defaultQueue } = require('../services/queue/jobQueue');
 
+// In-flight request deduplication map to prevent thundering-herd duplicate LLM synthesis
+const inFlightCurriculumPromises = new Map();
+
+async function getOrFetchCurriculumDeduplicated(topic, studentProfile, intent, options) {
+    const { language = 'en', level = 'intermediate', mode = 'live_teacher' } = options;
+    const dedupKey = `${topic}_${language}_${level}_${mode}`.toLowerCase();
+
+    if (inFlightCurriculumPromises.has(dedupKey)) {
+        return await inFlightCurriculumPromises.get(dedupKey);
+    }
+
+    const promise = EcoSyncEngine.generateCurriculum(topic, studentProfile, intent, options)
+        .finally(() => {
+            inFlightCurriculumPromises.delete(dedupKey);
+        });
+
+    inFlightCurriculumPromises.set(dedupKey, promise);
+    return await promise;
+}
+
 // Background worker for curriculum generation jobs
 defaultQueue.registerWorker('CURRICULUM_GENERATION', async (job, { setProgress, complete }) => {
     setProgress('INDEXING', 25);
@@ -122,8 +142,8 @@ router.post('/learn', async (req, res) => {
         // 3. Assess prerequisite readiness
         const prereqAssessment = EcoSyncKnowledgeGraph.assessPrerequisites(topic, studentProfile);
 
-        // 4. Generate/fetch full 10-stage universal curriculum
-        const { curriculum, source } = await EcoSyncEngine.generateCurriculum(topic, studentProfile, intent, { language, level, mode });
+        // 4. Generate/fetch full 10-stage universal curriculum (with thundering-herd deduplication)
+        const { curriculum, source } = await getOrFetchCurriculumDeduplicated(topic, studentProfile, intent, { language, level, mode });
 
         // 5. Create active session
         const sessionId = `session_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
@@ -186,6 +206,17 @@ router.get('/learn/stream', async (req, res) => {
         res.setHeader('Connection', 'keep-alive');
         if (typeof res.flushHeaders === 'function') res.flushHeaders();
 
+        // 15-second keep-alive heartbeat for corporate proxies and cloud load balancers
+        const keepAliveTimer = setInterval(() => {
+            if (!res.writableEnded) {
+                res.write(': keep-alive\n\n');
+            } else {
+                clearInterval(keepAliveTimer);
+            }
+        }, 15000);
+
+        req.on('close', () => clearInterval(keepAliveTimer));
+
         const sendEvent = (event, data) => {
             res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
         };
@@ -207,8 +238,8 @@ router.get('/learn/stream', async (req, res) => {
             mode
         });
 
-        // Generate curriculum (instantly from fast cache if available)
-        const { curriculum, source } = await EcoSyncEngine.generateCurriculum(topic, studentProfile, intent, { language, level, mode });
+        // Generate curriculum (with fast LRU cache & thundering-herd deduplication)
+        const { curriculum, source } = await getOrFetchCurriculumDeduplicated(topic, studentProfile, intent, { language, level, mode });
 
         const newSession = {
             id: sessionId,
@@ -247,9 +278,11 @@ router.get('/learn/stream', async (req, res) => {
             curriculum
         });
 
+        clearInterval(keepAliveTimer);
         res.write('event: done\ndata: {}\n\n');
         res.end();
     } catch (err) {
+        clearInterval(keepAliveTimer);
         console.error('[ecosync] Error in /learn/stream:', err);
         res.write(`event: error\ndata: ${JSON.stringify({ error: err.message })}\n\n`);
         res.end();
