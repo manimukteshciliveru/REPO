@@ -123,8 +123,7 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
             {/* Floating Trigger Button — Kahoot 3D Chunky */}
             <button
                 onClick={() => setIsOpen(true)}
-                className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-6 py-4 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 shadow-lg shadow-orange-500/30 transition-all hover:scale-105 cursor-pointer"
-                style={{ color: '#ffffff' }}
+                className="btn-kahoot-orange fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-6 py-4 text-xs shadow-lg shadow-orange-500/30 transition-all hover:scale-105 cursor-pointer"
                 title="Ask a live doubt"
             >
                 <MessageCircle size={18} className="text-white" />
@@ -249,7 +248,7 @@ function DoubtsChat({ sessionId, currentStageIndex = 0, stageTitle = '', onDoubt
                                 <button
                                     onClick={() => sendDoubt()}
                                     disabled={!input.trim() || loading}
-                                    className="p-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                    className="btn-kahoot-orange p-3 flex items-center justify-center shrink-0 cursor-pointer"
                                 >
                                     <Send size={16} />
                                 </button>

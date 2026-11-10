@@ -115,6 +115,9 @@ function LiveTeachingSession() {
 
     const stageTimerRef = useRef(null);
     const stages = curriculum?.stages || [];
+    // In Live Teaching mode, the 'practice' MCQ stage is handled exclusively in Questions Style (practice mode).
+    // The live teacher sees only conceptual stages (1-8 + 10).
+    const liveTeachingStages = stages.filter(s => s.id !== 'practice');
     const currentStage = stages[currentStageIndex] || null;
     const topic = session?.topic || 'Computer Science';
 
@@ -292,25 +295,36 @@ function LiveTeachingSession() {
     const goToStage = useCallback(async (targetIndex) => {
         if (targetIndex < 0 || targetIndex >= stages.length) return;
 
+        // In Live Teaching mode, skip over the 'practice' (MCQ) stage so students never encounter MCQs during lecture
+        let effectiveTarget = targetIndex;
+        if (activeViewMode === 'live_teacher' && stages[targetIndex]?.id === 'practice') {
+            if (targetIndex > currentStageIndex) {
+                effectiveTarget = targetIndex + 1 < stages.length ? targetIndex + 1 : targetIndex;
+            } else {
+                effectiveTarget = targetIndex - 1 >= 0 ? targetIndex - 1 : 0;
+            }
+        }
+        if (effectiveTarget < 0 || effectiveTarget >= stages.length) return;
+
         stop(); // Stop current narration
 
         // If teacher is broadcasting, sync stage to all connected students
         if (isBroadcasting && broadcastPin && socket.connected) {
             socket.emit('edusync_stage_change', {
                 pin: broadcastPin,
-                stageIndex: targetIndex
+                stageIndex: effectiveTarget
             });
         }
 
         await persistStageProgress(currentStageIndex);
 
-        setCurrentStageIndex(targetIndex);
+        setCurrentStageIndex(effectiveTarget);
         setAdaptiveReExplanation(null);
 
-        if (targetIndex === stages.length - 1) {
+        if (effectiveTarget === stages.length - 1) {
             setTimeout(() => ecosyncToast.conceptMastered(topic), 800);
         }
-    }, [currentStageIndex, stages.length, topic, stop, persistStageProgress, isBroadcasting, broadcastPin]);
+    }, [currentStageIndex, stages, topic, stop, persistStageProgress, isBroadcasting, broadcastPin, activeViewMode]);
 
     goToStageRef.current = goToStage;
 
@@ -746,8 +760,7 @@ function LiveTeachingSession() {
                     <p className="text-slate-500 text-xs font-semibold mb-6">{error || 'Session data could not be loaded.'}</p>
                     <button
                         onClick={() => navigate('/edusync')}
-                        className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider transition-all shadow-sm cursor-pointer"
-                        style={{ color: '#ffffff' }}
+                        className="btn-kahoot-orange flex items-center justify-center gap-2 w-full py-3 text-xs"
                     >
                         <ArrowLeft size={16} className="text-white" /> Back to EduSync Hub
                     </button>
@@ -756,7 +769,9 @@ function LiveTeachingSession() {
         );
     }
 
-    const isFinalStage = currentStageIndex === stages.length - 1;
+    const isFinalStage = activeViewMode === 'live_teacher'
+        ? currentStage?.id === liveTeachingStages[liveTeachingStages.length - 1]?.id
+        : currentStageIndex === stages.length - 1;
 
     return (
         <div className="min-h-screen bg-slate-50 text-[#0f172a]">
@@ -767,7 +782,7 @@ function LiveTeachingSession() {
                     <div className="flex items-center gap-3 min-w-0">
                         <button
                             onClick={() => { stop(); navigate('/edusync'); }}
-                            className="p-2.5 rounded-2xl bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 hover:text-[#ea580c] hover:bg-orange-50 hover:border-orange-300 hover:border-b-orange-400 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-xs"
+                            className="btn-kahoot-white p-2.5 shrink-0"
                             title="Back to EduSync Hub"
                         >
                             <ArrowLeft size={18} />
@@ -781,7 +796,11 @@ function LiveTeachingSession() {
                                 <h1 className="text-sm sm:text-base font-black text-[#0f172a] truncate max-w-[140px] sm:max-w-xs">{topic}</h1>
                                 <span className="hidden sm:inline text-xs text-slate-400">•</span>
                                 <span className="hidden sm:inline text-[11px] font-black uppercase tracking-wider text-[#ea580c] bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
-                                    {activeViewMode === 'practice' ? 'Diagnostic Arena' : activeViewMode === 'chatgpt' ? 'Conversational Tutor' : `Stage ${currentStageIndex + 1} of ${stages.length}`}
+                                    {activeViewMode === 'practice'
+                                        ? 'Diagnostic Arena'
+                                        : activeViewMode === 'chatgpt'
+                                            ? 'Conversational Tutor'
+                                            : `Stage ${Math.max(1, liveTeachingStages.findIndex(s => s.id === currentStage?.id) + 1)} of ${liveTeachingStages.length}`}
                                 </span>
                             </div>
                         </div>
@@ -794,12 +813,11 @@ function LiveTeachingSession() {
                             <button
                                 type="button"
                                 onClick={() => { setActiveViewMode('chatgpt'); stop(); }}
-                                className={`px-3.5 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                                className={`px-3.5 py-2 flex items-center gap-1.5 ${
                                     activeViewMode === 'chatgpt' || activeViewMode === 'content'
-                                        ? 'bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 shadow-sm'
-                                        : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-2 border-slate-200 border-b-4 border-b-slate-300 active:translate-y-1 active:border-b-2'
+                                        ? 'btn-kahoot-orange'
+                                        : 'btn-kahoot-white'
                                 }`}
-                                style={activeViewMode === 'chatgpt' || activeViewMode === 'content' ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                             >
                                 <MessageSquare size={13} />
                                 <span>ChatGPT Style</span>
@@ -807,12 +825,11 @@ function LiveTeachingSession() {
                             <button
                                 type="button"
                                 onClick={() => { setActiveViewMode('live_teacher'); }}
-                                className={`px-3.5 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                                className={`px-3.5 py-2 flex items-center gap-1.5 ${
                                     activeViewMode === 'live_teacher'
-                                        ? 'bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 shadow-sm'
-                                        : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-2 border-slate-200 border-b-4 border-b-slate-300 active:translate-y-1 active:border-b-2'
+                                        ? 'btn-kahoot-orange'
+                                        : 'btn-kahoot-white'
                                 }`}
-                                style={activeViewMode === 'live_teacher' ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                             >
                                 <Zap size={13} />
                                 <span>Live Teaching</span>
@@ -825,12 +842,11 @@ function LiveTeachingSession() {
                                     if (practiceIdx !== -1) goToStage(practiceIdx);
                                     stop();
                                 }}
-                                className={`px-3.5 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                                className={`px-3.5 py-2 flex items-center gap-1.5 ${
                                     activeViewMode === 'practice'
-                                        ? 'bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 shadow-sm'
-                                        : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-2 border-slate-200 border-b-4 border-b-slate-300 active:translate-y-1 active:border-b-2'
+                                        ? 'btn-kahoot-orange'
+                                        : 'btn-kahoot-white'
                                 }`}
-                                style={activeViewMode === 'practice' ? { backgroundColor: '#ea580c', color: '#ffffff' } : {}}
                             >
                                 <Target size={13} />
                                 <span>Questions Style</span>
@@ -851,7 +867,7 @@ function LiveTeachingSession() {
                                     curriculum
                                 }
                             })}
-                            className="hidden lg:flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#46178f] hover:bg-[#381273] text-white border-b-4 border-[#2c0e5a] active:translate-y-1 active:border-b-0 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm"
+                            className="btn-kahoot-purple hidden lg:flex items-center gap-1.5 px-3.5 py-2"
                             title="Open clean full-screen AI Whiteboard Studio"
                         >
                             <PenTool size={13} className="text-white" />
@@ -891,7 +907,7 @@ function LiveTeachingSession() {
                         ) : (
                             <button
                                 onClick={handleStartBroadcast}
-                                className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#e21b3c] hover:bg-[#b8142f] text-white border-b-4 border-[#8e0e22] text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm active:translate-y-1 active:border-b-0"
+                                className="btn-kahoot-red flex items-center gap-1.5 px-4 py-2"
                                 title="Broadcast live lecture to classroom students"
                             >
                                 <Radio size={14} className="text-white" />
@@ -902,7 +918,7 @@ function LiveTeachingSession() {
                         {/* Export Study Guide Markdown */}
                         <button
                             onClick={handleExportStudyGuide}
-                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 hover:text-orange-900 border-2 border-slate-200 border-b-4 border-b-slate-300 hover:border-orange-300 hover:border-b-orange-400 active:translate-y-1 active:border-b-2 text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-xs"
+                            className="btn-kahoot-white flex items-center gap-1.5 px-3.5 py-2"
                             title="Export full 10-stage Study Guide to Markdown (Ctrl+E)"
                         >
                             <Download size={14} />
@@ -1113,8 +1129,7 @@ function LiveTeachingSession() {
                                             type="button"
                                             onClick={() => sendTutorQuestion()}
                                             disabled={tutorLoading || !tutorInput.trim()}
-                                            className="px-6 py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
-                                            style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                            className="btn-kahoot-orange px-6 py-3 text-xs flex items-center gap-1.5"
                                         >
                                             {tutorLoading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
                                             <span className="hidden sm:inline">Ask</span>
@@ -1334,7 +1349,7 @@ function LiveTeachingSession() {
                                                             type="button"
                                                             onClick={() => sendSocraticDoubt(activePracticeQIdx, currentQ)}
                                                             disabled={socraticLoading || !socraticInput.trim()}
-                                                            className="px-5 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                                                            className="btn-kahoot-green px-5 py-2.5 text-xs flex items-center gap-1.5"
                                                             style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
                                                         >
                                                             {socraticLoading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
@@ -1350,7 +1365,7 @@ function LiveTeachingSession() {
                                                     type="button"
                                                     disabled={activePracticeQIdx === 0}
                                                     onClick={() => setActivePracticeQIdx(i => Math.max(0, i - 1))}
-                                                    className="px-5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 hover:bg-slate-50 active:translate-y-1 active:border-b-2 text-xs font-black uppercase tracking-wider transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                                                    className="btn-kahoot-white px-5 py-2.5 text-xs flex items-center gap-1.5"
                                                 >
                                                     <ArrowLeft size={14} /> Previous Question
                                                 </button>
@@ -1376,8 +1391,7 @@ function LiveTeachingSession() {
                                                     type="button"
                                                     disabled={activePracticeQIdx >= practiceQuestions.length - 1}
                                                     onClick={() => setActivePracticeQIdx(i => Math.min(practiceQuestions.length - 1, i + 1))}
-                                                    className="px-6 py-2.5 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 text-xs font-black uppercase tracking-wider shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
-                                                    style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                                    className="btn-kahoot-orange px-6 py-2.5 text-xs flex items-center gap-1.5"
                                                 >
                                                     <span>Next Question</span> <ArrowRight size={14} />
                                                 </button>
@@ -1410,6 +1424,7 @@ function LiveTeachingSession() {
                                             sessionId={sessionId}
                                             topic={topic}
                                             adaptiveReExplanation={adaptiveReExplanation}
+                                            isLiveTeaching={true}
                                             onMCQComplete={handleMCQComplete}
                                             onWhiteboardStroke={isBroadcasting ? handleTeacherWhiteboardStroke : null}
                                             onWhiteboardClear={isBroadcasting ? handleTeacherWhiteboardClear : null}
@@ -1424,7 +1439,7 @@ function LiveTeachingSession() {
                                     <button
                                         onClick={handlePrevStage}
                                         disabled={currentStageIndex === 0}
-                                        className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 hover:bg-orange-50 hover:border-orange-300 hover:border-b-orange-400 font-black text-xs uppercase tracking-wider active:translate-y-1 active:border-b-2 disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer shadow-xs"
+                                        className="btn-kahoot-white flex items-center gap-2 px-6 py-3"
                                     >
                                         <ArrowLeft size={15} /> Previous Stage
                                     </button>
@@ -1432,16 +1447,14 @@ function LiveTeachingSession() {
                                     {isFinalStage ? (
                                         <button
                                             onClick={handleFinishSession}
-                                            className="flex items-center gap-2 px-7 py-3 rounded-2xl bg-[#d89e00] hover:bg-[#b58500] text-white border-b-4 border-[#946c00] active:translate-y-1 active:border-b-0 font-black text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
-                                            style={{ color: '#ffffff' }}
+                                            className="btn-kahoot-gold flex items-center gap-2 px-7 py-3"
                                         >
                                             <Trophy size={16} className="text-white" /> Complete Session
                                         </button>
                                     ) : (
                                         <button
                                             onClick={handleNextStage}
-                                            className="flex items-center gap-2 px-7 py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 font-black text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
-                                            style={{ color: '#ffffff' }}
+                                            className="btn-kahoot-orange flex items-center gap-2 px-7 py-3"
                                         >
                                             <span>Next Stage</span>
                                             <ArrowRight size={15} className="text-white" />
@@ -1456,9 +1469,13 @@ function LiveTeachingSession() {
                     {activeViewMode === 'live_teacher' && (
                         <div className="hidden xl:block w-72 shrink-0 sticky top-20">
                             <StudentControls
-                                stages={stages}
-                                currentStageIndex={currentStageIndex}
-                                onGoToStage={goToStage}
+                                stages={liveTeachingStages}
+                                currentStageIndex={Math.max(0, liveTeachingStages.findIndex(s => s.id === currentStage?.id))}
+                                onGoToStage={(liveIdx) => {
+                                    const target = liveTeachingStages[liveIdx];
+                                    const origIdx = stages.findIndex(s => s.id === target?.id);
+                                    if (origIdx !== -1) goToStage(origIdx);
+                                }}
                                 isSpeaking={isSpeaking}
                                 isPaused={isPaused}
                                 isMuted={isMuted}
@@ -1484,9 +1501,13 @@ function LiveTeachingSession() {
             {activeViewMode === 'live_teacher' && (
                 <div className="xl:hidden fixed bottom-6 left-4 right-4 z-30">
                     <StudentControls
-                        stages={stages}
-                        currentStageIndex={currentStageIndex}
-                        onGoToStage={goToStage}
+                        stages={liveTeachingStages}
+                        currentStageIndex={Math.max(0, liveTeachingStages.findIndex(s => s.id === currentStage?.id))}
+                        onGoToStage={(liveIdx) => {
+                            const target = liveTeachingStages[liveIdx];
+                            const origIdx = stages.findIndex(s => s.id === target?.id);
+                            if (origIdx !== -1) goToStage(origIdx);
+                        }}
                         isSpeaking={isSpeaking}
                         isPaused={isPaused}
                         isMuted={isMuted}
@@ -1592,8 +1613,7 @@ function LiveTeachingSession() {
 
                             <button
                                 onClick={() => setShowShortcutsModal(false)}
-                                className="w-full py-3 rounded-2xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#9a3412] active:translate-y-1 active:border-b-0 transition-all cursor-pointer shadow-md"
-                                style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                className="btn-kahoot-orange w-full py-3 text-xs"
                             >
                                 Got It
                             </button>

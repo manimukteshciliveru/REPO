@@ -77,6 +77,7 @@ function TeachingBoard({
     userId,
     onMCQComplete,
     adaptiveReExplanation = null,
+    isLiveTeaching = false,
     className = '',
     onWhiteboardStroke = null,
     onWhiteboardClear = null,
@@ -290,7 +291,7 @@ function TeachingBoard({
                             pedagogy
                         }
                     })}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#46178f] hover:bg-[#381273] text-white font-black text-xs uppercase tracking-wider border-b-4 border-[#2c0e5a] active:translate-y-1 active:border-b-0 transition-all shadow-md cursor-pointer"
+                    className="btn-kahoot-purple flex items-center gap-2 px-5 py-2.5"
                     title="Open clean full-screen AI Whiteboard Studio on an empty canvas"
                 >
                     <PenTool size={16} className="text-white" />
@@ -583,8 +584,23 @@ function TeachingBoard({
                 </div>
             )}
 
-            {/* ── 9. PRACTICE (MCQ ARENA) ── */}
-            {stageId === 'practice' && (
+            {/* ── 9. PRACTICE (MCQ ARENA) — Only renders in Questions Style mode, NOT in Live Teaching ── */}
+            {/* When live teaching somehow lands on the MCQ/practice stage, redirect learner */}
+            {stageId === 'practice' && isLiveTeaching && (
+                <div className="flex flex-col items-center gap-4 py-10 px-6 rounded-3xl bg-orange-50 border-2 border-orange-200 shadow-sm">
+                    <div className="w-16 h-16 rounded-2xl bg-[#ea580c] flex items-center justify-center shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l9 20H3L12 2z"/><path d="M12 9v4"/><circle cx="12" cy="17" r="0.5" fill="#ffffff"/></svg>
+                    </div>
+                    <div className="text-center">
+                        <h3 className="text-lg font-black text-slate-900">Questions Arena Not Available Here</h3>
+                        <p className="text-sm text-slate-600 mt-1 font-medium">
+                            Switch to <strong>Questions Style</strong> from the top bar to access interactive MCQ practice with Socratic AI guidance.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {stageId === 'practice' && !isLiveTeaching && (
                 <div className="space-y-5">
                     <SectionLabel icon={Target}>Checkpoint Arena (5 Interactive Questions)</SectionLabel>
                     {content.questions?.map((question, qIdx) => {

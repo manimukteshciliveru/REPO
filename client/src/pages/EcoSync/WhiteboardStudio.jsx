@@ -543,7 +543,7 @@ export default function WhiteboardStudio() {
                 <div className="flex items-center gap-3">
                     <button
                         onClick={handleBackToLecture}
-                        className="p-2.5 rounded-2xl bg-white border-2 border-slate-300 border-b-4 border-b-slate-400 text-slate-800 hover:text-orange-600 hover:bg-orange-50 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-xs flex items-center gap-1.5 font-black text-xs uppercase tracking-wider"
+                        className="btn-kahoot-white p-2.5 flex items-center gap-1.5 text-xs"
                     >
                         <ArrowLeft size={16} />
                         <span className="hidden sm:inline">Back to Classroom</span>
@@ -571,11 +571,7 @@ export default function WhiteboardStudio() {
                     <button
                         type="button"
                         onClick={() => { setIsMuted(m => !m); if (isSpeaking) stop(); }}
-                        className={`p-2.5 rounded-2xl border-b-4 font-black text-xs transition-all cursor-pointer ${
-                            isMuted
-                                ? 'bg-slate-800 text-slate-400 border-slate-950'
-                                : 'bg-[#ea580c] hover:bg-[#c2410c] text-white border-[#9a3412] active:translate-y-1 active:border-b-0'
-                        }`}
+                        className={`p-2.5 ${isMuted ? 'btn-kahoot-white' : 'btn-kahoot-orange'}`}
                         title={isMuted ? 'Unmute AI Voice' : 'Mute AI Voice'}
                     >
                         {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
@@ -585,11 +581,7 @@ export default function WhiteboardStudio() {
                     <button
                         type="button"
                         onClick={() => setIsAutoPlaying(p => !p)}
-                        className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl font-black text-xs uppercase tracking-wider border-b-4 transition-all cursor-pointer ${
-                            isAutoPlaying
-                                ? 'bg-[#26890c] hover:bg-[#1f6f09] text-white border-[#185507]'
-                                : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300 border-b-slate-400 active:translate-y-1 active:border-b-2'
-                        }`}
+                        className={`flex items-center gap-1.5 px-4 py-2 ${isAutoPlaying ? 'btn-kahoot-green' : 'btn-kahoot-white'}`}
                     >
                         {isAutoPlaying ? <Pause size={14} /> : <Play size={14} />}
                         <span className="hidden sm:inline">{isAutoPlaying ? 'Pause' : 'Auto-Play'}</span>
@@ -599,7 +591,7 @@ export default function WhiteboardStudio() {
                     <button
                         type="button"
                         onClick={handleNextAiStep}
-                        className="flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-[#1368ce] hover:bg-[#0c4488] text-white border-b-4 border-[#0c4488] active:translate-y-1 active:border-b-0 font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
+                        className="btn-kahoot-blue flex items-center gap-1.5 px-5 py-2.5 text-xs"
                     >
                         <Sparkles size={14} />
                         <span>AI Next Step ({currentStepIdx + 1}/{script.length})</span>
@@ -609,7 +601,7 @@ export default function WhiteboardStudio() {
                     <button
                         type="button"
                         onClick={handleDownloadSnapshot}
-                        className="p-2.5 rounded-2xl bg-white border-2 border-slate-300 border-b-4 border-b-slate-400 text-slate-700 hover:bg-slate-100 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-xs"
+                        className="btn-kahoot-white p-2.5"
                         title="Download Whiteboard PNG"
                     >
                         <Download size={16} />
@@ -619,7 +611,7 @@ export default function WhiteboardStudio() {
                     <button
                         type="button"
                         onClick={handleClearCanvas}
-                        className="flex items-center gap-1 px-3.5 py-2 rounded-2xl bg-[#e21b3c] hover:bg-[#b8142f] text-white border-b-4 border-[#8e0e22] active:translate-y-1 active:border-b-0 font-black text-xs uppercase tracking-wider transition-all cursor-pointer"
+                        className="btn-kahoot-red flex items-center gap-1 px-3.5 py-2 text-xs"
                         title="Clear all manual annotations"
                     >
                         <Trash2 size={14} />

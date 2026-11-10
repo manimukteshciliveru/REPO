@@ -396,17 +396,18 @@ html {
   box-shadow: 0 12px 20px rgba(15, 23, 42, 0.08);
 }
 
-/* Shared orange action treatment: warm brand color with a restrained green finish. */
-button.bg-\[var\(--bg-accent\)\],
-a.bg-\[var\(--bg-accent\)\],
-button.bg-\[var\(--bg-saffron\)\],
-a.bg-\[var\(--bg-saffron\)\],
-button.bg-\[\#ea580c\],
-a.bg-\[\#ea580c\],
-button.bg-amber-500,
-a.bg-amber-500,
-button.bg-orange-500,
-a.bg-orange-500,
+/* Shared orange action treatment: warm brand color with a restrained green finish.
+   Exclude all authentic Kahoot 3D tactile buttons (.btn-kahoot-*) so they retain pure solid fills and solid bottom shelves. */
+button.bg-\[var\(--bg-accent\)\]:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+a.bg-\[var\(--bg-accent\)\]:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+button.bg-\[var\(--bg-saffron\)\]:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+a.bg-\[var\(--bg-saffron\)\]:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+button.bg-\[\#ea580c\]:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+a.bg-\[\#ea580c\]:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+button.bg-amber-500:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+a.bg-amber-500:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+button.bg-orange-500:not([class*="btn-kahoot"]):not([class*="kahoot"]),
+a.bg-orange-500:not([class*="btn-kahoot"]):not([class*="kahoot"]),
 .admin-cta.bg-\[\#ea580c\],
 .btn-cinematic {
   background-image: var(--bg-accent-gradient) !important;
@@ -414,19 +415,256 @@ a.bg-orange-500,
   border-color: rgba(234, 88, 12, 0.75) !important;
 }
 
-button.bg-\[var\(--bg-accent\)\]:hover,
-a.bg-\[var\(--bg-accent\)\]:hover,
-button.bg-\[var\(--bg-saffron\)\]:hover,
-a.bg-\[var\(--bg-saffron\)\]:hover,
-button.bg-\[\#ea580c\]:hover,
-a.bg-\[\#ea580c\]:hover,
-button.bg-amber-500:hover,
-a.bg-amber-500:hover,
-button.bg-orange-500:hover,
-a.bg-orange-500:hover,
+button.bg-\[var\(--bg-accent\)\]:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+a.bg-\[var\(--bg-accent\)\]:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+button.bg-\[var\(--bg-saffron\)\]:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+a.bg-\[var\(--bg-saffron\)\]:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+button.bg-\[\#ea580c\]:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+a.bg-\[\#ea580c\]:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+button.bg-amber-500:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+a.bg-amber-500:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+button.bg-orange-500:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
+a.bg-orange-500:not([class*="btn-kahoot"]):not([class*="kahoot"]):hover,
 .admin-cta.bg-\[\#ea580c\]:hover,
 .btn-cinematic:hover {
   background-image: var(--bg-accent-gradient-hover) !important;
+}
+
+/* ==========================================================================
+   KAHOOT AUTHENTIC 3D TACTILE BUTTON SYSTEM
+   Pure solid colors, crisp 3D shelves (border-b-5), physical press animation,
+   zero blur, zero gradient bleed.
+   ========================================================================== */
+
+.btn-kahoot-orange,
+button.btn-kahoot-orange {
+  background-color: #ea580c !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 5px solid #9a3412 !important;
+  border-radius: 1rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-bottom 120ms ease !important;
+  cursor: pointer !important;
+}
+.btn-kahoot-orange:hover:not(:disabled),
+button.btn-kahoot-orange:hover:not(:disabled) {
+  background-color: #c2410c !important;
+  background-image: none !important;
+  border-bottom: 5px solid #7c2d12 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 10px rgba(234, 88, 12, 0.25) !important;
+}
+.btn-kahoot-orange:active:not(:disabled),
+button.btn-kahoot-orange:active:not(:disabled) {
+  transform: translateY(3px) !important;
+  border-bottom: 2px solid #9a3412 !important;
+  box-shadow: none !important;
+}
+
+.btn-kahoot-green,
+button.btn-kahoot-green {
+  background-color: #26890c !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 5px solid #185507 !important;
+  border-radius: 1rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-bottom 120ms ease !important;
+  cursor: pointer !important;
+}
+.btn-kahoot-green:hover:not(:disabled),
+button.btn-kahoot-green:hover:not(:disabled) {
+  background-color: #1f6f0a !important;
+  background-image: none !important;
+  border-bottom: 5px solid #134205 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 10px rgba(38, 137, 12, 0.25) !important;
+}
+.btn-kahoot-green:active:not(:disabled),
+button.btn-kahoot-green:active:not(:disabled) {
+  transform: translateY(3px) !important;
+  border-bottom: 2px solid #185507 !important;
+  box-shadow: none !important;
+}
+
+.btn-kahoot-white,
+button.btn-kahoot-white {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #0f172a !important;
+  border: 2px solid #cbd5e1 !important;
+  border-bottom: 5px solid #94a3b8 !important;
+  border-radius: 1rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04) !important;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-color 120ms ease !important;
+  cursor: pointer !important;
+}
+.btn-kahoot-white:hover:not(:disabled),
+button.btn-kahoot-white:hover:not(:disabled) {
+  background-color: #f1f5f9 !important;
+  background-image: none !important;
+  border-color: #94a3b8 !important;
+  border-bottom: 5px solid #64748b !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08) !important;
+}
+.btn-kahoot-white:active:not(:disabled),
+button.btn-kahoot-white:active:not(:disabled) {
+  transform: translateY(3px) !important;
+  border-bottom: 2px solid #94a3b8 !important;
+  box-shadow: none !important;
+}
+
+.btn-kahoot-purple,
+button.btn-kahoot-purple {
+  background-color: #46178f !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 5px solid #2c0e5a !important;
+  border-radius: 1rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-bottom 120ms ease !important;
+  cursor: pointer !important;
+}
+.btn-kahoot-purple:hover:not(:disabled),
+button.btn-kahoot-purple:hover:not(:disabled) {
+  background-color: #381273 !important;
+  background-image: none !important;
+  border-bottom: 5px solid #200a42 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 10px rgba(70, 23, 143, 0.25) !important;
+}
+.btn-kahoot-purple:active:not(:disabled),
+button.btn-kahoot-purple:active:not(:disabled) {
+  transform: translateY(3px) !important;
+  border-bottom: 2px solid #2c0e5a !important;
+  box-shadow: none !important;
+}
+
+.btn-kahoot-blue,
+button.btn-kahoot-blue {
+  background-color: #1368ce !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 5px solid #0c4488 !important;
+  border-radius: 1rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-bottom 120ms ease !important;
+  cursor: pointer !important;
+}
+.btn-kahoot-blue:hover:not(:disabled),
+button.btn-kahoot-blue:hover:not(:disabled) {
+  background-color: #0f54a6 !important;
+  background-image: none !important;
+  border-bottom: 5px solid #082d5b !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 10px rgba(19, 104, 206, 0.25) !important;
+}
+.btn-kahoot-blue:active:not(:disabled),
+button.btn-kahoot-blue:active:not(:disabled) {
+  transform: translateY(3px) !important;
+  border-bottom: 2px solid #0c4488 !important;
+  box-shadow: none !important;
+}
+
+.btn-kahoot-red,
+button.btn-kahoot-red {
+  background-color: #e21b3c !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 5px solid #8e0e22 !important;
+  border-radius: 1rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-bottom 120ms ease !important;
+  cursor: pointer !important;
+}
+.btn-kahoot-red:hover:not(:disabled),
+button.btn-kahoot-red:hover:not(:disabled) {
+  background-color: #b8142f !important;
+  background-image: none !important;
+  border-bottom: 5px solid #6c0a1a !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 10px rgba(226, 27, 60, 0.25) !important;
+}
+.btn-kahoot-red:active:not(:disabled),
+button.btn-kahoot-red:active:not(:disabled) {
+  transform: translateY(3px) !important;
+  border-bottom: 2px solid #8e0e22 !important;
+  box-shadow: none !important;
+}
+
+.btn-kahoot-gold,
+button.btn-kahoot-gold {
+  background-color: #d89e00 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 5px solid #946c00 !important;
+  border-radius: 1rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-bottom 120ms ease !important;
+  cursor: pointer !important;
+}
+.btn-kahoot-gold:hover:not(:disabled),
+button.btn-kahoot-gold:hover:not(:disabled) {
+  background-color: #b58500 !important;
+  background-image: none !important;
+  border-bottom: 5px solid #755500 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 10px rgba(216, 158, 0, 0.25) !important;
+}
+.btn-kahoot-gold:active:not(:disabled),
+button.btn-kahoot-gold:active:not(:disabled) {
+  transform: translateY(3px) !important;
+  border-bottom: 2px solid #946c00 !important;
+  box-shadow: none !important;
+}
+
+/* Disabled state across all Kahoot buttons */
+button[class*="btn-kahoot"]:disabled {
+  opacity: 0.35 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: none !important;
 }
 
 /* Start Game / Start Quiz CTA: base state uses the rich hover gradient, with an enhanced dynamic glow hover effect */
