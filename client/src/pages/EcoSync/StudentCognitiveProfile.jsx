@@ -29,6 +29,7 @@ export default function StudentCognitiveProfile() {
     const [selectedAudit, setSelectedAudit] = useState(null);
     const [recommendations, setRecommendations] = useState(null);
     const [recentSessions, setRecentSessions] = useState([]);
+    const [dailyQueue, setDailyQueue] = useState([]);
     const [updatingPref, setUpdatingPref] = useState(false);
     const [error, setError] = useState(null);
 
@@ -42,9 +43,10 @@ export default function StudentCognitiveProfile() {
         setLoading(true);
         setError(null);
         try {
-            const [edusyncRes, intelRes] = await Promise.allSettled([
+            const [edusyncRes, intelRes, dailyRes] = await Promise.allSettled([
                 api.get('/edusync/profile'),
-                api.get('/student-intelligence/profile')
+                api.get('/student-intelligence/profile'),
+                api.get('/edusync/daily-revision?limit=10')
             ]);
 
             if (edusyncRes.status === 'fulfilled' && edusyncRes.value.data?.success) {
@@ -54,6 +56,9 @@ export default function StudentCognitiveProfile() {
             }
             if (intelRes.status === 'fulfilled' && intelRes.value.data?.success) {
                 setIntelProfile(intelRes.value.data.profile);
+            }
+            if (dailyRes.status === 'fulfilled' && dailyRes.value.data?.success) {
+                setDailyQueue(dailyRes.value.data.queue || []);
             }
         } catch (err) {
             setError(err.message || 'Error fetching cognitive profile');
@@ -445,6 +450,57 @@ export default function StudentCognitiveProfile() {
                                     >
                                         <span>Targeted Re-Teaching</span>
                                         <ArrowRight size={12} className="text-orange-900" />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                {/* ── Active Spaced Repetition (SM-2) Retention Schedule ── */}
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between px-1">
+                        <div className="flex items-center gap-2">
+                            <Clock size={16} className="text-indigo-600" />
+                            <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
+                                Active Spaced Repetition Schedule (SM-2 Retention Engine)
+                            </h2>
+                        </div>
+                        <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-900 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+                            {dailyQueue.length} Reviews Due
+                        </span>
+                    </div>
+
+                    {dailyQueue.length === 0 ? (
+                        <div className="bg-white border-2 border-slate-200 rounded-3xl p-6 text-center space-y-1.5">
+                            <CheckCircle2 size={28} className="text-emerald-500 mx-auto" />
+                            <h3 className="text-xs font-black text-[#0f172a]">Retention Health Optimal</h3>
+                            <p className="text-[11px] text-slate-500 font-semibold max-w-sm mx-auto">
+                                All mastered and practicing concepts are within their safe retention window. The SM-2 engine will alert you as soon as review intervals expire.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {dailyQueue.map((item, idx) => (
+                                <div key={idx} className="bg-white border-2 border-indigo-100 rounded-3xl p-4 shadow-2xs space-y-2 flex flex-col justify-between">
+                                    <div className="space-y-1">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-black text-slate-900">{item.conceptName}</span>
+                                            <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
+                                                {item.intervalDays || 1}d Interval
+                                            </span>
+                                        </div>
+                                        <p className="text-[11px] text-slate-600 font-medium">
+                                            Trigger: <span className="font-semibold text-slate-800">{item.reason}</span>
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => launchTopicSession(item.conceptName, 'practice')}
+                                        className="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer shadow-2xs"
+                                    >
+                                        <span>Targeted Retention Practice</span>
+                                        <ArrowRight size={11} />
                                     </button>
                                 </div>
                             ))}

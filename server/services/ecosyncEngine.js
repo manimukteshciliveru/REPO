@@ -334,7 +334,7 @@ Return a strict JSON object with:
     10 stages strictly matching the IDs: "fundamentals", "intuition", "analogy", "visual", "examples", "complexity", "code", "mistakes", "practice", "summary"
   ]
 }`;
-            const userPrompt = `Generate a 10-stage universal learning curriculum for "${canonicalTopic}" tailored for a student with preferred method "${studentProfile.preferredMethod || 'visual'}". Academic Level: ${level}. Language: ${language}. Mode: ${mode}. All titles, explanations, and voice narrations MUST be in ${language === 'en' ? 'English' : language}. Include Mermaid graph code in stage 4, 5 graduated worked examples in stage 5, 5 production code snippets (C++, Java, Python, JS, MATLAB) in stage 7, 2 wrong-vs-right gotchas in stage 8, and 5 MCQs with misconception maps in stage 9.`;
+            const userPrompt = `Generate a 10-stage universal learning curriculum for "${canonicalTopic}" tailored for a student with preferred method "${studentProfile.preferredMethod || 'visual'}". Academic Level: ${level}. Language: ${language}. Mode: ${mode}. All titles, explanations, and voice narrations MUST be in ${language === 'en' ? 'English' : language}. Include Mermaid graph code in stage 4, 5 graduated worked examples in stage 5, 5 production code snippets (C++, Java, Python, JS, MATLAB) in stage 7, 2 wrong-vs-right gotchas in stage 8, and 5 MCQs in stage 9. In stage 9 (practice), each MCQ must include a 'hints' array with 3 progressive clues: [Tier 1 conceptual intuition prompt, Tier 2 algorithmic strategy or invariant check, Tier 3 critical boundary clue without spoiling the answer].`;
 
             try {
                 const llmRes = await this.callLlm(userPrompt, systemPrompt, { maxTokens: 3800, jsonMode: true });

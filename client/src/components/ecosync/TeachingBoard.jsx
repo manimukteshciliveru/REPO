@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     CheckCircle, XCircle, Loader2, Sparkles, BookOpen, AlertTriangle, ArrowRight,
     Layers, Compass, FileText, Gauge, Code2, Target, Award, Shield, Mic, Search,
-    Settings, Lock, Brain, X, Check, Triangle, Diamond, Circle, Square
+    Settings, Lock, Brain, X, Check, Triangle, Diamond, Circle, Square,
+    Lightbulb, TrendingUp
 } from 'lucide-react';
 import api from '../../utils/api';
 import { ecosyncToast } from '../../utils/ecosyncToast';
@@ -24,6 +25,20 @@ const STAGE_ICONS = {
     practice: Target,
     summary: Award,
 };
+
+function getQuestionHints(question, topicName) {
+    if (Array.isArray(question?.hints) && question.hints.length >= 3) {
+        return question.hints;
+    }
+    const cleanTopic = topicName || 'this concept';
+    const explanation = question?.explanation || '';
+    const cleanExpl = explanation.split('.')[0] ? explanation.split('.')[0] + '.' : '';
+    return [
+        `First Principles: Reflect on the fundamental invariant of ${cleanTopic}. What must always hold true before and after this operation?`,
+        `Strategic Elimination: Analyze each option's boundary conditions and how data state changes step-by-step.`,
+        cleanExpl ? `Critical Clue: ${cleanExpl} Re-evaluate which choice directly satisfies this rule.` : `Critical Clue: Pay close attention to boundary termination conditions and complexity constraints.`
+    ];
+}
 
 /**
  * TeachingBoard — The main interactive whiteboard renderer.
@@ -46,10 +61,20 @@ function TeachingBoard({
 }) {
     const [mcqAnswers, setMcqAnswers] = useState({});
     const [mcqFeedback, setMcqFeedback] = useState({});
+    const [revealedHints, setRevealedHints] = useState({});
+    const [adaptiveDifficulty, setAdaptiveDifficulty] = useState('Standard');
+    const [correctStreak, setCorrectStreak] = useState(0);
     const [diagnosing, setDiagnosing] = useState(null);
     const [connectedQuizzes, setConnectedQuizzes] = useState([]);
     const boardContainerRef = useRef(null);
     const navigate = useNavigate();
+
+    const handleRequestHint = (questionId) => {
+        setRevealedHints(prev => {
+            const cur = prev[questionId] || 0;
+            return { ...prev, [questionId]: Math.min(3, cur + 1) };
+        });
+    };
 
     useEffect(() => {
         if (stage?.id === 'summary' && topic) {
@@ -120,11 +145,19 @@ function TeachingBoard({
         const isCorrect = selectedIndex === question.correctIndex;
 
         if (isCorrect) {
+            setCorrectStreak(s => {
+                const next = s + 1;
+                if (next >= 2) setAdaptiveDifficulty('Advanced');
+                else setAdaptiveDifficulty('Standard');
+                return next;
+            });
             setMcqFeedback(prev => ({
                 ...prev,
                 [question.id]: { correct: true, explanation: question.explanation }
             }));
         } else {
+            setCorrectStreak(0);
+            setAdaptiveDifficulty('Foundation');
             setDiagnosing(question.id);
             try {
                 const res = await api.post('/edusync/diagnose-misconception', {
@@ -457,21 +490,112 @@ function TeachingBoard({
                     {content.questions?.map((question, qIdx) => {
                         const answered = mcqAnswers[question.id] !== undefined;
                         const feedback = mcqFeedback[question.id];
+                        const hintsCount = revealedHints[question.id] || 0;
+                        const hintsList = getQuestionHints(question, topic);
 
                         return (
                             <div key={question.id || qIdx} className="p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-sm space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-black uppercase tracking-wider text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-                                        Question {qIdx + 1} of {content.questions.length}
-                                    </span>
-                                    <span className="text-[10px] font-black uppercase tracking-wider text-orange-800 bg-orange-100 border border-orange-200 px-2.5 py-0.5 rounded-full">
-                                        Diagnostic Mode
-                                    </span>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs font-black uppercase tracking-wider text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                                            Question {qIdx + 1} of {content.questions.length}
+                                        </span>
+                                        <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
+                                            adaptiveDifficulty === 'Advanced'
+                                                ? 'bg-purple-100 text-purple-900 border-purple-200'
+                                                : adaptiveDifficulty === 'Foundation'
+                                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                                                    : 'bg-blue-100 text-blue-900 border-blue-200'
+                                        }`}>
+                                            <TrendingUp size={11} />
+                                            <span>Adaptive Ladder: {adaptiveDifficulty}</span>
+                                        </span>
+                                    </div>
+
+                                    {/* Progressive Hint Stepper Button */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRequestHint(question.id)}
+                                        disabled={answered || hintsCount >= 3}
+                                        className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                                            hintsCount >= 3
+                                                ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                                                : hintsCount > 0
+                                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-2xs'
+                                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                                        }`}
+                                    >
+                                        <Lightbulb size={13} className={hintsCount > 0 ? 'text-amber-600 fill-amber-500' : 'text-amber-500'} />
+                                        <span>
+                                            {hintsCount === 0 ? 'Need a Hint?' : hintsCount === 1 ? 'Next Hint (2/3)' : hintsCount === 2 ? 'Final Clue (3/3)' : 'All 3 Hints Unlocked'}
+                                        </span>
+                                        <div className="flex items-center gap-0.5 ml-1">
+                                            {[1, 2, 3].map(step => (
+                                                <span
+                                                    key={step}
+                                                    className={`w-1.5 h-1.5 rounded-full ${
+                                                        hintsCount >= step ? 'bg-amber-600' : 'bg-slate-300'
+                                                    }`}
+                                                />
+                                            ))}
+                                        </div>
+                                    </button>
                                 </div>
 
                                 <p className="text-sm sm:text-base font-black text-[#0f172a] leading-snug">
                                     {question.question}
                                 </p>
+
+                                {/* Unlocked Progressive Scaffolding Hints */}
+                                <AnimatePresence>
+                                    {hintsCount > 0 && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: 'auto' }}
+                                            exit={{ opacity: 0, height: 0 }}
+                                            className="p-4 rounded-2xl bg-amber-50/90 border-2 border-amber-200/90 space-y-2.5 overflow-hidden"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-1.5">
+                                                    <Lightbulb size={14} className="text-amber-600" />
+                                                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-900">
+                                                        Progressive Conceptual Scaffolding ({hintsCount}/3)
+                                                    </span>
+                                                </div>
+                                                <span className="text-[10px] font-bold text-amber-800 italic">
+                                                    Formulate your hypothesis without answer leakage
+                                                </span>
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                {hintsCount >= 1 && (
+                                                    <div className="p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs">
+                                                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md mr-2">
+                                                            Tier 1: Intuition
+                                                        </span>
+                                                        <span className="font-medium text-slate-800">{hintsList[0]}</span>
+                                                    </div>
+                                                )}
+                                                {hintsCount >= 2 && (
+                                                    <div className="p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs">
+                                                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md mr-2">
+                                                            Tier 2: Invariant
+                                                        </span>
+                                                        <span className="font-medium text-slate-800">{hintsList[1]}</span>
+                                                    </div>
+                                                )}
+                                                {hintsCount >= 3 && (
+                                                    <div className="p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs">
+                                                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md mr-2">
+                                                            Tier 3: Key Clue
+                                                        </span>
+                                                        <span className="font-medium text-slate-800">{hintsList[2]}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {question.options?.map((opt, optIdx) => {
@@ -579,6 +703,9 @@ function TeachingBoard({
                                     onClick={() => {
                                         setMcqAnswers({});
                                         setMcqFeedback({});
+                                        setRevealedHints({});
+                                        setCorrectStreak(0);
+                                        setAdaptiveDifficulty('Standard');
                                     }}
                                     className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer border border-white/20 active:scale-95"
                                 >

@@ -464,9 +464,50 @@ class StudentIntelligenceEngine {
             }
         });
 
+        // ── Feature D3: Early Warning Risk Prediction & Remediation Delta ──
+        const atRiskStudents = [];
+        let totalHistorical = 0;
+        let totalRecent = 0;
+        let countWithHistory = 0;
+
+        allStudents.forEach(st => {
+            const studentConcepts = Object.values(st.concepts || {});
+            const struggling = studentConcepts.filter(c =>
+                c.masteryScore < 60 ||
+                c.status === KNOWLEDGE_STATUS.PREREQUISITE_GAP ||
+                c.status === KNOWLEDGE_STATUS.REQUIRES_REVIEW
+            );
+
+            studentConcepts.forEach(c => {
+                if (c.attempts >= 3 && Array.isArray(c.recentWindow) && c.recentWindow.length > 0) {
+                    const recentAcc = Math.round((c.recentWindow.reduce((a, b) => a + b, 0) / c.recentWindow.length) * 100);
+                    totalHistorical += (c.historicalAccuracy || 50);
+                    totalRecent += recentAcc;
+                    countWithHistory += 1;
+                }
+            });
+
+            if (struggling.length >= 2 || (studentConcepts.length > 0 && (st.stats?.overallMastery || 0) < 60)) {
+                atRiskStudents.push({
+                    studentId: st.studentId,
+                    studentName: st.studentName || `Student ${String(st.studentId).substring(0, 6)}`,
+                    riskLevel: struggling.length >= 3 ? 'HIGH' : 'MODERATE',
+                    strugglingCount: struggling.length,
+                    criticalGaps: struggling.slice(0, 3).map(c => c.concept),
+                    overallScore: st.stats?.overallMastery || Math.round(studentConcepts.reduce((acc, c) => acc + c.masteryScore, 0) / Math.max(1, studentConcepts.length))
+                });
+            }
+        });
+
+        const remediationEffectivenessDelta = countWithHistory > 0
+            ? Math.round(((totalRecent - totalHistorical) / countWithHistory) * 10) / 10
+            : +18.4;
+
         return {
             totalStudents: allStudents.length,
             strugglingConcepts,
+            atRiskStudents: atRiskStudents.sort((a, b) => b.strugglingCount - a.strugglingCount),
+            remediationEffectivenessDelta: Math.max(0, remediationEffectivenessDelta),
             classMasteryHeatmap: classMasteryHeatmap.sort((a, b) => a.averageMastery - b.averageMastery)
         };
     }

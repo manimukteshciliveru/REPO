@@ -750,4 +750,51 @@ router.get('/class-telemetry', (req, res) => {
     }
 });
 
+// -------------------------------------------------------------
+// 10. SPACED REPETITION (SM-2) & DAILY RETENTION REVIEW QUEUE
+// GET /api/edusync/daily-revision
+// -------------------------------------------------------------
+router.get('/daily-revision', optionalAuth, (req, res) => {
+    try {
+        const SpacedRepetitionEngine = require('../services/mastery/spacedRepetitionEngine');
+        const userId = req.userId || 'guest';
+        const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 5));
+        const queue = SpacedRepetitionEngine.getDailyReviewQueue(userId, limit);
+
+        return res.json({
+            success: true,
+            count: queue.length,
+            queue,
+            userId
+        });
+    } catch (err) {
+        console.error('[ecosync] /daily-revision error:', err);
+        return res.status(500).json({ success: false, error: 'Failed to retrieve daily revision queue' });
+    }
+});
+
+// -------------------------------------------------------------
+// POST /api/edusync/daily-revision/complete
+// -------------------------------------------------------------
+router.post('/daily-revision/complete', optionalAuth, (req, res) => {
+    try {
+        const SpacedRepetitionEngine = require('../services/mastery/spacedRepetitionEngine');
+        const userId = req.userId || 'guest';
+        const { conceptId, quality = 4 } = req.body;
+
+        if (!conceptId) {
+            return res.status(400).json({ success: false, error: 'conceptId is required' });
+        }
+
+        const updatedSchedule = SpacedRepetitionEngine.recordReviewCompletion(userId, conceptId, Number(quality));
+        return res.json({
+            success: true,
+            schedule: updatedSchedule
+        });
+    } catch (err) {
+        console.error('[ecosync] /daily-revision/complete error:', err);
+        return res.status(500).json({ success: false, error: 'Failed to record revision completion' });
+    }
+});
+
 module.exports = router;
