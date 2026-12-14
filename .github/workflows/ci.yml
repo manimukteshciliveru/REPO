@@ -20,8 +20,8 @@ jobs:
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: "20"
+          cache: "npm"
           cache-dependency-path: server/package-lock.json
 
       - name: Install dependencies
@@ -34,7 +34,7 @@ jobs:
         run: node scripts/lint-no-sync.js
 
       - name: Unit tests (node:test runner)
-        run: node --test test/unit/masteryModel.test.js test/unit/stateMachine.test.js test/unit/teacherDepthEngine.test.js test/unit/injectionCorpus.test.js test/unit/piiAndGatewaySpy.test.js test/unit/storageDbFallback.test.js
+        run: node --test test/unit/masteryModel.test.js test/unit/stateMachine.test.js test/unit/teacherDepthReliability.test.js test/unit/teacherDepthTrust.test.js test/unit/injectionCorpus.test.js test/unit/piiAndGatewaySpy.test.js test/unit/storageDbFallback.test.js
         env:
           NODE_ENV: test
           DATABASE_URL: file:./test.db
@@ -58,8 +58,8 @@ jobs:
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: "20"
+          cache: "npm"
           cache-dependency-path: client/package-lock.json
 
       - name: Install dependencies
