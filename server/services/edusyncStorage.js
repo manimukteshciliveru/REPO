@@ -1,26 +1,39 @@
 /**
- * server/services/ecosyncStorage.js
- * 
- * Persistence & Dataset Logging Layer for EduSync / EcoSync.
+ * server/services/edusyncStorage.js
+ *
+ * Persistence & Dataset Logging Layer for EduSync.
  * Manages:
- *  - Active classroom sessions (sessions.json)
+ *  - Active self-paced learning sessions (sessions.json)
  *  - Student cognitive memory, misconceptions & preferences (student_profiles.json)
+ *  - Uploaded student material dossiers (materials.json)
  *  - Instant curriculum warm-cache (curriculum_cache.json)
- *  - Fine-tuning dataset records (ecosync_fine_tuning.jsonl)
+ *  - Consent-gated fine-tuning dataset records (edusync_fine_tuning.jsonl)
+ *
+ * Uses fs.promises exclusively (non-blocking I/O lint compliant), serializes writes
+ * per file via atomic temp+rename, and automatically migrates legacy `ecosync` data.
  */
 
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const { migrateStorageFileAsync } = require('../repositories/legacyMigration');
 
-const STORAGE_DIR = path.join(__dirname, '..', 'storage', 'ecosync');
-const DATASET_DIR = path.join(__dirname, '..', 'storage', 'ecosync_datasets');
+const STORAGE_DIR = path.join(__dirname, '..', 'storage', 'edusync');
+const DATASET_DIR = path.join(__dirname, '..', 'storage', 'edusync_datasets');
+const LEGACY_STORAGE_DIR = path.join(__dirname, '..', 'storage', 'ecosync');
+const LEGACY_DATASET_DIR = path.join(__dirname, '..', 'storage', 'ecosync_datasets');
 
 const SESSIONS_FILE = path.join(STORAGE_DIR, 'sessions.json');
 const PROFILES_FILE = path.join(STORAGE_DIR, 'student_profiles.json');
 const CACHE_FILE = path.join(STORAGE_DIR, 'curriculum_cache.json');
-const FINETUNE_FILE = path.join(DATASET_DIR, 'ecosync_fine_tuning.jsonl');
+const MATERIALS_FILE = path.join(STORAGE_DIR, 'materials.json');
+const FINETUNE_FILE = path.join(DATASET_DIR, 'edusync_fine_tuning.jsonl');
+
+const LEGACY_SESSIONS_FILE = path.join(LEGACY_STORAGE_DIR, 'sessions.json');
+const LEGACY_PROFILES_FILE = path.join(LEGACY_STORAGE_DIR, 'student_profiles.json');
+const LEGACY_CACHE_FILE = path.join(LEGACY_STORAGE_DIR, 'curriculum_cache.json');
+const LEGACY_FINETUNE_FILE = path.join(LEGACY_DATASET_DIR, 'ecosync_fine_tuning.jsonl');
 
 let _studentIntelligenceEngine = null;
 function getStudentIntelligenceEngine() {
@@ -32,43 +45,94 @@ function getStudentIntelligenceEngine() {
     return _studentIntelligenceEngine;
 }
 
-// In-memory cache for high-throughput non-blocking operations
 const memCache = new Map();
+const writeQueues = new Map();
 
-function ensureDirs() {
-    fs.promises.mkdir(STORAGE_DIR, { recursive: true }).catch(() => {});
-    fs.promises.mkdir(DATASET_DIR, { recursive: true }).catch(() => {});
+async function ensureDirsAsync() {
+    await fs.promises.mkdir(STORAGE_DIR, { recursive: true }).catch(() => {});
+    await fs.promises.mkdir(DATASET_DIR, { recursive: true }).catch(() => {});
 }
 
-function readJsonFile(filePath, defaultVal = {}) {
-    if (memCache.has(filePath)) {
-        return memCache.get(filePath);
+async function loadFileIntoCache(filePath, defaultVal = {}) {
+    try {
+        const raw = await fs.promises.readFile(filePath, 'utf8');
+        memCache.set(filePath, JSON.parse(raw || '{}'));
+    } catch (_) {
+        if (!memCache.has(filePath)) {
+            memCache.set(filePath, defaultVal);
+        }
+        await fs.promises.writeFile(filePath, JSON.stringify(memCache.get(filePath), null, 2), { flag: 'wx' }).catch(() => {});
     }
-    ensureDirs();
-    memCache.set(filePath, defaultVal);
-    fs.promises.readFile(filePath, 'utf8')
-        .then(raw => {
-            try { memCache.set(filePath, JSON.parse(raw || '{}')); } catch (_) {}
-        })
-        .catch(() => {
-            fs.promises.writeFile(filePath, JSON.stringify(defaultVal, null, 2), { flag: 'wx' }).catch(() => {});
-        });
-    return defaultVal;
+}
+
+async function initializeStorage() {
+    await ensureDirsAsync();
+
+    // Non-destructively migrate any legacy EcoSync files into EduSync storage
+    await Promise.all([
+        migrateStorageFileAsync(LEGACY_SESSIONS_FILE, SESSIONS_FILE, 'json_object'),
+        migrateStorageFileAsync(LEGACY_PROFILES_FILE, PROFILES_FILE, 'json_object'),
+        migrateStorageFileAsync(LEGACY_CACHE_FILE, CACHE_FILE, 'json_object'),
+        migrateStorageFileAsync(LEGACY_FINETUNE_FILE, FINETUNE_FILE, 'jsonl')
+    ]);
+
+    await Promise.all([
+        loadFileIntoCache(SESSIONS_FILE, {}),
+        loadFileIntoCache(PROFILES_FILE, {}),
+        loadFileIntoCache(CACHE_FILE, {}),
+        loadFileIntoCache(MATERIALS_FILE, {})
+    ]);
+}
+
+const initPromise = initializeStorage().catch(() => {});
+
+function readJsonFile(filePath, defaultVal = {}) {
+    if (!memCache.has(filePath)) {
+        memCache.set(filePath, defaultVal);
+    }
+    return memCache.get(filePath);
 }
 
 function writeJsonFile(filePath, data) {
-    ensureDirs();
     memCache.set(filePath, data);
-    const tempPath = `${filePath}.tmp.${Date.now()}`;
-    fs.promises.writeFile(tempPath, JSON.stringify(data, null, 2), 'utf8')
-        .then(() => fs.promises.rename(tempPath, filePath))
-        .catch(() => {
-            fs.promises.writeFile(filePath, JSON.stringify(data, null, 2), 'utf8').catch(() => {});
-        });
+    const prev = writeQueues.get(filePath) || Promise.resolve();
+    const next = prev.then(async () => {
+        await ensureDirsAsync();
+        const tempPath = `${filePath}.tmp.${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        await fs.promises.writeFile(tempPath, JSON.stringify(data, null, 2), 'utf8');
+        await fs.promises.rename(tempPath, filePath);
+    }).catch(() => {
+        return fs.promises.writeFile(filePath, JSON.stringify(data, null, 2), 'utf8').catch(() => {});
+    });
+    writeQueues.set(filePath, next);
     return true;
 }
 
-class EcoSyncStorage {
+class EduSyncStorage {
+    static async ready() {
+        await initPromise;
+    }
+
+    // -------------------------------------------------------------
+    // UPLOADED STUDENT MATERIALS
+    // -------------------------------------------------------------
+    static saveMaterial(materialId, materialRecord) {
+        if (!materialId || !materialRecord) return false;
+        const all = readJsonFile(MATERIALS_FILE, {});
+        all[materialId] = {
+            ...materialRecord,
+            id: materialId,
+            updatedAt: new Date().toISOString()
+        };
+        return writeJsonFile(MATERIALS_FILE, all);
+    }
+
+    static getMaterial(materialId) {
+        if (!materialId) return null;
+        const all = readJsonFile(MATERIALS_FILE, {});
+        return all[materialId] || null;
+    }
+
     // -------------------------------------------------------------
     // SESSIONS
     // -------------------------------------------------------------
@@ -118,11 +182,10 @@ class EcoSyncStorage {
 
     static listRecentSessions(userId, limit = 10) {
         const all = readJsonFile(SESSIONS_FILE, {});
-        const list = Object.values(all)
+        return Object.values(all)
             .filter(s => !userId || s.userId === userId || s.userId === 'guest')
             .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
             .slice(0, limit);
-        return list;
     }
 
     // -------------------------------------------------------------
@@ -137,7 +200,7 @@ class EcoSyncStorage {
                 weaknesses: [],
                 repeatedMistakes: {},
                 misconceptions: [],
-                preferredMethod: 'visual', // 'visual' | 'analogy' | 'simple' | 'code'
+                preferredMethod: 'visual',
                 totalSessionsCompleted: 0,
                 topicsMastered: [],
                 createdAt: new Date().toISOString(),
@@ -148,19 +211,16 @@ class EcoSyncStorage {
 
         const profile = { ...all[userId] };
 
-        // Bridge with real-world Student Intelligence Engine (Database/Knowledge Profiles)
         try {
             const sie = getStudentIntelligenceEngine();
             if (sie) {
                 const intel = sie.getStudentProfile(userId);
                 if (intel) {
                     profile.overallMastery = intel.overallScore ?? 70;
-                    
-                    // Merge mastered concepts into topicsMastered
+
                     const mastered = new Set([...(profile.topicsMastered || []), ...(intel.masteredConcepts || [])]);
                     profile.topicsMastered = Array.from(mastered);
 
-                    // Extract prerequisite gaps and struggle concepts
                     const gaps = new Set([...(profile.weaknesses || []), ...(intel.reviewConcepts || [])]);
                     const intelConcepts = intel.concepts || {};
                     Object.values(intelConcepts).forEach(c => {
@@ -219,9 +279,8 @@ class EcoSyncStorage {
 
     static recordMisconception(userId, topic, misconception, questionContext = {}) {
         const profile = this.getProfile(userId);
-        
-        // Track cognitive trap in catalog
-        const exists = profile.misconceptions.find(m => 
+
+        const exists = profile.misconceptions.find(m =>
             (m.topic || '').toLowerCase() === (topic || '').toLowerCase() &&
             (m.trap || '').toLowerCase() === (misconception || '').toLowerCase()
         );
@@ -239,24 +298,21 @@ class EcoSyncStorage {
             });
         }
 
-        // Add to weaknesses if not already listed
         if (topic && !profile.weaknesses.includes(topic)) {
             profile.weaknesses.push(topic);
         }
 
-        // Increment repeated mistakes count
         const key = topic || 'general';
         profile.repeatedMistakes[key] = (profile.repeatedMistakes[key] || 0) + 1;
 
-        // Propagate to StudentLearningIntelligence ledger
         try {
             const sie = getStudentIntelligenceEngine();
             if (sie && topic) {
                 sie.recordLearningEvent({
                     studentId: userId,
-                    eventType: 'ECOSYNC_MISCONCEPTION',
+                    eventType: 'EDUSYNC_MISCONCEPTION',
                     concept: topic,
-                    source: 'ecosync',
+                    source: 'edusync',
                     isCorrect: false,
                     difficulty: 'Medium',
                     cognitiveLevel: 'Understand',
@@ -275,16 +331,15 @@ class EcoSyncStorage {
             profile.topicsMastered.push(topic);
         }
 
-        // Propagate positive mastery event to StudentLearningIntelligence ledger
         try {
             const sie = getStudentIntelligenceEngine();
             if (sie && topic) {
                 sie.recordLearningEvent({
                     studentId: userId,
                     studentName: profile.studentName || 'Learner',
-                    eventType: 'ECOSYNC_COMPLETION',
+                    eventType: 'EDUSYNC_COMPLETION',
                     concept: topic,
-                    source: 'ecosync',
+                    source: 'edusync',
                     score: score ?? 90,
                     isCorrect: true,
                     difficulty: 'Medium',
@@ -297,16 +352,15 @@ class EcoSyncStorage {
     }
 
     // -------------------------------------------------------------
-    // CURRICULUM WARM-CACHE
+    // CURRICULUM WARM-CACHE (Keyed cleanly with variants)
     // -------------------------------------------------------------
-    static getCurriculumCache(topicKey) {
-        if (!topicKey) return null;
-        const normalized = topicKey.trim().toLowerCase();
+    static getCurriculumCache(cacheKey) {
+        if (!cacheKey) return null;
+        const normalized = cacheKey.trim().toLowerCase();
         const all = readJsonFile(CACHE_FILE, {});
         const entry = all[normalized];
         if (!entry) return null;
 
-        // Valid if within 7 days
         const ageMs = Date.now() - new Date(entry.cachedAt || 0).getTime();
         if (ageMs > 7 * 24 * 60 * 60 * 1000) {
             delete all[normalized];
@@ -316,9 +370,9 @@ class EcoSyncStorage {
         return entry.curriculum;
     }
 
-    static saveCurriculumCache(topicKey, curriculum) {
-        if (!topicKey || !curriculum) return false;
-        const normalized = topicKey.trim().toLowerCase();
+    static saveCurriculumCache(cacheKey, curriculum) {
+        if (!cacheKey || !curriculum) return false;
+        const normalized = cacheKey.trim().toLowerCase();
         const all = readJsonFile(CACHE_FILE, {});
         all[normalized] = {
             cachedAt: new Date().toISOString(),
@@ -328,15 +382,13 @@ class EcoSyncStorage {
     }
 
     // -------------------------------------------------------------
-    // DATASET LOGGING (Alpaca / ShareGPT format for LLaMA fine-tuning)
-    // Mandatory privacy guard: OFF unless explicit consent recorded.
-    // Always scrubs all PII before writing.
+    // DATASET LOGGING (Consent-gated + PII scrubbed)
     // -------------------------------------------------------------
     static appendFineTuningRecord(record, consent = false) {
         if (!consent && process.env.ENABLE_DATASET_LOGGING !== 'true') {
             return false;
         }
-        ensureDirs();
+        ensureDirsAsync().catch(() => {});
         try {
             const { scrubPii } = require('./privacy/scrub');
             const cleanInstruction = scrubPii(record.instruction || '').scrubbedText;
@@ -346,25 +398,22 @@ class EcoSyncStorage {
                 : scrubPii(String(record.output || '')).scrubbedText;
 
             const formatted = {
-                id: `ecosync_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+                id: `edusync_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
                 timestamp: new Date().toISOString(),
                 consent_recorded: true,
                 instruction: cleanInstruction,
                 input: cleanInput,
                 output: cleanOutput,
-                system: 'You are EduSync/EcoSync, an elite multimodal technical teaching faculty combining W3Schools syntax blueprints, GeeksforGeeks algorithmic traces, and Feynman physical analogies.'
+                system: 'You are EduSync, an adaptive domain-aware AI personal tutor combining clear conceptual breakdowns, labeled diagrams where helpful, code/math rigor where needed, and end-of-lesson checkup questions.'
             };
             const line = JSON.stringify(formatted) + '\n';
             fs.promises.appendFile(FINETUNE_FILE, line, 'utf8').catch(() => {});
             return true;
         } catch (err) {
-            console.error('[ecosyncStorage] Error appending fine-tuning line:', err.message);
+            console.error('[edusyncStorage] Error appending fine-tuning line:', err.message);
             return false;
         }
     }
 }
 
-// Initial directory check on require
-ensureDirs();
-
-module.exports = EcoSyncStorage;
+module.exports = EduSyncStorage;

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import api from '../../utils/api';
 import { useAiVoice } from '../../hooks/useAiVoice';
-import { ecosyncToast } from '../../utils/ecosyncToast';
+import { edusyncToast } from '../../utils/edusyncToast';
 
 const KAHOOT_PALETTE = [
     { name: 'Orange', hex: '#ea580c', border: '#9a3412' },
@@ -34,7 +34,63 @@ const STROKE_WIDTHS = [
 function getAiTeachingScript(topic = 'Computer Science') {
     const t = topic.toLowerCase();
 
-    if (t.includes('tree') || t.includes('bst') || t.includes('binary')) {
+    if (t.includes('heart') || t.includes('cardiac') || t.includes('circulat')) {
+        return [
+            {
+                title: 'Step 1: Right Side (Receives O2-Poor Blood)',
+                narration: 'Deoxygenated blood from the body enters the Right Atrium via the Vena Cava, flows through the Tricuspid Valve into the Right Ventricle, and goes cleanly to the Lungs.',
+                draw: (ctx, w) => {
+                    drawRectBox(ctx, w / 2 - 280, 110, 220, 100, '#1d4ed8', '#ffffff', 'Right Atrium (RA)\nVena Cava Entry');
+                    drawArrow(ctx, w / 2 - 170, 220, w / 2 - 170, 290, '#60a5fa', 3);
+                    drawRectBox(ctx, w / 2 - 280, 300, 220, 100, '#1e3a8a', '#ffffff', 'Right Ventricle (RV)\nPumps -> Lungs');
+                }
+            },
+            {
+                title: 'Step 2: Lungs Gas Exchange',
+                narration: 'Inside delicate lung capillaries, blood drops off carbon dioxide and picks up fresh oxygen, returning via Pulmonary Veins.',
+                draw: (ctx, w) => {
+                    drawArrow(ctx, w / 2 - 50, 350, w / 2 + 50, 250, '#14b8a6', 3);
+                    drawCircleNode(ctx, w / 2, 200, 52, 'LUNGS', '#0d9488', 'O2 Pickup');
+                }
+            },
+            {
+                title: 'Step 3: Left Side & Aorta (Pumps to Whole Body)',
+                narration: 'Oxygen-rich blood fills the Left Atrium, crosses the Bicuspid Valve into the thick Left Ventricle, and launches through the Aorta to the entire body.',
+                draw: (ctx, w) => {
+                    drawRectBox(ctx, w / 2 + 70, 110, 220, 100, '#dc2626', '#ffffff', 'Left Atrium (LA)\nPulmonary Veins In');
+                    drawArrow(ctx, w / 2 + 180, 220, w / 2 + 180, 290, '#f87171', 3);
+                    drawRectBox(ctx, w / 2 + 70, 300, 220, 100, '#991b1b', '#ffffff', 'Left Ventricle (LV)\nThickest Wall -> Aorta');
+                    drawAnnotationBox(ctx, w / 2 - 280, 460, 570, 70, '#0f172a', 'Key Rule: Right Side = To Lungs (Deoxygenated) | Left Side = To Body (Oxygenated)');
+                }
+            }
+        ];
+    } else if (/(bio|cell|lung|kidney|brain|plant|photosynth|history|econom|physics|chem|math|market)/.test(t)) {
+        return [
+            {
+                title: 'Step 1: Inputs & Primary Structures',
+                narration: `Let us map the key labeled inputs and structures of ${topic}.`,
+                draw: (ctx, w) => {
+                    drawRectBox(ctx, w / 2 - 170, 110, 340, 95, '#1d4ed8', '#ffffff', `1. Input & Core Parts\n(${topic})`);
+                }
+            },
+            {
+                title: 'Step 2: Mechanism & Checkpoint',
+                narration: 'Watch how signals or materials move across the main regulatory step.',
+                draw: (ctx, w) => {
+                    drawArrow(ctx, w / 2, 215, w / 2, 285, '#94a3b8', 3);
+                    drawRectBox(ctx, w / 2 - 190, 295, 380, 95, '#ea580c', '#ffffff', `2. Core Process & Regulation`);
+                }
+            },
+            {
+                title: 'Step 3: Outcome & Key Note Point',
+                narration: `Review the primary outcome and feedback rule that keeps ${topic} balanced.`,
+                draw: (ctx, w) => {
+                    drawArrow(ctx, w / 2, 400, w / 2, 465, '#94a3b8', 3);
+                    drawAnnotationBox(ctx, w / 2 - 260, 475, 520, 75, '#15803d', `3. Key Outcome & Study Takeaway for ${topic}`);
+                }
+            }
+        ];
+    } else if (t.includes('tree') || t.includes('bst') || t.includes('binary')) {
         return [
             {
                 title: 'Step 1: The Root Node & Invariant Origin',
@@ -138,30 +194,56 @@ function getAiTeachingScript(topic = 'Computer Science') {
                 }
             }
         ];
-    } else {
-        // Generic Computer Science / Algorithmic Flow
+    } else if (/(sort|search|recursion|algorithm|code|stack|queue|linked|dp|hash|array|program)/.test(t)) {
         return [
             {
-                title: 'Step 1: State Initialization & Precondition Boundary',
-                narration: `We define the primary computational state for ${topic}. All memory pointers and loop invariants are initialized here.`,
-                draw: (ctx, w, h) => {
-                    drawRectBox(ctx, w / 2 - 160, 120, 320, 90, '#1368ce', '#ffffff', `State: Init(${topic})\nPrecondition: Verified`);
+                title: 'Step 1: Inputs & Starting State',
+                narration: `We start by setting up the initial inputs and state for ${topic}.`,
+                draw: (ctx, w) => {
+                    drawRectBox(ctx, w / 2 - 160, 120, 320, 90, '#1368ce', '#ffffff', `1. Starting State\n${topic}`);
                 }
             },
             {
-                title: 'Step 2: Core Algorithmic Mutation & Trace',
-                narration: 'As execution transitions through the cycle, invariants mutate step-by-step according to algorithmic reduction.',
-                draw: (ctx, w, h) => {
+                title: 'Step 2: Step-by-Step Transition',
+                narration: 'Next, trace how each element updates cleanly as we move through the logic.',
+                draw: (ctx, w) => {
                     drawArrow(ctx, w / 2, 220, w / 2, 290, '#94a3b8', 3);
-                    drawRectBox(ctx, w / 2 - 190, 300, 380, 100, '#ea580c', '#ffffff', `Transformation Step\nInvariant Checked at t+1`);
+                    drawRectBox(ctx, w / 2 - 190, 300, 380, 100, '#ea580c', '#ffffff', '2. Core Transition Step\nCompare, Update & Advance');
                 }
             },
             {
-                title: 'Step 3: Convergence Guarantee & Output Invariant',
-                narration: 'Termination condition reached safely. The result converges with optimal asymptotic bounds and zero memory leaks.',
-                draw: (ctx, w, h) => {
+                title: 'Step 3: Base Case & Final Result',
+                narration: 'When the stopping condition is met, the final output is returned reliably.',
+                draw: (ctx, w) => {
                     drawArrow(ctx, w / 2, 410, w / 2, 470, '#94a3b8', 3);
-                    drawAnnotationBox(ctx, w / 2 - 250, 480, 500, 75, '#26890c', `Convergence Verified\nAsymptotic Bound: O(N) | Space Bound: O(1)`);
+                    drawAnnotationBox(ctx, w / 2 - 250, 480, 500, 75, '#26890c', `3. Stopping Condition & Final Output (${topic})`);
+                }
+            }
+        ];
+    } else {
+        // Domain-Neutral Concept Visual Flow for any subject
+        return [
+            {
+                title: 'Step 1: Core Idea & Key Inputs',
+                narration: `Let us start with the main building blocks behind ${topic}.`,
+                draw: (ctx, w) => {
+                    drawRectBox(ctx, w / 2 - 170, 120, 340, 90, '#1368ce', '#ffffff', `1. Core Concept\n${topic}`);
+                }
+            },
+            {
+                title: 'Step 2: How It Works',
+                narration: `Now trace the key process or cause-and-effect relationship inside ${topic}.`,
+                draw: (ctx, w) => {
+                    drawArrow(ctx, w / 2, 220, w / 2, 290, '#94a3b8', 3);
+                    drawRectBox(ctx, w / 2 - 190, 300, 380, 100, '#ea580c', '#ffffff', '2. Main Process & Relationships');
+                }
+            },
+            {
+                title: 'Step 3: Real-World Outcome & Takeaway',
+                narration: `Finally, review the real outcome and main study takeaway for ${topic}.`,
+                draw: (ctx, w) => {
+                    drawArrow(ctx, w / 2, 410, w / 2, 470, '#94a3b8', 3);
+                    drawAnnotationBox(ctx, w / 2 - 250, 480, 500, 75, '#26890c', `3. Key Outcome & Takeaway (${topic})`);
                 }
             }
         ];
@@ -280,7 +362,7 @@ export default function WhiteboardStudio() {
     const location = useLocation();
     const navigate = useNavigate();
 
-    const topic = location.state?.topic || location.state?.session?.topic || 'Computer Science';
+    const topic = location.state?.topic || location.state?.session?.topic || 'Concept Study';
     const initialStage = location.state?.stage || null;
 
     const canvasRef = useRef(null);
@@ -502,7 +584,7 @@ export default function WhiteboardStudio() {
         strokesRef.current = [];
         redoStackRef.current = [];
         redrawAll();
-        ecosyncToast.conceptMastered('Whiteboard annotations cleared.');
+        edusyncToast.conceptMastered('Whiteboard annotations cleared.');
     };
 
     const handleDownloadSnapshot = () => {
@@ -513,7 +595,7 @@ export default function WhiteboardStudio() {
         link.download = `${topic.replace(/[^a-zA-Z0-9]/g, '_')}_Whiteboard_Studio.png`;
         link.href = url;
         link.click();
-        ecosyncToast.conceptMastered('Whiteboard snapshot saved!');
+        edusyncToast.conceptMastered('Whiteboard snapshot saved!');
     };
 
     const handleNextAiStep = () => {

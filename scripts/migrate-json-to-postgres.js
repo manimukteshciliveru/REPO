@@ -12,7 +12,7 @@ const path = require('path');
 const prisma = require('../server/lib/prisma');
 const { isDatabaseAvailable } = require('../server/repositories/dbStatus');
 
-const STORAGE_DIR = path.join(__dirname, '..', 'server', 'storage', 'ecosync');
+const STORAGE_DIR = path.join(__dirname, '..', 'server', 'storage', 'edusync');
 const SESSIONS_FILE = path.join(STORAGE_DIR, 'sessions.json');
 const PROFILES_FILE = path.join(STORAGE_DIR, 'student_profiles.json');
 const CACHE_FILE = path.join(STORAGE_DIR, 'curriculum_cache.json');

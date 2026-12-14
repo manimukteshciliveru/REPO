@@ -9,14 +9,14 @@ import {
 import api from '../../utils/api';
 import AuthContext from '../../context/AuthContext';
 import DashboardLayout from '../../components/DashboardLayout';
-import { ecosyncToast } from '../../utils/ecosyncToast';
+import { edusyncToast } from '../../utils/edusyncToast';
 
 const PREFERRED_METHODS = [
-    { id: 'visual', label: 'Visual Diagrams', icon: Layers, desc: 'Mermaid charts, memory flow, AST diagrams' },
-    { id: 'analogy', label: 'Feynman Analogies', icon: Sparkles, desc: 'Real-world physical models and metaphors' },
-    { id: 'simple', label: 'Simple / ELI5', icon: Brain, desc: 'Plain language, fundamental first principles' },
-    { id: 'code', label: 'Polyglot Code', icon: Target, desc: 'Multi-language implementation traces' },
-    { id: 'examples', label: 'Real-World Examples', icon: BookOpen, desc: 'Concrete industrial use cases and apps' },
+    { id: 'visual', label: 'Visual Diagrams', icon: Layers, desc: 'Flowcharts, labeled visuals, and charts' },
+    { id: 'analogy', label: 'Everyday Analogies', icon: Sparkles, desc: 'Simple real-life comparisons' },
+    { id: 'simple', label: 'Simple Language', icon: Brain, desc: 'Plain step-by-step basics without jargon' },
+    { id: 'code', label: 'Code Walkthrough', icon: Target, desc: 'Line-by-line examples for coding topics' },
+    { id: 'examples', label: 'Worked Examples', icon: BookOpen, desc: 'Solved problems and real applications' },
 ];
 
 export default function StudentCognitiveProfile() {
@@ -73,10 +73,10 @@ export default function StudentCognitiveProfile() {
             const res = await api.post('/edusync/profile/preference', { preferredMethod: methodId });
             if (res.data?.success) {
                 setProfile(prev => ({ ...prev, preferredMethod: methodId }));
-                ecosyncToast.success('Learning strategy updated!');
+                edusyncToast.success('Learning strategy updated!');
             }
         } catch (_) {
-            ecosyncToast.error('Could not save preference');
+            edusyncToast.error('Could not save preference');
         } finally {
             setUpdatingPref(false);
         }
@@ -117,16 +117,16 @@ export default function StudentCognitiveProfile() {
                             <div className="inline-flex items-center gap-2 bg-orange-100 text-orange-900 border border-orange-200 px-3.5 py-1 rounded-full shadow-2xs">
                                 <Brain size={14} className="text-[#ea580c]" />
                                 <span className="text-[10px] font-black uppercase tracking-widest">
-                                    EcoSync Cognitive Memory
+                                    EduSync Cognitive Memory
                                 </span>
                             </div>
 
                             <h1 className="text-2xl sm:text-3xl font-black text-[#0f172a] tracking-tight">
-                                Personalized Cognitive <span className="text-[#ea580c]">Profile & Study Plan</span>
+                                My Progress & <span className="text-[#ea580c]">Study Plan</span>
                             </h1>
 
                             <p className="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
-                                Continuous evaluation of your conceptual mastery, diagnosed misconceptions, and an adaptive roadmap tailored to your cognitive trajectory.
+                                Track topics you have mastered, review common mistakes, and see what to study or revise next.
                             </p>
                         </div>
 
@@ -260,8 +260,8 @@ export default function StudentCognitiveProfile() {
                                 Concept Knowledge Heatmap & Multi-Source Mastery
                             </h2>
                         </div>
-                        <span className="text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-900 border border-orange-200 px-2.5 py-0.5 rounded-full">
-                            Explainable AI Tracing
+                        <span className="text-[10px] font-black uppercase tracking-wider bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">
+                            Mastery Breakdown
                         </span>
                     </div>
 
@@ -403,7 +403,7 @@ export default function StudentCognitiveProfile() {
                             </h2>
                         </div>
                         <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                            Forensic Log
+                            Mistakes to Review
                         </span>
                     </div>
 
@@ -463,7 +463,7 @@ export default function StudentCognitiveProfile() {
                         <div className="flex items-center gap-2">
                             <Clock size={16} className="text-indigo-600" />
                             <h2 className="text-xs font-black uppercase tracking-widest text-[#334155]">
-                                Active Spaced Repetition Schedule (SM-2 Retention Engine)
+                                Due For Quick Revision
                             </h2>
                         </div>
                         <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-900 border border-indigo-200 px-2.5 py-0.5 rounded-full">
@@ -494,14 +494,32 @@ export default function StudentCognitiveProfile() {
                                             Trigger: <span className="font-semibold text-slate-800">{item.reason}</span>
                                         </p>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => launchTopicSession(item.conceptName, 'practice')}
-                                        className="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer shadow-2xs"
-                                    >
-                                        <span>Targeted Retention Practice</span>
-                                        <ArrowRight size={11} />
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => launchTopicSession(item.conceptName, 'practice')}
+                                            className="flex-1 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer shadow-2xs"
+                                        >
+                                            <span>Practice Now</span>
+                                            <ArrowRight size={11} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    await api.post('/edusync/daily-revision/complete', { conceptId: item.conceptId, quality: 5 });
+                                                    setDailyQueue(q => q.filter(x => x.conceptId !== item.conceptId));
+                                                    edusyncToast.success(`Marked "${item.conceptName}" as reviewed!`);
+                                                } catch (_) {
+                                                    edusyncToast.error('Could not mark review complete.');
+                                                }
+                                            }}
+                                            className="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-[11px] uppercase cursor-pointer"
+                                            title="Mark Reviewed (SM-2)"
+                                        >
+                                            Done ✓
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>

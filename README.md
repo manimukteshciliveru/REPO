@@ -1,4 +1,4 @@
-# EduSync & EcoSync: AI-Augmented Classroom & Teaching Intelligence Pipeline
+# EduSync: AI-Augmented Classroom & Teaching Intelligence Pipeline
 
 A production-grade, prerequisite-aware virtual classroom platform combining **Teaching Intelligence / Teacher Depth Evaluation** with **Cognitive Student Mastery Tracing** and **80/20 Prerequisite-Anchored Assessment Generation**.
 

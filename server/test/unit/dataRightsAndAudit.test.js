@@ -13,7 +13,7 @@ const express = require('express');
 const request = require('supertest');
 const userDataRightsRoutes = require('../../routes/userDataRights');
 const StudentIntelligenceEngine = require('../../services/studentIntelligenceEngine');
-const EcoSyncStorage = require('../../services/ecosyncStorage');
+const EduSyncStorage = require('../../services/edusyncStorage');
 
 const TEST_SECRET = 'test_secret_for_data_rights_123';
 process.env.JWT_SECRET = TEST_SECRET;
@@ -23,7 +23,8 @@ describe('Data Rights, GDPR Purge & Audit Logging Test Suite', () => {
     const testStudentId = 'student_gdpr_441';
     let studentToken;
 
-    before(() => {
+    before(async () => {
+        await EduSyncStorage.ready();
         studentToken = jwt.sign({ user: { id: testStudentId, role: 'student', name: 'Test GDPR Student' } }, TEST_SECRET);
 
         app = express();
@@ -40,7 +41,7 @@ describe('Data Rights, GDPR Purge & Audit Logging Test Suite', () => {
             score: 100
         });
 
-        EcoSyncStorage.saveProfile(testStudentId, {
+        await EduSyncStorage.saveProfile(testStudentId, {
             weaknesses: ['BST deletion'],
             consent_for_training: false
         });
@@ -100,7 +101,8 @@ describe('Data Rights, GDPR Purge & Audit Logging Test Suite', () => {
         assert.strictEqual(logs[0].accessorId, teacherId);
     });
 
-    test('4. Training dataset logging is strictly gated by student consent', () => {
+    test('4. Training dataset logging is strictly gated by student consent', async () => {
+        await EduSyncStorage.ready();
         const sampleRecord = {
             instruction: 'Explain quicksort to Rahul Sharma (21BCE1042)',
             input: 'Student asked about worst-case pivot',
@@ -108,11 +110,11 @@ describe('Data Rights, GDPR Purge & Audit Logging Test Suite', () => {
         };
 
         // When consent is FALSE -> append must be blocked
-        const loggedWithoutConsent = EcoSyncStorage.appendFineTuningRecord(sampleRecord, false);
+        const loggedWithoutConsent = await EduSyncStorage.appendFineTuningRecord(sampleRecord, false);
         assert.strictEqual(loggedWithoutConsent, false, 'Logging must be rejected when consent is false');
 
         // When consent is TRUE -> append succeeds with scrubbed PII
-        const loggedWithConsent = EcoSyncStorage.appendFineTuningRecord(sampleRecord, true);
+        const loggedWithConsent = await EduSyncStorage.appendFineTuningRecord(sampleRecord, true);
         assert.strictEqual(loggedWithConsent, true, 'Logging must succeed when consent is true');
     });
 });

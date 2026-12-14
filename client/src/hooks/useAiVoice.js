@@ -6,6 +6,7 @@ export function useAiVoice(initialLanguage = 'en') {
     const [isPaused, setIsPaused] = useState(false);
     const [speechRate, setSpeechRate] = useState(1.0);
     const [isListening, setIsListening] = useState(false);
+    const [isInterrupted, setIsInterrupted] = useState(false);
     const [hasSupport, setHasSupport] = useState(false);
     const [voices, setVoices] = useState([]);
     const [selectedVoice, setSelectedVoice] = useState(null);
@@ -13,6 +14,7 @@ export function useAiVoice(initialLanguage = 'en') {
     const recognitionRef = useRef(null);
     const onEndCallbackRef = useRef(null);
     const keepAliveRef = useRef(null);
+    const lastSpokenTextRef = useRef('');
 
     const clearKeepAlive = useCallback(() => {
         if (keepAliveRef.current) {
@@ -96,6 +98,8 @@ export function useAiVoice(initialLanguage = 'en') {
             return;
         }
 
+        lastSpokenTextRef.current = text;
+        setIsInterrupted(false);
         const utterance = new SpeechSynthesisUtterance(cleanText);
         const prefix = (currentLanguage || 'en').toLowerCase().split('-')[0];
         const voiceForLang = voices.find(v => v.lang.toLowerCase().startsWith(prefix)) || selectedVoice;
@@ -165,7 +169,18 @@ export function useAiVoice(initialLanguage = 'en') {
         }
     }, [clearKeepAlive]);
 
-    // Speech Recognition (Mic Input)
+    // Barge-In interrupt: immediately halts TTS so student can ask a question mid-sentence
+    const interrupt = useCallback(() => {
+        clearKeepAlive();
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        setIsSpeaking(false);
+        setIsPaused(false);
+        setIsInterrupted(true);
+    }, [clearKeepAlive]);
+
+    // Speech Recognition (Mic Input, language-matched)
     const startListening = useCallback((onResult, onError) => {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec) {
@@ -179,7 +194,8 @@ export function useAiVoice(initialLanguage = 'en') {
             }
 
             const rec = new SpeechRec();
-            rec.lang = 'en-US';
+            const prefix = (currentLanguage || 'en').toLowerCase().split('-')[0];
+            rec.lang = prefix === 'hi' ? 'hi-IN' : prefix === 'te' ? 'te-IN' : 'en-US';
             rec.continuous = false;
             rec.interimResults = false;
 
@@ -201,7 +217,7 @@ export function useAiVoice(initialLanguage = 'en') {
             setIsListening(false);
             if (onError) onError(err.message);
         }
-    }, []);
+    }, [currentLanguage]);
 
     const stopListening = useCallback(() => {
         if (recognitionRef.current) {
@@ -225,6 +241,10 @@ export function useAiVoice(initialLanguage = 'en') {
         pause,
         resume,
         stop,
+        interrupt,
+        isInterrupted,
+        setIsInterrupted,
+        lastSpokenText: lastSpokenTextRef.current,
         isListening,
         startListening,
         stopListening,

@@ -49,11 +49,11 @@ const AdminStudentImport  = lazyWithSuspense(() => import('./pages/AdminStudentI
 const AdminStudentPromote = lazyWithSuspense(() => import('./pages/AdminStudentPromote'));
 const AdminStudentProfile = lazyWithSuspense(() => import('./pages/AdminStudentProfile'));
 
-// ─── EduSync / EcoSync AI Classroom ─────────────────────────────────────────
-const EcoSyncHub              = lazyWithSuspense(() => import('./pages/EcoSync/EcoSyncHub'));
-const LiveTeachingSession     = lazyWithSuspense(() => import('./pages/EcoSync/LiveTeachingSession'));
-const StudentCognitiveProfile = lazyWithSuspense(() => import('./pages/EcoSync/StudentCognitiveProfile'));
-const WhiteboardStudio        = lazyWithSuspense(() => import('./pages/EcoSync/WhiteboardStudio'));
+// ─── EduSync Personal AI Tutor ────────────────────────────────────────────────
+const EduSyncHub              = lazyWithSuspense(() => import('./pages/EduSync/EduSyncHub'));
+const LiveTeachingSession     = lazyWithSuspense(() => import('./pages/EduSync/LiveTeachingSession'));
+const StudentCognitiveProfile = lazyWithSuspense(() => import('./pages/EduSync/StudentCognitiveProfile'));
+const WhiteboardStudio        = lazyWithSuspense(() => import('./pages/EduSync/WhiteboardStudio'));
 
 // ─── Teacher Depth Analysis ───────────────────────────────────────────────────
 const TeacherDepthUpload  = lazyWithSuspense(() => import('./pages/TeacherDepth/TeacherDepthUpload'));
@@ -149,14 +149,11 @@ function AnimatedRoutes() {
                     {/* Shared pages */}
                     <Route path="/profile"             element={<PageTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><Profile /></ProtectedRoute></PageTransition>} />
 
-                    {/* ── EduSync / EcoSync AI Classroom ── */}
-                    <Route path="/edusync"                 element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><EcoSyncHub /></ProtectedRoute></FadeTransition>} />
-                    <Route path="/ecosync"                 element={<Navigate to="/edusync" replace />} />
+                    {/* ── EduSync Personal AI Tutor ── */}
+                    <Route path="/edusync"                 element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><EduSyncHub /></ProtectedRoute></FadeTransition>} />
                     <Route path="/edusync/session/:id"     element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><LiveTeachingSession /></ProtectedRoute></FadeTransition>} />
-                    <Route path="/ecosync/session/:id"     element={<Navigate to="/edusync" replace />} />
                     <Route path="/edusync/whiteboard/:id"  element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><WhiteboardStudio /></ProtectedRoute></FadeTransition>} />
                     <Route path="/edusync/profile"         element={<FadeTransition><ProtectedRoute roles={['student', 'teacher', 'admin']}><StudentCognitiveProfile /></ProtectedRoute></FadeTransition>} />
-                    <Route path="/ecosync/profile"         element={<Navigate to="/edusync/profile" replace />} />
 
                     {/* ── Teacher Depth Analysis ── */}
                     <Route path="/teacher-depth"            element={<FadeTransition><ProtectedRoute roles={['teacher', 'admin']}><TeacherDepthUpload /></ProtectedRoute></FadeTransition>} />

@@ -33,7 +33,7 @@ const fs = require('fs');
 const path = require('path');
 const Groq = require('groq-sdk');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
-const EcoSyncKnowledgeGraph = require('./ecosyncKnowledgeGraph');
+const EduSyncKnowledgeGraph = require('./edusyncKnowledgeGraph');
 
 const TEACHER_DATA_DIR = path.join(__dirname, '..', 'storage', 'teacher_depth');
 const PROFILES_FILE    = path.join(TEACHER_DATA_DIR, 'teacher_profiles.json');
@@ -711,7 +711,7 @@ Return ONLY a JSON array:
         });
 
         // Query knowledge graph for formal prerequisites
-        const conceptMeta = EcoSyncKnowledgeGraph.getConceptDetails(currentTopic);
+        const conceptMeta = EduSyncKnowledgeGraph.getConceptDetails(currentTopic);
         const requiredPrereqs = conceptMeta.prerequisites || [];
 
         const gaps = [];
@@ -1001,7 +1001,7 @@ Return ONLY a JSON array of objects with: question, options (4 strings), correct
      * Returns sorted list of concepts with relevance >= threshold
      */
     static _rankPrerequisiteRelevance(currentTopic, previousConcepts, threshold = 0.70) {
-        const currentMeta = EcoSyncKnowledgeGraph.getConceptDetails(currentTopic);
+        const currentMeta = EduSyncKnowledgeGraph.getConceptDetails(currentTopic);
         const formalPrereqs = (currentMeta.prerequisites || []).map(p => p.name.toLowerCase());
 
         const scored = previousConcepts.map(p => {

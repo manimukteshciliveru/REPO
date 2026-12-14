@@ -3,10 +3,17 @@ const path = require('path');
 const prisma = require('../lib/prisma');
 const { isDatabaseAvailable } = require('./dbStatus');
 
-const SESSIONS_FILE = path.join(__dirname, '..', 'data', 'ecosync_classroom_sessions.json');
-const TEACHER_SESSIONS_FILE = path.join(__dirname, '..', 'data', 'ecosync_teacher_sessions.json');
-const DISPUTES_FILE = path.join(__dirname, '..', 'data', 'ecosync_disputes.json');
-const AUDIT_FILE = path.join(__dirname, '..', 'data', 'ecosync_audit.json');
+const { migrateRepoFileSync } = require('./legacyMigration');
+
+const SESSIONS_FILE = path.join(__dirname, '..', 'data', 'edusync_classroom_sessions.json');
+const TEACHER_SESSIONS_FILE = path.join(__dirname, '..', 'data', 'edusync_teacher_sessions.json');
+const DISPUTES_FILE = path.join(__dirname, '..', 'data', 'edusync_disputes.json');
+const AUDIT_FILE = path.join(__dirname, '..', 'data', 'edusync_audit.json');
+
+migrateRepoFileSync(path.join(__dirname, '..', 'data', 'ecosync_classroom_sessions.json'), SESSIONS_FILE);
+migrateRepoFileSync(path.join(__dirname, '..', 'data', 'ecosync_teacher_sessions.json'), TEACHER_SESSIONS_FILE);
+migrateRepoFileSync(path.join(__dirname, '..', 'data', 'ecosync_disputes.json'), DISPUTES_FILE);
+migrateRepoFileSync(path.join(__dirname, '..', 'data', 'ecosync_audit.json'), AUDIT_FILE);
 
 const memorySessions = new Map();
 const memoryTeacherSessions = new Map();

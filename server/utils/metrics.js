@@ -77,6 +77,23 @@ const circuitBreakerStateGauge = new client.Gauge({
     registers: [register]
 });
 
+// 9. Mode-Isolated Pipeline Execution Counter
+const edusyncModeExecutionsTotal = new client.Counter({
+    name: 'edusync_mode_executions_total',
+    help: 'Total EduSync pipeline executions broken down by strictly isolated selected mode',
+    labelNames: ['mode', 'streaming'],
+    registers: [register]
+});
+
+// 10. Streaming Time to First Token (TTFT)
+const edusyncTtftSeconds = new client.Histogram({
+    name: 'edusync_ttft_seconds',
+    help: 'Time to first token in seconds for EduSync responses',
+    labelNames: ['mode'],
+    buckets: [0.1, 0.25, 0.5, 1, 2, 4, 8],
+    registers: [register]
+});
+
 function httpMetricsMiddleware(req, res, next) {
     const start = process.hrtime.bigint();
     res.on('finish', () => {
@@ -100,6 +117,8 @@ module.exports = {
     masteryRecomputationsTotal,
     activeSessionsGauge,
     circuitBreakerStateGauge,
+    edusyncModeExecutionsTotal,
+    edusyncTtftSeconds,
     httpMetricsMiddleware
 };
 

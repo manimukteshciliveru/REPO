@@ -6,7 +6,10 @@ const learningEventRepo = require('./learningEventRepo');
 const { recomputeConcept } = require('../services/mastery/masteryModel');
 const { evaluateKnowledgeState } = require('../services/mastery/stateMachine');
 
-const FALLBACK_FILE = path.join(__dirname, '..', 'data', 'ecosync_concept_mastery.json');
+const { migrateRepoFileSync } = require('./legacyMigration');
+
+const LEGACY_FALLBACK_FILE = path.join(__dirname, '..', 'data', 'ecosync_concept_mastery.json');
+const FALLBACK_FILE = path.join(__dirname, '..', 'data', 'edusync_concept_mastery.json');
 
 // In-memory fallback map: key = `${studentId}:${conceptId}`
 const memoryMastery = new Map();
@@ -30,6 +33,7 @@ async function acquireMutex(key) {
 
 function ensureFallbackLoaded() {
     if (memoryMastery.size > 0) return;
+    migrateRepoFileSync(LEGACY_FALLBACK_FILE, FALLBACK_FILE);
     try {
         if (fs.existsSync(FALLBACK_FILE)) {
             const raw = fs.readFileSync(FALLBACK_FILE, 'utf8');

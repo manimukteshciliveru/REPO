@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import api from '../../utils/api';
-import GenerateQuizModal from '../../components/ecosync/GenerateQuizModal';
-import { UnverifiedEvidenceBadge, DisagreementBadge, FormativeDisclaimer, DisputeButton } from '../../components/ecosync/StatusBanners';
+import GenerateQuizModal from '../../components/edusync/GenerateQuizModal';
+import { UnverifiedEvidenceBadge, DisagreementBadge, FormativeDisclaimer, DisputeButton } from '../../components/edusync/StatusBanners';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

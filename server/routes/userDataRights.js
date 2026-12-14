@@ -13,7 +13,7 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
-const EcoSyncStorage = require('../services/ecosyncStorage');
+const EduSyncStorage = require('../services/edusyncStorage');
 const StudentIntelligenceEngine = require('../services/studentIntelligenceEngine');
 
 // Reusable auth helper
@@ -31,7 +31,7 @@ function requireAuthOrGuest(req, res, next) {
     } catch (_) {}
 
     // Check signed guest cookie
-    const guestSecret = process.env.JWT_SECRET || 'ecosync_guest_signature_secret';
+    const guestSecret = process.env.JWT_SECRET || 'edusync_guest_signature_secret';
     if (req.cookies?.guest_token) {
         try {
             const dec = jwt.verify(req.cookies.guest_token, guestSecret);
@@ -53,10 +53,11 @@ router.use(requireAuthOrGuest);
 // ─── GET /api/me/data-export ──────────────────────────────────────────────────
 router.get('/data-export', async (req, res) => {
     try {
+        await EduSyncStorage.ready();
         const userId = req.userId;
         const studentProfile = StudentIntelligenceEngine.getStudentProfile(userId);
-        const ecosyncProfile = EcoSyncStorage.getProfile(userId);
-        const recentSessions = EcoSyncStorage.listRecentSessions(userId, 100);
+        const edusyncProfile = EduSyncStorage.getProfile(userId);
+        const recentSessions = EduSyncStorage.listRecentSessions(userId, 100);
 
         const exportDossier = {
             exportVersion: '1.0',
@@ -67,7 +68,7 @@ router.get('/data-export', async (req, res) => {
                 name: req.user?.name || 'Student Learner'
             },
             studentKnowledgeProfile: studentProfile,
-            ecosyncProfile,
+            edusyncProfile,
             classroomSessions: recentSessions,
             dataRightsNotice: 'Exported under GDPR Article 20 and student privacy regulations. All timestamps are in ISO 8601 UTC.'
         };
@@ -94,8 +95,9 @@ router.delete('/data', async (req, res) => {
             stats: { totalEvents: 0 }
         };
 
-        // Reset EcoSync profile
-        EcoSyncStorage.saveProfile(userId, {
+        await EduSyncStorage.ready();
+        // Reset EduSync profile
+        await EduSyncStorage.saveProfile(userId, {
             weaknesses: [],
             repeatedMistakes: {},
             misconceptions: [],
@@ -114,12 +116,13 @@ router.delete('/data', async (req, res) => {
 });
 
 // ─── POST /api/me/consent ─────────────────────────────────────────────────────
-router.post('/consent', (req, res) => {
+router.post('/consent', async (req, res) => {
     try {
+        await EduSyncStorage.ready();
         const { consentForTraining = false } = req.body;
         const userId = req.userId;
 
-        EcoSyncStorage.saveProfile(userId, {
+        await EduSyncStorage.saveProfile(userId, {
             consent_for_training: Boolean(consentForTraining),
             consentUpdatedAt: new Date().toISOString()
         });

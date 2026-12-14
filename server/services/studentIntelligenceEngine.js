@@ -21,7 +21,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const EcoSyncKnowledgeGraph = require('./ecosyncKnowledgeGraph');
+const EduSyncKnowledgeGraph = require('./edusyncKnowledgeGraph');
 const { recomputeConcept } = require('./mastery/masteryModel');
 const { KNOWLEDGE_STATES, deriveKnowledgeState } = require('./mastery/stateMachine');
 

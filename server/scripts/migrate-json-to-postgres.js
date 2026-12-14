@@ -46,7 +46,7 @@ async function migrateData() {
         };
 
         // ─── 2. Migrate Learning Events ──────────────────────────────────────────
-        const eventsPath = path.resolve(__dirname, '..', 'data', 'ecosync_learning_events.json');
+        const eventsPath = path.resolve(__dirname, '..', 'data', 'edusync_learning_events.json');
         if (fs.existsSync(eventsPath)) {
             const eventsData = JSON.parse(fs.readFileSync(eventsPath, 'utf8'));
             const eventList = Array.isArray(eventsData) ? eventsData : (eventsData.events || []);
@@ -78,7 +78,7 @@ async function migrateData() {
         }
 
         // ─── 3. Migrate Concept Mastery ──────────────────────────────────────────
-        const masteryPath = path.resolve(__dirname, '..', 'data', 'ecosync_concept_mastery.json');
+        const masteryPath = path.resolve(__dirname, '..', 'data', 'edusync_concept_mastery.json');
         if (fs.existsSync(masteryPath)) {
             const masteryData = JSON.parse(fs.readFileSync(masteryPath, 'utf8'));
             const entries = [];

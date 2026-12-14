@@ -14,7 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const EcoSyncKnowledgeGraph = require('../ecosyncKnowledgeGraph');
+const EduSyncKnowledgeGraph = require('../edusyncKnowledgeGraph');
 const { recomputeConcept } = require('./masteryModel');
 
 const STORAGE_DIR = path.join(__dirname, '..', '..', 'storage', 'student_intelligence');
@@ -141,7 +141,7 @@ class SpacedRepetitionEngine {
         studentSchedules.forEach(s => {
             const dueDate = s.nextReviewDate ? new Date(s.nextReviewDate).getTime() : 0;
             if (dueDate <= nowMs) {
-                const conceptDetails = EcoSyncKnowledgeGraph.getConceptDetails(s.conceptId);
+                const conceptDetails = EduSyncKnowledgeGraph.getConceptDetails(s.conceptId);
                 dueItems.push({
                     conceptId: s.conceptId,
                     conceptName: conceptDetails.name,
@@ -163,7 +163,7 @@ class SpacedRepetitionEngine {
                     if (c.status === 'REQUIRES_REVIEW' || c.status === 'PREREQUISITE_GAP') {
                         const cid = (c.concept || '').toLowerCase().trim();
                         if (!dueItems.some(item => item.conceptId === cid)) {
-                            const details = EcoSyncKnowledgeGraph.getConceptDetails(cid);
+                            const details = EduSyncKnowledgeGraph.getConceptDetails(cid);
                             dueItems.push({
                                 conceptId: cid,
                                 conceptName: details.name,

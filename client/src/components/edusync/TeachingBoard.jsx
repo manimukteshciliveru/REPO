@@ -4,14 +4,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     CheckCircle, XCircle, Loader2, Sparkles, BookOpen, AlertTriangle, ArrowRight,
     Layers, Compass, FileText, Gauge, Code2, Target, Award, Shield, Mic, Search,
-    Settings, Lock, Brain, X, Check, Triangle, Diamond, Circle, Square,
-    Lightbulb, TrendingUp, PenTool
+    Settings, Lock, Brain, Triangle, Diamond, Circle, Square,
+    Lightbulb, TrendingUp, PenTool, StickyNote, Tag
 } from 'lucide-react';
 import api from '../../utils/api';
-import { ecosyncToast } from '../../utils/ecosyncToast';
+import { edusyncToast } from '../../utils/edusyncToast';
 import DiagramViewer from './DiagramViewer';
 import CodeSnippetViewer from './CodeSnippetViewer';
-import WhiteboardCanvas from './WhiteboardCanvas';
+import EduMarkdownRenderer, { EduChartBlock, AlgoStepVisualizer } from './EduMarkdownRenderer';
 
 const STAGE_ICONS = {
     fundamentals: BookOpen,
@@ -19,6 +19,7 @@ const STAGE_ICONS = {
     analogy: Layers,
     visual: Compass,
     examples: FileText,
+    notes: StickyNote,
     complexity: Gauge,
     code: Code2,
     mistakes: AlertTriangle,
@@ -26,29 +27,33 @@ const STAGE_ICONS = {
     summary: Award,
 };
 
-function getQuestionHints(question, topicName) {
+function getQuestionHints(question, topicName, isCoding = true) {
     if (Array.isArray(question?.hints) && question.hints.length >= 3) {
         return question.hints;
     }
     const cleanTopic = topicName || 'this concept';
     const explanation = question?.explanation || '';
     const cleanExpl = explanation.split('.')[0] ? explanation.split('.')[0] + '.' : '';
+    if (!isCoding) {
+        return [
+            `Concept Hint: Connect each named part of ${cleanTopic} directly to its functional role.`,
+            `Comparison Hint: Eliminate options that reverse cause-and-effect or mix up paired sides.`,
+            cleanExpl ? `Key Clue: ${cleanExpl}` : `Key Clue: Trace the full sequence from entry point to outcome.`
+        ];
+    }
     return [
-        `First Principles: Reflect on the fundamental invariant of ${cleanTopic}. What must always hold true before and after this operation?`,
-        `Strategic Elimination: Analyze each option's boundary conditions and how data state changes step-by-step.`,
-        cleanExpl ? `Critical Clue: ${cleanExpl} Re-evaluate which choice directly satisfies this rule.` : `Critical Clue: Pay close attention to boundary termination conditions and complexity constraints.`
+        `First Principles: Reflect on the core invariant of ${cleanTopic}. What must hold before and after each step?`,
+        `Strategic Elimination: Analyze each option's boundary conditions and how state changes.`,
+        cleanExpl ? `Critical Clue: ${cleanExpl}` : `Critical Clue: Check empty or 1-element termination edge cases.`
     ];
 }
 
-/**
- * Format C++/Java/Python syntax tokens for high-contrast Line-by-Line Breakdown
- */
 function formatBreakdownLine(code = '') {
     if (!code) return null;
-    const parts = code.split(/(\b(?:int|float|double|char|bool|void|return|if|else|while|for|class|struct|Node\*|Node|NULL|nullptr|public|private)\b|[\*;&=\-><]+|\b[a-zA-Z_][a-zA-Z0-9_]*\b|\d+)/g);
+    const parts = code.split(/(\b(?:int|float|double|char|bool|void|return|if|else|while|for|class|struct|Node\*|Node|NULL|nullptr|public|private|SELECT|FROM|WHERE)\b|[\*;&=\-><]+|\b[a-zA-Z_][a-zA-Z0-9_]*\b|\d+)/g);
     return parts.map((part, pIdx) => {
         if (!part) return null;
-        if (/^(int|float|double|char|bool|void|return|if|else|while|for|class|struct|public|private)$/.test(part)) {
+        if (/^(int|float|double|char|bool|void|return|if|else|while|for|class|struct|public|private|SELECT|FROM|WHERE)$/.test(part)) {
             return <span key={pIdx} className="text-pink-400 font-black">{part}</span>;
         }
         if (/^(Node\*|Node|NULL|nullptr)$/.test(part)) {
@@ -64,31 +69,19 @@ function formatBreakdownLine(code = '') {
     });
 }
 
-/**
- * TeachingBoard — The main interactive whiteboard renderer.
- * Renders the active curriculum stage with full rich content:
- *   - Syntax blueprints, trace tables, analogies, Mermaid diagrams,
- *     code snippets, mistake labs, MCQ practice, summary cheat sheets.
- */
 function TeachingBoard({
     stage,
     sessionId,
     topic,
-    userId,
+    domainProfile = null,
     onMCQComplete,
     adaptiveReExplanation = null,
-    isLiveTeaching = false,
-    className = '',
-    onWhiteboardStroke = null,
-    onWhiteboardClear = null,
-    syncedStroke = null,
-    remoteClearSignal = 0
+    className = ''
 }) {
     const [mcqAnswers, setMcqAnswers] = useState({});
     const [mcqFeedback, setMcqFeedback] = useState({});
     const [revealedHints, setRevealedHints] = useState({});
     const [adaptiveDifficulty, setAdaptiveDifficulty] = useState('Standard');
-    const [correctStreak, setCorrectStreak] = useState(0);
     const [diagnosing, setDiagnosing] = useState(null);
     const [connectedQuizzes, setConnectedQuizzes] = useState([]);
     const boardContainerRef = useRef(null);
@@ -125,54 +118,25 @@ function TeachingBoard({
 
     const { id: stageId, title, pedagogy, voiceNarration, content = {} } = stage;
     const StageIcon = STAGE_ICONS[stageId] || BookOpen;
+    const isCoding = domainProfile ? Boolean(domainProfile.includeCode) : Boolean(content.blueprint || content.languages || stageId === 'code' || stageId === 'complexity');
 
-    // Defensive normalization of content fields across template versions & LLM outputs
-    const rawTextContent = typeof content === 'string' ? content : (content.overview || content.text || content.explanation || content.description || '');
+    const rawTextContent = typeof content === 'string'
+        ? content
+        : (content.definition || content.overview || content.text || content.explanation || content.description || '');
+
     const physicalAnalogy = content.physicalAnalogy || (content.analogyTitle ? { title: content.analogyTitle, story: content.analogyDescription } : null);
     const conceptMapping = content.conceptMapping || content.conceptMappingTable?.map(m => ({
         realWorld: m.realWorld,
         technical: m.csConcept || m.technical,
-        whyItWorks: m.whyItWorks || m.whyItMirrorsIt || '1-to-1 computational mapping'
+        whyItWorks: m.whyItWorks || m.whyItMirrorsIt || 'Direct concept bridge'
     })) || [];
-    
-    // Auto-synthesize diagrams for visual concepts if omitted
-    const topicLower = (topic || '').toLowerCase();
-    const fallbackTreeMermaid = `graph TD
-    Root["Root: 10"] --> Left["Left Child: 5"]
-    Root --> Right["Right Child: 15"]
-    Left --> L1["Leaf: 2"]
-    Left --> L2["Leaf: 8"]
-    Right --> R1["Leaf: 12"]
-    Right --> R2["Leaf: 20"]
-    style Root fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
-    style Left fill:#3b82f6,stroke:#1d4ed8,stroke-width:2px,color:#ffffff
-    style Right fill:#3b82f6,stroke:#1d4ed8,stroke-width:2px,color:#ffffff`;
 
-    const fallbackDeepLearningMermaid = `graph LR
-    Input["Input Tensor\n(H x W x C)"] --> Conv["Conv Layer\n(Feature Extraction)"]
-    Conv --> Act["ReLU Activation\nmax(0, x)"]
-    Act --> Pool["Max Pooling\n(Downsampling)"]
-    Pool --> Dense["Dense Layer\n(Feature Combinations)"]
-    Dense --> Softmax["Softmax Layer\n(Class Probabilities)"]
-    style Input fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff
-    style Conv fill:#ea580c,stroke:#c2410c,stroke-width:2px,color:#ffffff
-    style Act fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#ffffff
-    style Pool fill:#8b5cf6,stroke:#7c3aed,stroke-width:2px,color:#ffffff
-    style Softmax fill:#10b981,stroke:#059669,stroke-width:2px,color:#ffffff`;
-
-    let mermaidDiagram = content.mermaid || content.mermaidCode;
-    if (!mermaidDiagram && (stageId === 'visual' || stageId === 'fundamentals')) {
-        if (topicLower.includes('tree') || topicLower.includes('bst')) {
-            mermaidDiagram = fallbackTreeMermaid;
-        } else if (topicLower.includes('deep') || topicLower.includes('neural') || topicLower.includes('cnn')) {
-            mermaidDiagram = fallbackDeepLearningMermaid;
-        }
-    }
+    const mermaidDiagram = content.mermaid || content.mermaidCode;
     const tieredProblems = content.tieredProblems || content.problems?.map(p => ({
         title: p.title,
         difficulty: (p.level || p.difficulty || 'basic').toLowerCase().replace('level ', '').replace(':', '').trim(),
         description: p.problem || p.description,
-        walkthrough: p.walkthrough || (p.solution ? `${p.solution}\n\nExplanation: ${p.explanation || ''}` : p.explanation)
+        walkthrough: p.walkthrough || (p.solution ? `${p.solution}${p.explanation ? `\n\nWhy: ${p.explanation}` : ''}` : p.explanation)
     })) || [];
     const complexityMatrix = content.complexityMatrix || content.matrix?.map(m => ({
         operation: m.operation,
@@ -183,45 +147,37 @@ function TeachingBoard({
     })) || [];
     const commonGotchas = content.commonGotchas || content.gotchas?.map(g => ({
         mistake: g.mistakeTitle || g.mistake,
-        whyItFails: g.consequence || g.whyItFails || 'Violates memory safety contract',
-        wrongCode: g.wrongCode,
-        correctCode: g.rightCode || g.correctCode
+        whyItFails: g.consequence || g.whyItFails || 'Common conceptual trap',
+        wrongCode: g.wrongCode || g.wrongStatement,
+        correctCode: g.rightCode || g.correctCode || g.rightStatement
     })) || [];
 
-    // Kahoot signature 4 geometric option themes (Triangle, Diamond, Circle, Square)
     const KAHOOT_OPTION_THEMES = [
-        { icon: Triangle, color: '#e21b3c', bg: 'bg-[#e21b3c]' },
-        { icon: Diamond,  color: '#1368ce', bg: 'bg-[#1368ce]' },
-        { icon: Circle,   color: '#d89e00', bg: 'bg-[#d89e00]' },
-        { icon: Square,   color: '#26890c', bg: 'bg-[#26890c]' }
+        { icon: Triangle, bg: 'bg-[#e21b3c]' },
+        { icon: Diamond,  bg: 'bg-[#1368ce]' },
+        { icon: Circle,   bg: 'bg-[#d89e00]' },
+        { icon: Square,   bg: 'bg-[#26890c]' }
     ];
 
-    // ── MCQ Handler ──
     const handleMCQAnswer = async (question, selectedIndex) => {
-        if (mcqAnswers[question.id] !== undefined) return; // Already answered
+        if (mcqAnswers[question.id] !== undefined) return;
 
         setMcqAnswers(prev => ({ ...prev, [question.id]: selectedIndex }));
         const isCorrect = selectedIndex === question.correctIndex;
 
         if (isCorrect) {
-            setCorrectStreak(s => {
-                const next = s + 1;
-                if (next >= 2) setAdaptiveDifficulty('Advanced');
-                else setAdaptiveDifficulty('Standard');
-                return next;
-            });
+            setAdaptiveDifficulty('Strong Understanding');
             setMcqFeedback(prev => ({
                 ...prev,
                 [question.id]: { correct: true, explanation: question.explanation }
             }));
         } else {
-            setCorrectStreak(0);
-            setAdaptiveDifficulty('Foundation');
+            setAdaptiveDifficulty('Review Needed');
             setDiagnosing(question.id);
             try {
                 const res = await api.post('/edusync/diagnose-misconception', {
                     topic,
-                    question,
+                    questionObj: question,
                     selectedIndex,
                     correctIndex: question.correctIndex,
                     sessionId
@@ -237,7 +193,7 @@ function TeachingBoard({
                     }
                 }));
                 if (diagnosis?.misconception) {
-                    ecosyncToast.misconceptionDiagnosed(diagnosis.misconception);
+                    edusyncToast.misconceptionDiagnosed(diagnosis.misconception);
                 }
             } catch (_) {
                 setMcqFeedback(prev => ({
@@ -249,25 +205,25 @@ function TeachingBoard({
             }
         }
 
-        // Check if all answered
         const questions = content.questions || [];
-        const allAnswered = questions.every((q, _) =>
-            q.id === question.id
-                ? true
-                : mcqAnswers[q.id] !== undefined
+        const allAnswered = questions.every((q) =>
+            q.id === question.id ? true : mcqAnswers[q.id] !== undefined
         );
         if (allAnswered && onMCQComplete) {
             const correctCount = questions.filter(q =>
                 (q.id === question.id ? selectedIndex : mcqAnswers[q.id]) === q.correctIndex
             ).length;
-            onMCQComplete({ correctCount, total: questions.length, score: Math.round((correctCount / questions.length) * 100) });
+            onMCQComplete({
+                correctCount,
+                total: questions.length,
+                score: Math.round((correctCount / questions.length) * 100)
+            });
         }
     };
 
     return (
         <div ref={boardContainerRef} className={`relative space-y-6 ${className}`}>
-
-            {/* Stage Header & AI Whiteboard Studio Launcher */}
+            {/* Stage Header */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-slate-100">
                 <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-2xl bg-orange-100 text-[#ea580c] flex items-center justify-center shrink-0 shadow-xs">
@@ -279,27 +235,20 @@ function TeachingBoard({
                     </div>
                 </div>
 
-                {/* AI Whiteboard Studio Button — Kahoot Purple 3D Chunky */}
                 <button
                     type="button"
                     onClick={() => navigate(`/edusync/whiteboard/${sessionId}`, {
-                        state: {
-                            sessionId,
-                            topic,
-                            stage,
-                            stageTitle: title,
-                            pedagogy
-                        }
+                        state: { sessionId, topic, stage, stageTitle: title, pedagogy }
                     })}
                     className="btn-kahoot-purple flex items-center gap-2 px-5 py-2.5"
-                    title="Open clean full-screen AI Whiteboard Studio on an empty canvas"
+                    title="Open interactive visual AI Whiteboard Studio"
                 >
                     <PenTool size={16} className="text-white" />
                     <span>Open AI Whiteboard Studio</span>
                 </button>
             </div>
 
-            {/* Voice Narration Indicator */}
+            {/* Voice Narration Caption */}
             {voiceNarration && (
                 <div className="flex gap-3 px-4 py-3 rounded-2xl bg-orange-50/80 border-2 border-orange-200/80 shadow-2xs">
                     <Mic size={15} className="text-[#ea580c] shrink-0 mt-0.5" />
@@ -307,8 +256,7 @@ function TeachingBoard({
                 </div>
             )}
 
-            
-            {/* Adaptive Re-Explanation Banner (Simple / Analogy / Visual / Example) */}
+            {/* Adaptive Re-Explanation Banner */}
             {adaptiveReExplanation && (
                 <motion.div
                     initial={{ opacity: 0, y: -10 }}
@@ -321,18 +269,11 @@ function TeachingBoard({
                                 <Sparkles size={16} />
                             </span>
                             <span className="text-xs font-black uppercase tracking-wider text-[#0f172a]">
-                                Alternate Pedagogical Lens • {adaptiveReExplanation.methodLabel || 'Re-Explanation'}
+                                Fresh Tutor Angle • {adaptiveReExplanation.methodLabel || 'Re-Explanation'}
                             </span>
                         </div>
-                        <span className="text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-900 border border-orange-200 px-2.5 py-0.5 rounded-full">
-                            Adaptive Mode
-                        </span>
                     </div>
-
-                    <div className="text-xs text-slate-800 font-medium leading-relaxed whitespace-pre-line space-y-2">
-                        {adaptiveReExplanation.explanation}
-                    </div>
-
+                    <EduMarkdownRenderer content={adaptiveReExplanation.explanation} className="text-xs sm:text-sm" />
                     {adaptiveReExplanation.takeaway && (
                         <div className="pt-2 border-t border-orange-200/80 flex items-start gap-2 text-xs font-bold text-amber-950">
                             <Sparkles size={15} className="text-[#ea580c] shrink-0" />
@@ -342,53 +283,121 @@ function TeachingBoard({
                 </motion.div>
             )}
 
-            {/* ── Universal Structured Concept Card (Ensures Content is NEVER Blank) ── */}
+            {/* Universal Definition / Overview Card */}
             {rawTextContent && (
-                <div className="p-6 rounded-3xl bg-gradient-to-br from-white via-slate-50 to-orange-50/40 border-2 border-slate-200 shadow-2xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
+                <div className="p-6 rounded-3xl bg-gradient-to-br from-white via-slate-50 to-orange-50/40 border-2 border-slate-200 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
                         <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#ea580c]">
                             <BookOpen size={16} className="text-[#ea580c]" />
-                            <span>Core Instructional Theory & Architecture</span>
+                            <span>{isCoding ? 'Core Architecture & Concept' : 'Core Explanation'}</span>
                         </div>
                         <span className="text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-900 border border-orange-200 px-2.5 py-0.5 rounded-full">
-                            Pedagogy: {pedagogy || 'W3Schools Standard'}
+                            {domainProfile?.label || pedagogy}
                         </span>
                     </div>
-                    <div className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed whitespace-pre-line space-y-2.5">
-                        {rawTextContent}
-                    </div>
+                    <EduMarkdownRenderer content={rawTextContent} />
                 </div>
             )}
 
-            {/* ── Interactive Architecture Diagram (For Fundamentals when diagram exists) ── */}
+            {/* Dynamic Domain Visualizations on ANY Live Teacher Stage (Charts, Step Traces, Mermaid Diagrams) */}
+            {content.chartSpec && <EduChartBlock spec={content.chartSpec} />}
+            {content.algoSteps && <AlgoStepVisualizer spec={content.algoSteps} />}
+            {mermaidDiagram && !['fundamentals', 'visual'].includes(stageId) && (
+                <div className="space-y-3">
+                    <SectionLabel icon={Compass}>Labeled Visual Schematic</SectionLabel>
+                    <DiagramViewer
+                        mermaidCode={mermaidDiagram}
+                        caption={content.diagramCaption || content.caption || `${topic} Visual`}
+                        diagramLabels={content.diagramLabels}
+                        notePoints={content.notePoints || content.keyPoints}
+                    />
+                </div>
+            )}
+
+            {/* Dynamic Real-World Example, Code & Common Misconception Cards */}
+            {content.realWorldExample && stageId !== 'analogy' && (
+                <div className="p-5 rounded-3xl bg-emerald-50/60 border-2 border-emerald-200 space-y-2">
+                    <SectionLabel icon={Sparkles}>Real-World Application & Example</SectionLabel>
+                    <EduMarkdownRenderer content={content.realWorldExample} />
+                </div>
+            )}
+            {isCoding && content.code && stageId !== 'code' && (
+                <div className="space-y-2">
+                    <SectionLabel icon={Code2}>Clean Implementation Snippet</SectionLabel>
+                    <CodeSnippetViewer code={content.code} language="python" title={`${topic} Implementation`} />
+                </div>
+            )}
+            {content.commonMisconception?.trap && (
+                <div className="p-5 rounded-3xl bg-rose-50/70 border-2 border-rose-200 space-y-2">
+                    <SectionLabel icon={AlertTriangle}>Watch Out: Common Misconception</SectionLabel>
+                    <p className="text-xs sm:text-sm font-extrabold text-rose-900">{content.commonMisconception.trap}</p>
+                    {content.commonMisconception.clarification && (
+                        <p className="text-xs sm:text-sm font-medium text-slate-800">{content.commonMisconception.clarification}</p>
+                    )}
+                </div>
+            )}
+
+            {/* Key Note Points Card (Supports both legacy notePoints & v4 keyPoints) */}
+            {Array.isArray(content.notePoints || content.keyPoints) && (content.notePoints || content.keyPoints).length > 0 && stageId !== 'visual' && (
+                <div className="p-5 rounded-3xl bg-amber-50/70 border-2 border-amber-200 space-y-2.5">
+                    <SectionLabel icon={StickyNote}>Key Study Takeaways</SectionLabel>
+                    <ul className="space-y-2">
+                        {(content.notePoints || content.keyPoints).map((pt, idx) => (
+                            <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-amber-950 font-semibold bg-white/80 rounded-2xl px-4 py-2.5 border border-amber-200/80">
+                                <span className="text-[#ea580c] font-black shrink-0">{idx + 1}.</span>
+                                <span className="flex-1"><EduMarkdownRenderer content={String(pt)} className="text-xs sm:text-sm" /></span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {/* Fundamentals Diagram Preview when present */}
             {mermaidDiagram && stageId === 'fundamentals' && (
                 <div className="space-y-3">
-                    <SectionLabel icon={Compass}>Interactive Visual Architecture & State Diagram</SectionLabel>
-                    <DiagramViewer mermaidCode={mermaidDiagram} caption={content.diagramCaption || `${topic}: Architecture Model`} />
+                    <SectionLabel icon={Compass}>Labeled Concept Diagram</SectionLabel>
+                    <DiagramViewer
+                        mermaidCode={mermaidDiagram}
+                        caption={content.diagramCaption || content.caption || `${topic} Labeled Overview`}
+                        diagramLabels={content.diagramLabels}
+                    />
                 </div>
             )}
 
             {/* ── 1. FUNDAMENTALS ── */}
             {stageId === 'fundamentals' && (
                 <div className="space-y-5">
-                    {content.blueprint && (
+                    {isCoding && content.blueprint && (
                         <div>
-                            <SectionLabel icon={FileText}>W3Schools Syntax Blueprint</SectionLabel>
+                            <SectionLabel icon={FileText}>Core Logic / Syntax Blueprint</SectionLabel>
                             <CodeSnippetViewer code={content.blueprint} language="cpp" title="Blueprint" />
                         </div>
                     )}
                     {content.parameters?.length > 0 && (
                         <div>
-                            <SectionLabel icon={Settings}>Formal Parameter Table</SectionLabel>
+                            <SectionLabel icon={Settings}>{isCoding ? 'Formal Parameter Table' : 'Key Structures & Components'}</SectionLabel>
                             <ProseTable
-                                headers={['Parameter', 'Type', 'Purpose']}
+                                headers={isCoding ? ['Parameter', 'Type', 'Purpose'] : ['Structure / Part', 'Category', 'Key Function']}
                                 rows={content.parameters.map(p => [p.name, p.type, p.purpose])}
                             />
                         </div>
                     )}
+                    {!isCoding && Array.isArray(content.diagramLabels) && content.diagramLabels.length > 0 && !mermaidDiagram && (
+                        <div className="space-y-2">
+                            <SectionLabel icon={Tag}>Essential Diagram Labels & Functions</SectionLabel>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {content.diagramLabels.map((lbl, idx) => (
+                                    <div key={idx} className="p-3.5 rounded-2xl bg-white border-2 border-slate-200 text-xs">
+                                        <p className="font-black text-[#0f172a]">{lbl.label}</p>
+                                        <p className="text-slate-600 font-medium mt-0.5">{lbl.role}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     {content.preconditions?.length > 0 && (
                         <div>
-                            <SectionLabel icon={Lock}>Precondition Assertions</SectionLabel>
+                            <SectionLabel icon={Lock}>{isCoding ? 'Precondition Assertions' : 'Key Ground Rules'}</SectionLabel>
                             <ul className="space-y-2">
                                 {content.preconditions.map((pc, i) => (
                                     <li key={i} className="flex items-start gap-2.5 text-xs text-slate-800 font-semibold bg-slate-50 rounded-2xl px-3.5 py-2.5 border-2 border-slate-200">
@@ -399,13 +408,13 @@ function TeachingBoard({
                             </ul>
                         </div>
                     )}
-                    {content.lineByLineExplanation?.length > 0 && (
+                    {isCoding && content.lineByLineExplanation?.length > 0 && (
                         <div>
-                            <SectionLabel icon={Search}>Line-by-Line Breakdown</SectionLabel>
+                            <SectionLabel icon={Search}>Line-by-Line Logic Breakdown</SectionLabel>
                             <div className="space-y-2.5">
                                 {content.lineByLineExplanation.map((item, i) => (
-                                    <div key={i} className="flex flex-col sm:flex-row items-stretch rounded-2xl overflow-hidden border-2 border-slate-200 shadow-2xs hover:border-slate-300 transition-all">
-                                        <div className="sm:w-2/5 bg-[#0b1329] px-4 py-3 font-mono text-xs flex items-center border-b sm:border-b-0 sm:border-r border-slate-800 tracking-wide select-text">
+                                    <div key={i} className="flex flex-col sm:flex-row items-stretch rounded-2xl overflow-hidden border-2 border-slate-200 shadow-2xs">
+                                        <div className="sm:w-2/5 bg-[#0b1329] px-4 py-3 font-mono text-xs flex items-center border-b sm:border-b-0 sm:border-r border-slate-800 select-text">
                                             <code>{formatBreakdownLine(item.line)}</code>
                                         </div>
                                         <div className="sm:w-3/5 bg-white px-4 py-3 text-xs text-slate-800 font-semibold flex items-center leading-relaxed">
@@ -419,18 +428,22 @@ function TeachingBoard({
                 </div>
             )}
 
-            {/* ── 2. INTUITION ── */}
+            {/* ── 2. INTUITION / STEP-BY-STEP MECHANISM ── */}
             {stageId === 'intuition' && (
                 <div className="space-y-5">
                     {content.invariant && (
                         <div className="px-5 py-4 rounded-2xl bg-amber-50 border-2 border-amber-200 text-xs text-amber-950 font-semibold leading-relaxed shadow-2xs">
-                            <span className="font-black text-amber-800 uppercase tracking-wider block mb-1">Algorithmic Invariant</span>
+                            <span className="font-black text-amber-800 uppercase tracking-wider block mb-1">
+                                {isCoding ? 'Core Invariant' : 'Key Organizing Principle'}
+                            </span>
                             {content.invariant}
                         </div>
                     )}
                     {content.traceTable && (
                         <div>
-                            <SectionLabel icon={Gauge}>GeeksforGeeks State Dry-Run Table</SectionLabel>
+                            <SectionLabel icon={Gauge}>
+                                {isCoding ? 'Step-by-Step Execution Dry Run' : 'Step-by-Step Mechanism & Flow Table'}
+                            </SectionLabel>
                             <div className="overflow-auto rounded-2xl border-2 border-slate-200 shadow-2xs">
                                 <table className="w-full text-xs">
                                     <thead>
@@ -444,13 +457,23 @@ function TeachingBoard({
                                         {content.traceTable.rows.map((row, i) => (
                                             <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
                                                 {row.map((cell, j) => (
-                                                    <td key={j} className="px-3.5 py-2.5 text-slate-800 border-b border-slate-100 whitespace-nowrap font-mono font-semibold">{cell}</td>
+                                                    <td key={j} className="px-3.5 py-2.5 text-slate-800 border-b border-slate-100 font-semibold">{cell}</td>
                                                 ))}
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
+                    )}
+                    {content.stateVariables?.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {content.stateVariables.map((v, i) => (
+                                <div key={i} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+                                    <p className="font-black text-[#0f172a]">{v.name}</p>
+                                    <p className="text-slate-600 font-medium mt-0.5">{v.description}</p>
+                                </div>
+                            ))}
                         </div>
                     )}
                 </div>
@@ -463,7 +486,7 @@ function TeachingBoard({
                         <div className="p-6 rounded-3xl bg-gradient-to-br from-amber-50 via-white to-orange-50 border-2 border-orange-200/90 shadow-2xs space-y-3">
                             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-orange-700">
                                 <Sparkles size={14} className="text-[#ea580c]" />
-                                <span>Feynman Real-World Physical Model</span>
+                                <span>Real-World Intuitive Analogy</span>
                             </div>
                             <h3 className="text-lg font-black text-[#0f172a]">{physicalAnalogy.title}</h3>
                             <p className="text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed">{physicalAnalogy.story}</p>
@@ -471,9 +494,9 @@ function TeachingBoard({
                     )}
                     {conceptMapping?.length > 0 && (
                         <div>
-                            <SectionLabel icon={Layers}>1-to-1 Physical to Technical Concept Map</SectionLabel>
+                            <SectionLabel icon={Layers}>1-to-1 Concept Comparison Map</SectionLabel>
                             <ProseTable
-                                headers={['Real-World Element', 'Technical Data Component', 'Why It Mirrors It']}
+                                headers={['Real-World Picture', isCoding ? 'Code / System Element' : 'Actual Topic Part', 'Connection']}
                                 rows={conceptMapping.map(m => [m.realWorld, m.technical, m.whyItWorks])}
                             />
                         </div>
@@ -481,18 +504,23 @@ function TeachingBoard({
                 </div>
             )}
 
-            {/* ── 4. VISUAL ── */}
+            {/* ── 4. VISUAL (LABELED DIAGRAM + NOTE POINTS) ── */}
             {stageId === 'visual' && (
                 <div className="space-y-5">
                     {mermaidDiagram && (
                         <div>
-                            <SectionLabel icon={Compass}>Interactive Architecture Diagram</SectionLabel>
-                            <DiagramViewer mermaidCode={mermaidDiagram} caption={content.diagramCaption || content.caption} />
+                            <SectionLabel icon={Compass}>Labeled Diagram & Flow Breakdown</SectionLabel>
+                            <DiagramViewer
+                                mermaidCode={mermaidDiagram}
+                                caption={content.diagramCaption || content.caption}
+                                diagramLabels={content.diagramLabels}
+                                notePoints={content.notePoints}
+                            />
                         </div>
                     )}
                     {content.memoryLayout && (
                         <div>
-                            <SectionLabel icon={Brain}>Physical Memory Layout (Heap & Stack)</SectionLabel>
+                            <SectionLabel icon={Brain}>Memory Structure Visualization</SectionLabel>
                             <div className="p-5 rounded-2xl bg-slate-900 border-2 border-slate-800 text-xs font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed shadow-sm">
                                 {content.memoryLayout}
                             </div>
@@ -504,23 +532,25 @@ function TeachingBoard({
             {/* ── 5. EXAMPLES ── */}
             {stageId === 'examples' && (
                 <div className="space-y-4">
-                    <SectionLabel icon={FileText}>5 Graduated Worked Proofs (Basic → Edge Cases)</SectionLabel>
+                    <SectionLabel icon={FileText}>
+                        {isCoding ? 'Graduated Worked Examples' : 'Applied Case Studies & Examples'}
+                    </SectionLabel>
                     {tieredProblems?.map((prob, i) => (
                         <div key={i} className="p-5 rounded-3xl bg-white border-2 border-slate-200 shadow-2xs space-y-3">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs font-black text-[#0f172a]">Problem #{i + 1}: {prob.title}</span>
+                                <span className="text-xs font-black text-[#0f172a]">Example #{i + 1}: {prob.title}</span>
                                 <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-                                    prob.difficulty === 'basic' || prob.difficulty === 'easy' ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                                    : prob.difficulty === 'intermediate' || prob.difficulty === 'medium' ? 'bg-blue-100 text-blue-800 border-blue-200'
-                                    : 'bg-orange-100 text-orange-800 border-orange-200'
+                                    prob.difficulty.includes('basic') || prob.difficulty.includes('easy') || prob.difficulty.includes('foundation')
+                                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                        : 'bg-orange-100 text-orange-800 border-orange-200'
                                 }`}>
                                     {prob.difficulty}
                                 </span>
                             </div>
-                            <p className="text-xs text-slate-600 font-semibold">{prob.description}</p>
+                            <p className="text-xs text-slate-700 font-semibold">{prob.description}</p>
                             {prob.walkthrough && (
                                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 font-medium whitespace-pre-wrap">
-                                    <span className="font-black text-[#0f172a] block mb-1">Step-by-Step Proof:</span>
+                                    <span className="font-black text-[#0f172a] block mb-1">Step-by-Step Solution:</span>
                                     {prob.walkthrough}
                                 </div>
                             )}
@@ -529,39 +559,68 @@ function TeachingBoard({
                 </div>
             )}
 
-            {/* ── 6. COMPLEXITY ── */}
+            {/* ── 6A. STUDY NOTES / COMPARISONS / MNEMONICS (Non-coding subjects) ── */}
+            {stageId === 'notes' && (
+                <div className="space-y-5">
+                    {Array.isArray(content.comparisonTable) && content.comparisonTable.length > 0 && (
+                        <div>
+                            <SectionLabel icon={Layers}>Side-by-Side Comparison Matrix</SectionLabel>
+                            <ProseTable
+                                headers={['Aspect', 'Primary Type / Pathway', 'Secondary / Contrast']}
+                                rows={content.comparisonTable.map(c => [c.feature, c.columnA, c.columnB])}
+                            />
+                        </div>
+                    )}
+                    {Array.isArray(content.mnemonics) && content.mnemonics.length > 0 && (
+                        <div className="p-5 rounded-3xl bg-indigo-50/70 border-2 border-indigo-200 space-y-2.5">
+                            <SectionLabel icon={Brain}>Memory Tricks & Exam Mnemonics</SectionLabel>
+                            <ul className="space-y-2">
+                                {content.mnemonics.map((m, i) => (
+                                    <li key={i} className="text-xs font-bold text-indigo-950 bg-white rounded-2xl px-4 py-2.5 border border-indigo-200">
+                                        {m}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* ── 6B. COMPLEXITY (Coding subjects) ── */}
             {stageId === 'complexity' && (
                 <div className="space-y-5">
                     {complexityMatrix?.length > 0 && (
                         <div>
-                            <SectionLabel icon={Gauge}>Big-O Time & Space Complexity Matrix</SectionLabel>
+                            <SectionLabel icon={Gauge}>Time & Space Complexity Matrix</SectionLabel>
                             <ProseTable
-                                headers={['Operation', 'Best Case', 'Average Case', 'Worst Case', 'Space Complexity']}
+                                headers={['Operation', 'Best Case', 'Average Case', 'Worst Case', 'Space']}
                                 rows={complexityMatrix.map(c => [c.operation, c.best, c.average, c.worst, c.space])}
                             />
                         </div>
                     )}
                     {(content.tradeoffs || content.analysisText) && (
                         <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 text-xs text-slate-700 font-semibold leading-relaxed space-y-2">
-                            <span className="font-black text-[#0f172a] block">Architectural Trade-off Analysis:</span>
+                            <span className="font-black text-[#0f172a] block">Trade-Off Analysis:</span>
                             <p>{content.tradeoffs || content.analysisText}</p>
                         </div>
                     )}
                 </div>
             )}
 
-            {/* ── 7. PRODUCTION CODE ── */}
+            {/* ── 7. PRODUCTION CODE (Coding subjects only) ── */}
             {stageId === 'code' && (
                 <div className="space-y-5">
-                    <SectionLabel icon={Code2}>Production Multi-Language Code (5 Languages)</SectionLabel>
+                    <SectionLabel icon={Code2}>Clean Code Implementations</SectionLabel>
                     <CodeSnippetViewer languages={content.languages || {}} />
                 </div>
             )}
 
-            {/* ── 8. MISTAKES (FAILURE LAB) ── */}
+            {/* ── 8. MISTAKES / EXAM TRAPS ── */}
             {stageId === 'mistakes' && (
                 <div className="space-y-5">
-                    <SectionLabel icon={AlertTriangle}>Common Gotchas & Failure Lab</SectionLabel>
+                    <SectionLabel icon={AlertTriangle}>
+                        {isCoding ? 'Common Coding Bugs & Fixes' : 'Common Conceptual Traps & Clarifications'}
+                    </SectionLabel>
                     {commonGotchas?.map((g, i) => (
                         <div key={i} className="p-5 rounded-3xl bg-white border-2 border-slate-200 shadow-2xs space-y-3">
                             <div className="flex items-center gap-2">
@@ -571,12 +630,16 @@ function TeachingBoard({
                             <p className="text-xs text-slate-600 font-semibold">{g.whyItFails}</p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                                 <div className="p-3 rounded-2xl bg-red-50 border-2 border-red-200 text-red-950">
-                                    <span className="font-black text-red-700 block mb-1">Anti-Pattern Code:</span>
-                                    <pre className="font-mono text-[11px] whitespace-pre-wrap">{g.wrongCode}</pre>
+                                    <span className="font-black text-red-700 block mb-1">
+                                        {isCoding ? 'Buggy Code:' : 'Common Misconception:'}
+                                    </span>
+                                    <pre className={`${isCoding ? 'font-mono' : 'font-sans font-semibold'} text-[11px] whitespace-pre-wrap`}>{g.wrongCode}</pre>
                                 </div>
                                 <div className="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-emerald-950">
-                                    <span className="font-black text-emerald-700 block mb-1">Corrected Code:</span>
-                                    <pre className="font-mono text-[11px] whitespace-pre-wrap">{g.correctCode}</pre>
+                                    <span className="font-black text-emerald-700 block mb-1">
+                                        {isCoding ? 'Corrected Code:' : 'Accurate Fact:'}
+                                    </span>
+                                    <pre className={`${isCoding ? 'font-mono' : 'font-sans font-semibold'} text-[11px] whitespace-pre-wrap`}>{g.correctCode}</pre>
                                 </div>
                             </div>
                         </div>
@@ -584,30 +647,17 @@ function TeachingBoard({
                 </div>
             )}
 
-            {/* ── 9. PRACTICE (MCQ ARENA) — Only renders in Questions Style mode, NOT in Live Teaching ── */}
-            {/* When live teaching somehow lands on the MCQ/practice stage, redirect learner */}
-            {stageId === 'practice' && isLiveTeaching && (
-                <div className="flex flex-col items-center gap-4 py-10 px-6 rounded-3xl bg-orange-50 border-2 border-orange-200 shadow-sm">
-                    <div className="w-16 h-16 rounded-2xl bg-[#ea580c] flex items-center justify-center shadow-md">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l9 20H3L12 2z"/><path d="M12 9v4"/><circle cx="12" cy="17" r="0.5" fill="#ffffff"/></svg>
-                    </div>
-                    <div className="text-center">
-                        <h3 className="text-lg font-black text-slate-900">Questions Arena Not Available Here</h3>
-                        <p className="text-sm text-slate-600 mt-1 font-medium">
-                            Switch to <strong>Questions Style</strong> from the top bar to access interactive MCQ practice with Socratic AI guidance.
-                        </p>
-                    </div>
-                </div>
-            )}
-
-            {stageId === 'practice' && !isLiveTeaching && (
+            {/* ── 9. PRACTICE CHECKUP QUESTIONS (Available in ALL modes!) ── */}
+            {stageId === 'practice' && (
                 <div className="space-y-5">
-                    <SectionLabel icon={Target}>Checkpoint Arena (5 Interactive Questions)</SectionLabel>
+                    <SectionLabel icon={Target}>
+                        End-of-Topic Checkup Questions ({content.questions?.length || 0} Questions)
+                    </SectionLabel>
                     {content.questions?.map((question, qIdx) => {
                         const answered = mcqAnswers[question.id] !== undefined;
                         const feedback = mcqFeedback[question.id];
                         const hintsCount = revealedHints[question.id] || 0;
-                        const hintsList = getQuestionHints(question, topic);
+                        const hintsList = getQuestionHints(question, topic, isCoding);
 
                         return (
                             <div key={question.id || qIdx} className="p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-sm space-y-4">
@@ -616,45 +666,26 @@ function TeachingBoard({
                                         <span className="text-xs font-black uppercase tracking-wider text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
                                             Question {qIdx + 1} of {content.questions.length}
                                         </span>
-                                        <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
-                                            adaptiveDifficulty === 'Advanced'
-                                                ? 'bg-purple-100 text-purple-900 border-purple-200'
-                                                : adaptiveDifficulty === 'Foundation'
-                                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
-                                                    : 'bg-blue-100 text-blue-900 border-blue-200'
-                                        }`}>
+                                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border flex items-center gap-1 bg-blue-100 text-blue-900 border-blue-200">
                                             <TrendingUp size={11} />
-                                            <span>Adaptive Ladder: {adaptiveDifficulty}</span>
+                                            <span>{adaptiveDifficulty}</span>
                                         </span>
                                     </div>
 
-                                    {/* Progressive Hint Stepper Button — Kahoot 3D Chunky */}
                                     <button
                                         type="button"
                                         onClick={() => handleRequestHint(question.id)}
                                         disabled={answered || hintsCount >= 3}
                                         className={`px-4 py-1.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                                             hintsCount >= 3
-                                                ? 'bg-slate-100 text-slate-400 border-2 border-slate-200 border-b-2 border-b-slate-300 cursor-not-allowed'
-                                                : hintsCount > 0
-                                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 border-b-4 border-b-amber-400 active:translate-y-1 active:border-b-2 shadow-xs'
-                                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-200 border-b-4 border-b-amber-300 active:translate-y-1 active:border-b-2 shadow-2xs'
+                                                ? 'bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed'
+                                                : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-200 shadow-2xs'
                                         }`}
                                     >
-                                        <Lightbulb size={13} className={hintsCount > 0 ? 'text-amber-600 fill-amber-500' : 'text-amber-500'} />
+                                        <Lightbulb size={13} className="text-amber-500" />
                                         <span>
-                                            {hintsCount === 0 ? 'Need a Hint?' : hintsCount === 1 ? 'Next Hint (2/3)' : hintsCount === 2 ? 'Final Clue (3/3)' : 'All 3 Hints Unlocked'}
+                                            {hintsCount === 0 ? 'Hint' : `Hint (${hintsCount}/3)`}
                                         </span>
-                                        <div className="flex items-center gap-0.5 ml-1">
-                                            {[1, 2, 3].map(step => (
-                                                <span
-                                                    key={step}
-                                                    className={`w-1.5 h-1.5 rounded-full ${
-                                                        hintsCount >= step ? 'bg-amber-600' : 'bg-slate-300'
-                                                    }`}
-                                                />
-                                            ))}
-                                        </div>
                                     </button>
                                 </div>
 
@@ -662,53 +693,19 @@ function TeachingBoard({
                                     {question.question}
                                 </p>
 
-                                {/* Unlocked Progressive Scaffolding Hints */}
                                 <AnimatePresence>
                                     {hintsCount > 0 && (
                                         <motion.div
                                             initial={{ opacity: 0, height: 0 }}
                                             animate={{ opacity: 1, height: 'auto' }}
                                             exit={{ opacity: 0, height: 0 }}
-                                            className="p-4 rounded-2xl bg-amber-50/90 border-2 border-amber-200/90 space-y-2.5 overflow-hidden"
+                                            className="p-4 rounded-2xl bg-amber-50/90 border-2 border-amber-200/90 space-y-2 overflow-hidden"
                                         >
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex items-center gap-1.5">
-                                                    <Lightbulb size={14} className="text-amber-600" />
-                                                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-900">
-                                                        Progressive Conceptual Scaffolding ({hintsCount}/3)
-                                                    </span>
+                                            {hintsList.slice(0, hintsCount).map((h, hIdx) => (
+                                                <div key={hIdx} className="p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs font-medium text-slate-800">
+                                                    <strong className="text-amber-800">Hint {hIdx + 1}:</strong> {h}
                                                 </div>
-                                                <span className="text-[10px] font-bold text-amber-800 italic">
-                                                    Formulate your hypothesis without answer leakage
-                                                </span>
-                                            </div>
-
-                                            <div className="space-y-2">
-                                                {hintsCount >= 1 && (
-                                                    <div className="p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs">
-                                                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md mr-2">
-                                                            Tier 1: Intuition
-                                                        </span>
-                                                        <span className="font-medium text-slate-800">{hintsList[0]}</span>
-                                                    </div>
-                                                )}
-                                                {hintsCount >= 2 && (
-                                                    <div className="p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs">
-                                                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md mr-2">
-                                                            Tier 2: Invariant
-                                                        </span>
-                                                        <span className="font-medium text-slate-800">{hintsList[1]}</span>
-                                                    </div>
-                                                )}
-                                                {hintsCount >= 3 && (
-                                                    <div className="p-2.5 rounded-xl bg-white/90 border border-amber-200 text-xs">
-                                                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md mr-2">
-                                                            Tier 3: Key Clue
-                                                        </span>
-                                                        <span className="font-medium text-slate-800">{hintsList[2]}</span>
-                                                    </div>
-                                                )}
-                                            </div>
+                                            ))}
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
@@ -720,15 +717,14 @@ function TeachingBoard({
                                         const theme = KAHOOT_OPTION_THEMES[optIdx % 4];
                                         const ShapeIcon = theme.icon;
 
-                                        // Kahoot chunky tactile answer styling — 3D Press Buttons
-                                        let btnClass = 'bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-900 hover:bg-slate-50 hover:border-slate-300 hover:border-b-slate-400 active:translate-y-1 active:border-b-2 shadow-xs';
+                                        let btnClass = 'bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-900 hover:bg-slate-50 shadow-xs';
                                         if (answered) {
                                             if (isCorrect) {
                                                 btnClass = 'bg-emerald-600 border-2 border-emerald-700 border-b-4 border-b-emerald-800 text-white shadow-md';
                                             } else if (isSelected) {
                                                 btnClass = 'bg-rose-600 border-2 border-rose-700 border-b-4 border-b-rose-800 text-white shadow-md';
                                             } else {
-                                                btnClass = 'bg-slate-100 border-2 border-slate-200 border-b-2 border-b-slate-300 text-slate-400 opacity-40 grayscale cursor-not-allowed';
+                                                btnClass = 'bg-slate-100 border-2 border-slate-200 text-slate-400 opacity-45';
                                             }
                                         }
 
@@ -753,83 +749,37 @@ function TeachingBoard({
                                     })}
                                 </div>
 
-                                {/* Misconception Diagnostic Card */}
-                                <AnimatePresence>
-                                    {feedback && !feedback.correct && (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: 5 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs text-amber-950 space-y-2"
-                                        >
-                                            {feedback.misconception && (
-                                                <p className="font-black text-amber-900">
-                                                    Diagnosed Cognitive Misconception: <span className="font-semibold text-slate-800">{feedback.misconception}</span>
-                                                </p>
-                                            )}
-                                            {feedback.reTeachingAdvice && (
-                                                <p className="font-semibold text-slate-800">
-                                                    <span className="font-black text-amber-900">Re-Teaching Advice:</span> {feedback.reTeachingAdvice}
-                                                </p>
-                                            )}
-                                            <p className="text-slate-600 font-medium">{feedback.explanation}</p>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
+                                {feedback && !feedback.correct && (
+                                    <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs text-amber-950 space-y-2">
+                                        {feedback.misconception && (
+                                            <p className="font-black text-amber-900">
+                                                Misconception Identified: <span className="font-semibold text-slate-800">{feedback.misconception}</span>
+                                            </p>
+                                        )}
+                                        {feedback.reTeachingAdvice && (
+                                            <p className="font-semibold text-slate-800">
+                                                <span className="font-black text-amber-900">Tutor Tip:</span> {feedback.reTeachingAdvice}
+                                            </p>
+                                        )}
+                                        <p className="text-slate-600 font-medium">{feedback.explanation}</p>
+                                    </div>
+                                )}
+
+                                {feedback && feedback.correct && (
+                                    <div className="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-xs text-emerald-950 font-semibold">
+                                        <span className="font-black text-emerald-800">Correct: </span>{feedback.explanation}
+                                    </div>
+                                )}
 
                                 {diagnosing === question.id && (
                                     <div className="flex items-center gap-2 text-xs font-bold text-[#ea580c] pt-1">
                                         <Loader2 size={13} className="animate-spin" />
-                                        <span>Diagnosing cognitive misconception...</span>
+                                        <span>Analyzing misconception...</span>
                                     </div>
                                 )}
                             </div>
                         );
                     })}
-
-                    {/* Completion Action Banner (Retry Missed / Retake All) */}
-                    {content.questions?.length > 0 && content.questions.every(q => mcqAnswers[q.id] !== undefined) && (
-                        <div className="p-6 rounded-3xl bg-slate-900 text-white border-2 border-slate-800 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
-                            <div className="space-y-1 text-left">
-                                <span className="text-xs font-black uppercase tracking-wider text-amber-400">Checkpoint Results</span>
-                                <p className="text-sm font-bold text-slate-200">
-                                    Score: {content.questions.filter(q => mcqAnswers[q.id] === q.correctIndex).length} / {content.questions.length} Correct
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const newAnswers = { ...mcqAnswers };
-                                        const newFeedback = { ...mcqFeedback };
-                                        content.questions.forEach(q => {
-                                            if (newAnswers[q.id] !== q.correctIndex) {
-                                                delete newAnswers[q.id];
-                                                delete newFeedback[q.id];
-                                            }
-                                        });
-                                        setMcqAnswers(newAnswers);
-                                        setMcqFeedback(newFeedback);
-                                    }}
-                                    className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider rounded-2xl border-b-4 border-amber-700 active:translate-y-1 active:border-b-0 transition-all cursor-pointer shadow-sm"
-                                >
-                                    Retry Missed
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setMcqAnswers({});
-                                        setMcqFeedback({});
-                                        setRevealedHints({});
-                                        setCorrectStreak(0);
-                                        setAdaptiveDifficulty('Standard');
-                                    }}
-                                    className="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-wider rounded-2xl border-2 border-white/20 border-b-4 border-b-white/40 active:translate-y-1 active:border-b-2 transition-all cursor-pointer shadow-sm"
-                                >
-                                    Retake All
-                                </button>
-                            </div>
-                        </div>
-                    )}
                 </div>
             )}
 
@@ -838,7 +788,7 @@ function TeachingBoard({
                 <div className="space-y-5">
                     {content.goldenRules?.length > 0 && (
                         <div>
-                            <SectionLabel icon={Award}>5 Golden Rules to Never Forget</SectionLabel>
+                            <SectionLabel icon={Award}>Golden Rules & Key Takeaways</SectionLabel>
                             <div className="space-y-2">
                                 {content.goldenRules.map((rule, i) => (
                                     <div key={i} className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50/70 border-2 border-amber-200 shadow-2xs">
@@ -849,23 +799,19 @@ function TeachingBoard({
                             </div>
                         </div>
                     )}
-                    
-                    {/* Real Faculty Quizzes & Assignments */}
+
                     {connectedQuizzes.length > 0 && (
                         <div>
-                            <SectionLabel icon={BookOpen}>Real Faculty Quizzes & Assignments</SectionLabel>
+                            <SectionLabel icon={BookOpen}>Related Class Quizzes</SectionLabel>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {connectedQuizzes.map((q, i) => (
-                                    <div
-                                        key={q.id || i}
-                                        className="p-4 rounded-2xl bg-orange-50/80 border-2 border-orange-200 shadow-2xs space-y-2 hover:border-orange-300 transition-all"
-                                    >
+                                    <div key={q.id || i} className="p-4 rounded-2xl bg-orange-50/80 border-2 border-orange-200 shadow-2xs space-y-2">
                                         <div className="flex items-center justify-between">
-                                            <span className="font-mono text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded-lg border border-slate-800">
-                                                PIN: {q.joinCode}
+                                            <span className="font-mono text-xs font-black bg-slate-900 text-white px-2 py-0.5 rounded-lg">
+                                                PIN: {q.code || q.joinCode}
                                             </span>
                                             <span className="text-[10px] font-black uppercase text-orange-900 bg-orange-100 border border-orange-200 px-2 py-0.5 rounded-full">
-                                                {q.difficulty || 'Medium'}
+                                                {q.difficulty || 'Practice'}
                                             </span>
                                         </div>
                                         <h4 className="text-xs font-black text-[#0f172a] line-clamp-1">{q.title}</h4>
@@ -873,9 +819,8 @@ function TeachingBoard({
                                             <span className="text-[11px] text-slate-500 font-bold">{q.questionCount || 5} Questions</span>
                                             <button
                                                 type="button"
-                                                onClick={() => navigate('/live-room-student/' + q.joinCode)}
-                                                className="px-3.5 py-1.5 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider shadow-sm transition-all flex items-center gap-1 cursor-pointer border-none"
-                                                style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                                                onClick={() => navigate('/live-room-student/' + (q.code || q.joinCode))}
+                                                className="px-3.5 py-1.5 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs uppercase tracking-wider flex items-center gap-1 cursor-pointer"
                                             >
                                                 <span>Attempt</span>
                                                 <ArrowRight size={12} className="text-white" />
@@ -894,15 +839,16 @@ function TeachingBoard({
                                 {content.cheatSheet.map((item, i) => (
                                     <div key={i} className="p-3.5 rounded-2xl bg-white border-2 border-slate-200 shadow-2xs">
                                         <p className="text-xs text-slate-500 font-bold uppercase">{item.property}</p>
-                                        <p className="text-xs text-[#0f172a] font-mono font-black mt-0.5">{item.cost}</p>
+                                        <p className="text-xs text-[#0f172a] font-black mt-0.5">{item.cost}</p>
                                     </div>
                                 ))}
                             </div>
                         </div>
                     )}
+
                     {content.nextTopicsToExplore?.length > 0 && (
                         <div>
-                            <SectionLabel icon={ArrowRight}>Explore Downstream Next</SectionLabel>
+                            <SectionLabel icon={ArrowRight}>Recommended Next Topics</SectionLabel>
                             <div className="flex flex-wrap gap-2">
                                 {content.nextTopicsToExplore.map((t, i) => (
                                     <span key={i} className="px-3.5 py-1.5 rounded-full text-xs font-black bg-orange-50 border border-orange-200 text-orange-900 shadow-2xs">
@@ -917,8 +863,6 @@ function TeachingBoard({
         </div>
     );
 }
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function SectionLabel({ icon: Icon, children }) {
     return (
@@ -944,7 +888,7 @@ function ProseTable({ headers = [], rows = [] }) {
                     {rows.map((row, i) => (
                         <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
                             {row.map((cell, j) => (
-                                <td key={j} className="px-3.5 py-2.5 text-slate-800 border-b border-slate-100 font-mono font-semibold">{cell}</td>
+                                <td key={j} className="px-3.5 py-2.5 text-slate-800 border-b border-slate-100 font-semibold">{cell}</td>
                             ))}
                         </tr>
                     ))}

@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { ZoomIn, ZoomOut, RefreshCw, Maximize2, X } from 'lucide-react';
+import { ZoomIn, ZoomOut, RefreshCw, Maximize2, X, Tag, StickyNote } from 'lucide-react';
 
 /**
- * DiagramViewer — Renders Mermaid SVG diagrams with zoom/pan controls.
- * Falls back to a clean code block if Mermaid is unavailable.
+ * DiagramViewer — Renders Mermaid SVG labeled diagrams with zoom/pan controls,
+ * structured part labels (`diagramLabels`), and key revision `notePoints`.
  */
-function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
+function DiagramViewer({
+    mermaidCode = '',
+    caption = '',
+    diagramLabels = [],
+    notePoints = [],
+    className = ''
+}) {
     const containerRef = useRef(null);
     const fullscreenContainerRef = useRef(null);
     const [zoom, setZoom] = useState(1);
@@ -14,8 +20,8 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
 
     useEffect(() => {
         if (!mermaidCode || !containerRef.current) return;
-
         let cancelled = false;
+        setError(null);
 
         async function renderDiagram() {
             try {
@@ -41,7 +47,7 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
                     fontSize: 13,
                 });
 
-                const id = `mermaid-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+                const id = `mermaid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
                 const { svg } = await mermaid.render(id, mermaidCode);
 
                 if (cancelled) return;
@@ -61,10 +67,7 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
         }
 
         renderDiagram();
-
-        return () => {
-            cancelled = true;
-        };
+        return () => { cancelled = true; };
     }, [mermaidCode]);
 
     const handleZoomIn = () => setZoom(z => Math.min(z + 0.2, 2.5));
@@ -83,7 +86,7 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-                            <span className="text-[#0f172a] font-black text-sm">{caption || 'Interactive Architecture View'}</span>
+                            <span className="text-[#0f172a] font-black text-sm">{caption || 'Labeled Visual Diagram'}</span>
                             <button
                                 onClick={() => setFullscreen(false)}
                                 className="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -101,10 +104,9 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
             )}
 
             <div className={`rounded-2xl border-2 border-slate-200 bg-white overflow-hidden shadow-2xs ${className}`}>
-                {/* Toolbar */}
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 bg-slate-50/80">
                     <span className="text-[10px] text-[#334155] font-black uppercase tracking-wider">
-                        Interactive Diagram
+                        Interactive Labeled Diagram
                     </span>
                     <div className="flex items-center gap-1.5">
                         <button
@@ -139,7 +141,6 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
                     </div>
                 </div>
 
-                {/* Diagram Canvas */}
                 <div className="p-5 overflow-auto bg-white" style={{ maxHeight: '440px' }}>
                     {error ? (
                         <div className="text-xs text-slate-600 bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
@@ -160,8 +161,51 @@ function DiagramViewer({ mermaidCode = '', caption = '', className = '' }) {
                 </div>
 
                 {caption && (
-                    <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/50 text-[11px] font-bold text-slate-500 text-center">
+                    <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/50 text-[11px] font-bold text-slate-600 text-center">
                         {caption}
+                    </div>
+                )}
+
+                {/* Diagram Labels & Functions Legend */}
+                {Array.isArray(diagramLabels) && diagramLabels.length > 0 && (
+                    <div className="px-4 py-3.5 border-t border-slate-200 bg-slate-50/70 space-y-2">
+                        <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#ea580c]">
+                            <Tag size={12} />
+                            <span>Labeled Parts & Key Roles</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {diagramLabels.map((lbl, idx) => (
+                                <div key={idx} className="p-2.5 rounded-xl bg-white border border-slate-200 text-xs">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="font-black text-slate-900">{lbl.label}</span>
+                                        {lbl.part && (
+                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200 shrink-0">
+                                                {lbl.part}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="text-[11px] text-slate-600 font-medium mt-0.5 leading-snug">{lbl.role}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Companion Note Points */}
+                {Array.isArray(notePoints) && notePoints.length > 0 && (
+                    <div className="px-4 py-3 border-t border-amber-200 bg-amber-50/60 space-y-1.5">
+                        <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-amber-800">
+                            <StickyNote size={12} />
+                            <span>Diagram Note Points</span>
+                        </div>
+                        <ul className="space-y-1">
+                            {notePoints.map((pt, idx) => (
+                                <li key={idx} className="text-xs font-semibold text-amber-950 flex items-start gap-2">
+                                    <span className="text-[#ea580c] font-black">•</span>
+                                    <span>{pt}</span>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 )}
             </div>

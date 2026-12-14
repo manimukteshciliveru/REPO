@@ -1,20 +1,15 @@
 /**
- * server/services/ecosyncKnowledgeGraph.js
- * 
- * Topological Concept Knowledge Graph & Prerequisite Interlinking Engine.
- * Features:
- *  - Prerequisite and downstream dependency topology
- *  - Automated Student Readiness & Weakness Forensics
- *  - Golden Invariant Rules & Cognitive Pitfalls
- *  - Dynamic graph resolution for any CS/Engineering topic
+ * server/services/edusyncKnowledgeGraph.js
+ *
+ * Topological Concept Knowledge Graph & Prerequisite Interlinking Engine for EduSync.
+ * Supports CS concepts plus dynamic non-CS subjects (Biology/Anatomy, Sciences, Humanities).
  */
 
 'use strict';
 
+const { classifyDomainProfile } = require('./edusyncDomainProfile');
+
 const GRAPH_NODES = {
-    // -------------------------------------------------------------
-    // DATA STRUCTURES
-    // -------------------------------------------------------------
     'pointers': {
         id: 'pointers',
         name: 'Pointers & Memory Addresses',
@@ -57,13 +52,13 @@ const GRAPH_NODES = {
             { id: 'structs', name: 'Structs / Classes', reason: 'Nodes bundle data and next pointer together' }
         ],
         nextConcepts: ['stacks', 'queues', 'trees', 'skip_lists', 'graph_adjacency_lists'],
-        goldenRule: 'Never break a link before you have secured the next address, or the remainder of your list is lost to garbage collection / memory leaks.',
+        goldenRule: 'Never break a link before you have secured the next address, or the remainder of your list is lost.',
         commonMisconceptions: [
             'Assuming you can jump to the k-th node in O(1) like an array',
             'Reassigning head pointer without saving next pointer, losing the entire downstream chain',
             'Assuming reassigning a pointer variable alters the underlying node structure'
         ],
-        anchorAdvice: 'Heads up: Linked List depends heavily on pointers. We will briefly anchor that foundation first before proceeding!'
+        anchorAdvice: 'Ensure you are clear on pointers linking one node to the next before modifying list chains.'
     },
     'stacks': {
         id: 'stacks',
@@ -80,7 +75,7 @@ const GRAPH_NODES = {
             'Accessing internal stack elements without popping',
             'Not checking for Stack Underflow when popping an empty stack'
         ],
-        anchorAdvice: 'Think of a stack of dinner plates in a cafeteria: you can only push or pop the top plate.'
+        anchorAdvice: 'Think of a stack of dinner plates: you can only push or pop the top plate.'
     },
     'queues': {
         id: 'queues',
@@ -92,11 +87,11 @@ const GRAPH_NODES = {
             { id: 'linked_lists', name: 'Linked Lists', reason: 'Head/tail pointer queue' }
         ],
         nextConcepts: ['bfs', 'priority_queue', 'task_scheduling'],
-        goldenRule: 'First In, First Out (FIFO): Insertion always happens at the rear/tail, removal always at the front/head.',
+        goldenRule: 'First In, First Out (FIFO): Insertion always happens at the rear/tail, removal at the front/head.',
         commonMisconceptions: [
             'Using a standard array for dequeue which causes an O(N) shift unless circular indexing is used'
         ],
-        anchorAdvice: 'Visualize a movie theater ticket line: the first person in line gets tickets first.'
+        anchorAdvice: 'Visualize a ticket line: the first person in line gets served first.'
     },
     'trees': {
         id: 'trees',
@@ -111,9 +106,9 @@ const GRAPH_NODES = {
         goldenRule: 'In a BST: All left subtree values < node value < all right subtree values.',
         commonMisconceptions: [
             'Checking only immediate child nodes instead of the entire subtree range invariant',
-            'Assuming every binary tree is balanced; unbalanced trees degrade to O(N) linked lists'
+            'Assuming every binary tree is balanced; unbalanced trees degrade to O(N)'
         ],
-        anchorAdvice: 'Ensure you understand recursion stack unwinding before diving into tree traversals.'
+        anchorAdvice: 'Understand recursion unwinding clearly before diving into tree traversals.'
     },
     'graphs': {
         id: 'graphs',
@@ -121,36 +116,32 @@ const GRAPH_NODES = {
         category: 'Data Structures',
         aliases: ['graph', 'graphs', 'adjacency list', 'adjacency matrix', 'directed graph', 'dag'],
         prerequisites: [
-            { id: 'trees', name: 'Trees & BST', reason: 'A tree is simply a minimally connected acyclic graph' },
+            { id: 'trees', name: 'Trees & BST', reason: 'A tree is a minimally connected acyclic graph' },
             { id: 'queues', name: 'Queue', reason: 'Essential for Breadth-First Search (BFS)' },
             { id: 'stacks', name: 'Stack', reason: 'Essential for Depth-First Search (DFS)' }
         ],
         nextConcepts: ['dijkstra', 'topological_sort', 'minimum_spanning_tree', 'bellman_ford'],
         goldenRule: 'Unlike trees, graphs may contain cycles; a visited set is required to avoid infinite loops.',
         commonMisconceptions: [
-            'Forgetting the visited hash set/array, resulting in stack overflow in cyclic graphs'
+            'Forgetting the visited hash set/array, causing infinite recursion in cyclic graphs'
         ],
-        anchorAdvice: 'Recall that every tree is a graph, but not every graph is a tree!'
+        anchorAdvice: 'Recall that every tree is a graph, but not every graph is a tree.'
     },
-
-    // -------------------------------------------------------------
-    // ALGORITHMS
-    // -------------------------------------------------------------
     'binary_search': {
         id: 'binary_search',
         name: 'Binary Search & Monotonic Space',
         category: 'Algorithms',
-        aliases: ['binary search', 'bs', 'bsearch', 'divide and conquer search', 'bisection'],
+        aliases: ['binary search', 'bsearch', 'divide and conquer search', 'bisection'],
         prerequisites: [
             { id: 'arrays', name: 'Arrays & Contiguous Memory', reason: 'Requires O(1) random access' }
         ],
         nextConcepts: ['search_space_reduction', 'two_pointers', 'binary_search_on_answer'],
-        goldenRule: 'Binary search requires a monotonically sorted search space or predicate to halve search boundaries safely.',
+        goldenRule: 'Binary search requires a monotonically sorted search space or predicate to halve boundaries safely.',
         commonMisconceptions: [
-            'Writing mid = (low + high) / 2 which can trigger integer overflow in 32-bit systems (use low + (high - low) / 2)',
+            'Writing mid = (low + high) / 2 which can overflow 32-bit integers',
             'Off-by-one errors in while(low <= high) versus while(low < high)'
         ],
-        anchorAdvice: 'Always verify whether the dataset is sorted; applying binary search to unsorted data is undefined.'
+        anchorAdvice: 'Always verify the search space is ordered or monotonic first.'
     },
     'recursion': {
         id: 'recursion',
@@ -161,12 +152,12 @@ const GRAPH_NODES = {
             { id: 'stacks', name: 'Stack (LIFO)', reason: 'Program execution utilizes the OS runtime call stack' }
         ],
         nextConcepts: ['trees', 'dynamic_programming', 'divide_and_conquer', 'backtracking'],
-        goldenRule: 'Every recursive function MUST have a reachable base case that halts recursion before stack overflow occurs.',
+        goldenRule: 'Every recursive function MUST have a reachable base case before stack overflow occurs.',
         commonMisconceptions: [
-            'Thinking recursive calls execute simultaneously rather than stacking and waiting to unwind',
+            'Thinking recursive calls execute simultaneously rather than stacking and unwinding',
             'Omitting the return statement in recursive helper branches'
         ],
-        anchorAdvice: 'Visualize recursion as Russian nesting dolls: you open each one until you reach the solid base doll, then re-seal back up.'
+        anchorAdvice: 'Visualize opening Russian nesting dolls until hitting the smallest solid base doll.'
     },
     'dynamic_programming': {
         id: 'dynamic_programming',
@@ -178,32 +169,28 @@ const GRAPH_NODES = {
             { id: 'arrays', name: 'Arrays', reason: 'Tabulation stores table transitions' }
         ],
         nextConcepts: ['knapsack', 'longest_common_subsequence', 'bitmask_dp'],
-        goldenRule: 'DP is applicable ONLY when a problem exhibits both Overlapping Subproblems and Optimal Substructure.',
+        goldenRule: 'DP applies ONLY when a problem has Overlapping Subproblems and Optimal Substructure.',
         commonMisconceptions: [
-            'Attempting DP when greedy choice is optimal or when subproblems are independent'
+            'Attempting DP when a greedy choice suffices or subproblems do not overlap'
         ],
-        anchorAdvice: 'Start with brute-force recursion, identify identical re-computed arguments, and cache them!'
+        anchorAdvice: 'Start with recursive subproblems, identify repeated states, and cache them.'
     },
-
-    // -------------------------------------------------------------
-    // OBJECT ORIENTED PROGRAMMING (OOP)
-    // -------------------------------------------------------------
     'virtual_functions': {
         id: 'virtual_functions',
         name: 'Virtual Functions & Runtime Polymorphism',
         category: 'Core OOP',
-        aliases: ['virtual function', 'virtual functions', 'vtable', 'vptr', 'runtime polymorphism', 'dynamic binding', 'override'],
+        aliases: ['virtual function', 'virtual functions', 'vtable', 'vptr', 'runtime polymorphism', 'dynamic binding'],
         prerequisites: [
-            { id: 'pointers', name: 'Pointers & Memory Addresses', reason: 'VTable utilizes function pointers and VPtr' },
-            { id: 'inheritance', name: 'Inheritance & Subclassing', reason: 'Polymorphism requires a base/derived hierarchy' }
+            { id: 'pointers', name: 'Pointers & Memory Addresses', reason: 'VTable utilizes function pointers' },
+            { id: 'inheritance', name: 'Inheritance & Subclassing', reason: 'Polymorphism uses base/derived hierarchy' }
         ],
         nextConcepts: ['abstract_classes', 'interfaces', 'dependency_injection', 'design_patterns'],
-        goldenRule: 'A virtual function ensures the derived class implementation is invoked at runtime even through a base class pointer.',
+        goldenRule: 'A virtual function ensures the derived class implementation runs via a base class pointer.',
         commonMisconceptions: [
-            'Assuming non-virtual function calls use dynamic dispatch (they are resolved at compile time via static binding)',
-            'Forgetting virtual destructors in base classes, leading to partial destruction and memory leaks'
+            'Assuming non-virtual functions use dynamic dispatch',
+            'Forgetting virtual destructors in base classes'
         ],
-        anchorAdvice: 'Heads up: Virtual functions rely on base pointers and the VTable. Ensure you understand pointer referencing first!'
+        anchorAdvice: 'Review base/derived inheritance and pointers first.'
     },
     'inheritance': {
         id: 'inheritance',
@@ -213,76 +200,101 @@ const GRAPH_NODES = {
         prerequisites: [
             { id: 'classes_objects', name: 'Classes & Objects', reason: 'Building blocks of OOP' }
         ],
-        nextConcepts: ['virtual_functions', 'polymorphism', 'multiple_inheritance'],
-        goldenRule: 'Inheritance establishes an "IS-A" relationship; favor composition ("HAS-A") when relationship is non-hierarchical.',
+        nextConcepts: ['virtual_functions', 'polymorphism', 'composition'],
+        goldenRule: 'Inheritance models an "IS-A" relationship; favor composition ("HAS-A") when non-hierarchical.',
         commonMisconceptions: [
-            'Using deep inheritance hierarchies when simple object composition would prevent tight coupling'
+            'Using deep inheritance hierarchies where composition would avoid tight coupling'
         ],
-        anchorAdvice: 'Think of a Vehicle -> Car -> ElectricCar hierarchy: each child inherits the attributes of the parent.'
+        anchorAdvice: 'Think of Vehicle -> Car -> ElectricCar sharing core traits.'
+    },
+    'human_heart': {
+        id: 'human_heart',
+        name: 'Human Heart & Double Circulation',
+        category: 'Biology & Anatomy',
+        aliases: ['heart', 'human heart', 'cardiac cycle', 'circulatory system', 'blood circulation'],
+        prerequisites: [
+            { id: 'blood_vessels', name: 'Arteries, Veins & Capillaries', reason: 'Understanding vessels carrying oxygenated vs deoxygenated blood' },
+            { id: 'gas_exchange', name: 'Lung Gas Exchange (Alveoli)', reason: 'Why deoxygenated blood goes to lungs before the body' }
+        ],
+        nextConcepts: ['Cardiac Conduction (SA Node & ECG)', 'Blood Pressure Regulation', 'Respiratory System'],
+        goldenRule: 'Arteries always carry blood AWAY from the heart; Veins always carry blood TOWARD the heart — oxygen level is a separate rule!',
+        commonMisconceptions: [
+            'Assuming all arteries carry oxygenated blood (Pulmonary Artery carries deoxygenated blood to the lungs)',
+            'Assuming both ventricles have equal wall thickness (Left Ventricle is ~3x thicker to pump body-wide)'
+        ],
+        anchorAdvice: 'Remember RIGHT side = Deoxygenated blood to Lungs; LEFT side = Oxygenated blood to Body.'
     }
 };
 
-class EcoSyncKnowledgeGraph {
-    /**
-     * Normalize query or topic string to clean canonical token
-     */
+class EduSyncKnowledgeGraph {
     static normalizeTopic(topicStr = '') {
         if (!topicStr || typeof topicStr !== 'string') return '';
-        let cleaned = topicStr.toLowerCase().trim()
+        const cleaned = topicStr.toLowerCase().trim()
             .replace(/[?!.,;:'"()]/g, '')
             .replace(/\s+/g, ' ');
 
-        // Check aliases directly
         for (const [key, node] of Object.entries(GRAPH_NODES)) {
             if (node.aliases.some(alias => cleaned.includes(alias) || alias.includes(cleaned))) {
                 return key;
             }
         }
-
         return cleaned;
     }
 
-    /**
-     * Retrieve node details from the graph or construct synthetic node
-     */
     static getConceptDetails(topicStr = '') {
         const key = this.normalizeTopic(topicStr);
         if (GRAPH_NODES[key]) {
             return GRAPH_NODES[key];
         }
 
-        // Return well-formed generic node
+        const profile = classifyDomainProfile(topicStr);
         const titleCase = (topicStr || 'Core Concept')
             .split(' ')
+            .filter(Boolean)
             .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
             .join(' ');
+
+        if (!profile.includeCode) {
+            return {
+                id: key || 'general_concept',
+                name: titleCase,
+                category: profile.label,
+                aliases: [topicStr.toLowerCase()],
+                prerequisites: [
+                    { id: 'core_terms', name: `Core Terms & Structure of ${titleCase}`, reason: 'Helps anchor every step and diagram clearly' }
+                ],
+                nextConcepts: [`Applications of ${titleCase}`, `Case Studies in ${titleCase}`],
+                goldenRule: `Focus on how each component of ${titleCase} connects to its overall purpose rather than memorizing isolated facts.`,
+                commonMisconceptions: [
+                    `Confusing cause and effect or reversing sequence direction in ${titleCase}`,
+                    `Memorizing labels without understanding how parts interact`
+                ],
+                anchorAdvice: `Start with a visual overview of the main parts of ${titleCase} before tracing the detailed process.`
+            };
+        }
 
         return {
             id: key || 'general_concept',
             name: titleCase,
-            category: 'Computer Science & Software Engineering',
+            category: profile.label,
             aliases: [topicStr.toLowerCase()],
             prerequisites: [
-                { id: 'foundations', name: 'Algorithmic Foundations', reason: 'Core problem-solving principles' }
+                { id: 'foundations', name: 'Core Logic & Foundations', reason: 'Core problem-solving principles' }
             ],
-            nextConcepts: ['Advanced Implementations', 'Real-world System Optimization'],
-            goldenRule: `Ensure state invariants and boundary preconditions are strictly validated for ${titleCase}.`,
+            nextConcepts: ['Applied Practice', 'Edge-Case Mastery'],
+            goldenRule: `Verify inputs, invariants, and termination conditions before writing logic for ${titleCase}.`,
             commonMisconceptions: [
-                `Overcomplicating the edge case boundary conditions of ${titleCase}`,
-                'Neglecting space and time trade-offs during implementation'
+                `Overlooking edge-case boundaries in ${titleCase}`,
+                'Jumping to syntax without tracing how state changes step by step'
             ],
-            anchorAdvice: `Review foundational building blocks before tackling advanced nuances of ${titleCase}.`
+            anchorAdvice: `Trace a small 3-element input by hand before scaling ${titleCase}.`
         };
     }
 
-    /**
-     * Automated Student Readiness Check:
-     * Compares student weaknesses & recorded misconceptions against concept prerequisites
-     */
     static assessPrerequisites(topicStr = '', studentProfile = {}) {
         const concept = this.getConceptDetails(topicStr);
-        const weaknesses = (studentProfile.weaknesses || []).map(w => w.toLowerCase());
-        const profileMisconceptions = (studentProfile.misconceptions || []);
+        const weaknesses = (studentProfile.weaknesses || []).map(w => String(w).toLowerCase());
+        const profileMisconceptions = studentProfile.misconceptions || [];
 
         const warnings = [];
         const prerequisitesStatus = [];
@@ -292,18 +304,15 @@ class EcoSyncKnowledgeGraph {
             const prereqKey = (prereq.id || '').toLowerCase();
             const prereqName = (prereq.name || '').toLowerCase();
 
-            // Check if student has a recorded weakness in this prerequisite
             const isWeak = weaknesses.some(w => w.includes(prereqKey) || prereqName.includes(w));
-            
-            // Check if student has active misconceptions recorded in this prerequisite
-            const hasMisconception = profileMisconceptions.some(m => 
-                (m.topic || '').toLowerCase().includes(prereqKey) || 
+            const hasMisconception = profileMisconceptions.some(m =>
+                (m.topic || '').toLowerCase().includes(prereqKey) ||
                 prereqName.includes((m.topic || '').toLowerCase())
             );
 
             if (isWeak || hasMisconception) {
                 isReady = false;
-                const warningMsg = `Heads up: "${concept.name}" depends heavily on "${prereq.name}". We noticed prior difficulty with this foundation. We will briefly anchor that foundation first before proceeding!`;
+                const warningMsg = `Heads up: "${concept.name}" builds on "${prereq.name}". Let's quickly reinforce that foundation first.`;
                 warnings.push(warningMsg);
                 prerequisitesStatus.push({
                     id: prereq.id,
@@ -316,17 +325,16 @@ class EcoSyncKnowledgeGraph {
                     id: prereq.id,
                     name: prereq.name,
                     status: 'ready',
-                    message: `Prerequisite verified: ${prereq.reason || 'Foundational clarity confirmed.'}`
+                    message: `Foundation check: ${prereq.reason || 'Ready to explore.'}`
                 });
             }
         });
 
-        // Downstream next concepts resolution
         const nextConcepts = (concept.nextConcepts || []).map(nextKey => {
             if (GRAPH_NODES[nextKey]) {
                 return { id: nextKey, name: GRAPH_NODES[nextKey].name, category: GRAPH_NODES[nextKey].category };
             }
-            return { id: nextKey, name: nextKey, category: 'Next Horizons' };
+            return { id: nextKey, name: nextKey, category: 'Next Topics' };
         });
 
         return {
@@ -344,12 +352,14 @@ class EcoSyncKnowledgeGraph {
         };
     }
 
-    /**
-     * Get entire graph catalog for visual concept radar
-     */
+    static async getCurriculumForTopic(topicStr = 'Computer Science') {
+        const EduSyncCurriculumTemplates = require('./edusyncCurriculumTemplates');
+        return EduSyncCurriculumTemplates.getCurriculum(topicStr);
+    }
+
     static getAllConcepts() {
         return Object.values(GRAPH_NODES);
     }
 }
 
-module.exports = EcoSyncKnowledgeGraph;
+module.exports = EduSyncKnowledgeGraph;

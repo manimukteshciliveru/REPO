@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, feature/edusync-ecosync-pipeline]
+    branches: [main, feat/edusync-v3-overhaul]
   pull_request:
     branches: [main]
 

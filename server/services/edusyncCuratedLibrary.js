@@ -1,5 +1,5 @@
 /**
- * server/services/ecosyncCuratedLibrary.js
+ * server/services/edusyncCuratedLibrary.js
  * 
  * Deep Pedagogical Knowledge Base for EduSync.
  * Provides university-grade, high-retention curated curricula for core CS domains:
@@ -16,9 +16,9 @@
 'use strict';
 
 const CURATED_LIBRARY = {
-    // ═════════════════════════════════════════════════════════════════════════
+    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
     // 1. RECURSION
-    // ═════════════════════════════════════════════════════════════════════════
+    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
     'recursion': {
         topic: 'Recursion & Call Stack Mechanics',
         stages: [
@@ -117,7 +117,7 @@ const CURATED_LIBRARY = {
             {
                 id: 'examples',
                 stageNumber: 5,
-                title: '5 Graduated Worked Proofs (Basic → Advanced)',
+                title: '5 Graduated Worked Proofs (Basic â†’ Advanced)',
                 pedagogy: 'Tiered Mastery (Basic to Hard)',
                 voiceNarration: 'Here are 5 graduated problems showcasing single recursion, binary tree recursion, and logarithmic divide-and-conquer.',
                 content: {
@@ -196,16 +196,16 @@ const CURATED_LIBRARY = {
                 content: {
                     commonGotchas: [
                         {
-                            mistake: 'Missing Base Case → Fatal Stack Overflow',
+                            mistake: 'Missing Base Case â†’ Fatal Stack Overflow',
                             whyItFails: 'Without a stopping condition, the function calls itself indefinitely until the allocated OS stack memory (usually 1MB-8MB) is completely exhausted, terminating the program with SIGSEGV or RangeError.',
-                            wrongCode: `// ❌ WRONG: No base case guard\nint countDown(int n) {\n    return countDown(n - 1); // CRASH: Infinite recursion!\n}`,
-                            correctCode: `// ✔️ CORRECT: Guard condition halts at 0\nint countDown(int n) {\n    if (n <= 0) return 0; // Base case\n    return n + countDown(n - 1);\n}`
+                            wrongCode: `// âŒ WRONG: No base case guard\nint countDown(int n) {\n    return countDown(n - 1); // CRASH: Infinite recursion!\n}`,
+                            correctCode: `// âœ”ï¸ CORRECT: Guard condition halts at 0\nint countDown(int n) {\n    if (n <= 0) return 0; // Base case\n    return n + countDown(n - 1);\n}`
                         },
                         {
                             mistake: 'Unmemoized Exponential Tree Branching',
                             whyItFails: 'Naive recursive Fibonacci recomputes the exact same subproblem trillions of times. Calculating fib(50) takes over 1 billion operations and freezes the CPU.',
-                            wrongCode: `// ❌ WRONG: Re-computes fib(n-2) redundantly in O(2^N)\nint fib(int n) {\n    if (n <= 1) return n;\n    return fib(n - 1) + fib(n - 2);\n}`,
-                            correctCode: `// ✔️ CORRECT: Cache results in memo table in O(N)\nint fibMemo(int n, std::vector<int>& memo) {\n    if (n <= 1) return n;\n    if (memo[n] != -1) return memo[n];\n    return memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n}`
+                            wrongCode: `// âŒ WRONG: Re-computes fib(n-2) redundantly in O(2^N)\nint fib(int n) {\n    if (n <= 1) return n;\n    return fib(n - 1) + fib(n - 2);\n}`,
+                            correctCode: `// âœ”ï¸ CORRECT: Cache results in memo table in O(N)\nint fibMemo(int n, std::vector<int>& memo) {\n    if (n <= 1) return n;\n    if (memo[n] != -1) return memo[n];\n    return memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n}`
                         }
                     ]
                 }
@@ -325,9 +325,9 @@ const CURATED_LIBRARY = {
         ]
     },
 
-    // ═════════════════════════════════════════════════════════════════════════
+    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
     // 2. BINARY TREES & BST
-    // ═════════════════════════════════════════════════════════════════════════
+    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
     'binary_trees': {
         topic: 'Binary Search Trees & Traversal',
         stages: [
@@ -367,9 +367,9 @@ const CURATED_LIBRARY = {
                     traceTable: {
                         headers: ['Traversal Name', 'Visit Order', 'Use Case / Guarantee', 'Example on Tree [4, 2, 6]'],
                         rows: [
-                            ['In-Order', 'Left → Node → Right', 'Produces sorted ascending numbers', '2, 4, 6 (Sorted!)'],
-                            ['Pre-Order', 'Node → Left → Right', 'Serialization & cloning tree structure', '4, 2, 6 (Root first)'],
-                            ['Post-Order', 'Left → Right → Node', 'Deleting trees & bottom-up math expression evaluation', '2, 6, 4 (Children first)'],
+                            ['In-Order', 'Left â†’ Node â†’ Right', 'Produces sorted ascending numbers', '2, 4, 6 (Sorted!)'],
+                            ['Pre-Order', 'Node â†’ Left â†’ Right', 'Serialization & cloning tree structure', '4, 2, 6 (Root first)'],
+                            ['Post-Order', 'Left â†’ Right â†’ Node', 'Deleting trees & bottom-up math expression evaluation', '2, 6, 4 (Children first)'],
                             ['Level-Order (BFS)', 'Breadth first by depth', 'Shortest path & level-by-level print', 'Level 0: [4], Level 1: [2, 6]']
                         ]
                     },
@@ -423,7 +423,7 @@ const CURATED_LIBRARY = {
             {
                 id: 'examples',
                 stageNumber: 5,
-                title: '5 Graduated Worked Proofs (Basic → Advanced)',
+                title: '5 Graduated Worked Proofs (Basic â†’ Advanced)',
                 pedagogy: 'Tiered Mastery (Basic to Hard)',
                 voiceNarration: 'Here are 5 core tree operations: In-Order traversal, search, max depth, tree inversion, and lowest common ancestor.',
                 content: {
@@ -504,14 +504,14 @@ const CURATED_LIBRARY = {
                         {
                             mistake: 'Checking only immediate children instead of entire subtree invariant',
                             whyItFails: 'A node in the right subtree might have a left child that is smaller than the grandfather root node! Checking only root->left < root misses this violation.',
-                            wrongCode: `// ❌ WRONG: Only checks immediate children\nbool isValidBST(TreeNode* root) {\n    if (!root) return true;\n    if (root->left && root->left->val >= root->val) return false;\n    if (root->right && root->right->val <= root->val) return false;\n    return isValidBST(root->left) && isValidBST(root->right);\n}`,
-                            correctCode: `// ✔️ CORRECT: Propagate min and max bounds downwards\nbool validate(TreeNode* node, long minVal, long maxVal) {\n    if (!node) return true;\n    if (node->val <= minVal || node->val >= maxVal) return false;\n    return validate(node->left, minVal, node->val) && validate(node->right, node->val, maxVal);\n}`
+                            wrongCode: `// âŒ WRONG: Only checks immediate children\nbool isValidBST(TreeNode* root) {\n    if (!root) return true;\n    if (root->left && root->left->val >= root->val) return false;\n    if (root->right && root->right->val <= root->val) return false;\n    return isValidBST(root->left) && isValidBST(root->right);\n}`,
+                            correctCode: `// âœ”ï¸ CORRECT: Propagate min and max bounds downwards\nbool validate(TreeNode* node, long minVal, long maxVal) {\n    if (!node) return true;\n    if (node->val <= minVal || node->val >= maxVal) return false;\n    return validate(node->left, minVal, node->val) && validate(node->right, node->val, maxVal);\n}`
                         },
                         {
                             mistake: 'Memory Leaks on Subtree Deletion',
                             whyItFails: 'Deleting a node without recursively freeing its children in C++ leaves orphaned heap nodes allocated in RAM forever.',
-                            wrongCode: `// ❌ WRONG: Leaks all child nodes\nvoid deleteTree(TreeNode* root) {\n    delete root; // Children pointers lost in heap!\n}`,
-                            correctCode: `// ✔️ CORRECT: Post-order deletion frees children first\nvoid deleteTree(TreeNode* root) {\n    if (!root) return;\n    deleteTree(root->left);\n    deleteTree(root->right);\n    delete root;\n}`
+                            wrongCode: `// âŒ WRONG: Leaks all child nodes\nvoid deleteTree(TreeNode* root) {\n    delete root; // Children pointers lost in heap!\n}`,
+                            correctCode: `// âœ”ï¸ CORRECT: Post-order deletion frees children first\nvoid deleteTree(TreeNode* root) {\n    if (!root) return;\n    deleteTree(root->left);\n    deleteTree(root->right);\n    delete root;\n}`
                         }
                     ]
                 }
@@ -621,7 +621,7 @@ const CURATED_LIBRARY = {
                         { property: 'Degenerate Search Time', cost: 'O(N) when skewed' },
                         { property: 'Traversal Time', cost: 'O(N) to visit every node' },
                         { property: 'Auxiliary Stack Space', cost: 'O(H) where H is tree height' },
-                        { property: 'Sorted Order Traversal', cost: 'In-Order (Left → Root → Right)' }
+                        { property: 'Sorted Order Traversal', cost: 'In-Order (Left â†’ Root â†’ Right)' }
                     ],
                     nextTopicsToExplore: ['Self-Balancing AVL & Red-Black Trees', 'Trie (Prefix Trees)', 'Segment Trees & Fenwick Trees']
                 }
@@ -629,9 +629,9 @@ const CURATED_LIBRARY = {
         ]
     },
 
-    // ═════════════════════════════════════════════════════════════════════════
+    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
     // 3. DYNAMIC PROGRAMMING
-    // ═════════════════════════════════════════════════════════════════════════
+    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
     'dynamic_programming': {
         topic: 'Dynamic Programming & Memoization',
         stages: [
@@ -724,7 +724,7 @@ const CURATED_LIBRARY = {
             {
                 id: 'examples',
                 stageNumber: 5,
-                title: '5 Graduated Worked Proofs (Basic → Advanced)',
+                title: '5 Graduated Worked Proofs (Basic â†’ Advanced)',
                 pedagogy: 'Tiered Mastery (Basic to Hard)',
                 voiceNarration: 'From 1D linear DP like Climbing Stairs and Coin Change, to 2D matrices like Longest Common Subsequence and Knapsack.',
                 content: {
@@ -805,14 +805,14 @@ const CURATED_LIBRARY = {
                         {
                             mistake: 'Forward iteration in 0/1 Knapsack rolling array',
                             whyItFails: 'Iterating capacity from 0 up to W reuses the SAME item multiple times, turning 0/1 knapsack into unbounded knapsack by mistake!',
-                            wrongCode: `// ❌ WRONG: Forward iteration allows multiple item copies\nfor (int w = wt[i]; w <= W; ++w) {\n    dp[w] = max(dp[w], val[i] + dp[w - wt[i]]);\n}`,
-                            correctCode: `// ✔️ CORRECT: Reverse iteration ensures item is used at most once\nfor (int w = W; w >= wt[i]; --w) {\n    dp[w] = max(dp[w], val[i] + dp[w - wt[i]]);\n}`
+                            wrongCode: `// âŒ WRONG: Forward iteration allows multiple item copies\nfor (int w = wt[i]; w <= W; ++w) {\n    dp[w] = max(dp[w], val[i] + dp[w - wt[i]]);\n}`,
+                            correctCode: `// âœ”ï¸ CORRECT: Reverse iteration ensures item is used at most once\nfor (int w = W; w >= wt[i]; --w) {\n    dp[w] = max(dp[w], val[i] + dp[w - wt[i]]);\n}`
                         },
                         {
                             mistake: 'Failing to handle unreachable states in Min Cost DP',
                             whyItFails: 'If uninitialized to infinity (or INT_MAX - 1), zero values pollute minimum comparisons and return 0 instead of -1.',
-                            wrongCode: `// ❌ WRONG: Defaults to 0, which makes min() always return 0\nstd::vector<int> dp(amount + 1, 0);`,
-                            correctCode: `// ✔️ CORRECT: Initialize with sentinel infinity value\nstd::vector<int> dp(amount + 1, 1e9); // Sentinel\ndp[0] = 0; // Base condition`
+                            wrongCode: `// âŒ WRONG: Defaults to 0, which makes min() always return 0\nstd::vector<int> dp(amount + 1, 0);`,
+                            correctCode: `// âœ”ï¸ CORRECT: Initialize with sentinel infinity value\nstd::vector<int> dp(amount + 1, 1e9); // Sentinel\ndp[0] = 0; // Base condition`
                         }
                     ]
                 }

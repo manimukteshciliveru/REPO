@@ -170,13 +170,13 @@ export default function WhiteboardCanvas({
     useEffect(() => {
         if (prevStageIdRef.current && prevStageIdRef.current !== stageId) {
             try {
-                sessionStorage.setItem(`ecosync_board_${prevStageIdRef.current}`, JSON.stringify(strokesRef.current));
+                sessionStorage.setItem(`edusync_board_${prevStageIdRef.current}`, JSON.stringify(strokesRef.current));
             } catch (_) {}
         }
         prevStageIdRef.current = stageId;
 
         try {
-            const saved = sessionStorage.getItem(`ecosync_board_${stageId}`);
+            const saved = sessionStorage.getItem(`edusync_board_${stageId}`);
             if (saved) {
                 strokesRef.current = JSON.parse(saved);
             } else {
@@ -329,7 +329,7 @@ export default function WhiteboardCanvas({
             setCanRedo(false);
             setStrokeCount(strokesRef.current.length);
             try {
-                sessionStorage.setItem(`ecosync_board_${stageId}`, JSON.stringify(strokesRef.current));
+                sessionStorage.setItem(`edusync_board_${stageId}`, JSON.stringify(strokesRef.current));
             } catch (_) {}
 
             if (typeof onStrokeAdded === 'function') {
@@ -348,7 +348,7 @@ export default function WhiteboardCanvas({
         setStrokeCount(strokesRef.current.length);
         setCanRedo(redoStackRef.current.length > 0);
         try {
-            sessionStorage.setItem(`ecosync_board_${stageId}`, JSON.stringify(strokesRef.current));
+            sessionStorage.setItem(`edusync_board_${stageId}`, JSON.stringify(strokesRef.current));
         } catch (_) {}
         redrawAllStrokes();
     }, [stageId, redrawAllStrokes]);
@@ -360,7 +360,7 @@ export default function WhiteboardCanvas({
         setStrokeCount(strokesRef.current.length);
         setCanRedo(redoStackRef.current.length > 0);
         try {
-            sessionStorage.setItem(`ecosync_board_${stageId}`, JSON.stringify(strokesRef.current));
+            sessionStorage.setItem(`edusync_board_${stageId}`, JSON.stringify(strokesRef.current));
         } catch (_) {}
         redrawAllStrokes();
     }, [stageId, redrawAllStrokes]);
@@ -394,7 +394,7 @@ export default function WhiteboardCanvas({
         setStrokeCount(0);
         setCanRedo(false);
         try {
-            sessionStorage.removeItem(`ecosync_board_${stageId}`);
+            sessionStorage.removeItem(`edusync_board_${stageId}`);
         } catch (_) {}
         const canvas = canvasRef.current;
         const ctx = contextRef.current;
@@ -415,7 +415,7 @@ export default function WhiteboardCanvas({
         const url = canvas.toDataURL('image/png');
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ecosync-whiteboard-${Date.now()}.png`;
+        a.download = `edusync-whiteboard-${Date.now()}.png`;
         a.click();
     };
 

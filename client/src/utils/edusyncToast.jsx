@@ -1,8 +1,8 @@
 import toast from 'react-hot-toast';
 
-export const ecosyncToast = {
+export const edusyncToast = {
     prerequisiteWarning: (message) => {
-        toast((t) => (
+        toast(() => (
             <div className="flex items-start gap-3 p-1">
                 <span className="text-xl">⚠️</span>
                 <div>
@@ -22,12 +22,12 @@ export const ecosyncToast = {
     },
 
     conceptMastered: (topic) => {
-        toast((t) => (
+        toast(() => (
             <div className="flex items-center gap-3 p-1">
                 <span className="text-2xl">🎓</span>
                 <div>
-                    <p className="font-bold text-emerald-900 text-sm">Concept Mastery Achieved!</p>
-                    <p className="text-xs text-emerald-700 mt-0.5">Completed 10 stages for "{topic}".</p>
+                    <p className="font-bold text-emerald-900 text-sm">Milestone Unlocked!</p>
+                    <p className="text-xs text-emerald-700 mt-0.5">{topic}</p>
                 </div>
             </div>
         ), {
@@ -42,11 +42,11 @@ export const ecosyncToast = {
     },
 
     misconceptionDiagnosed: (trap) => {
-        toast((t) => (
+        toast(() => (
             <div className="flex items-start gap-3 p-1">
                 <span className="text-xl">💡</span>
                 <div>
-                    <p className="font-bold text-indigo-900 text-sm">Cognitive Forensic Insight</p>
+                    <p className="font-bold text-indigo-900 text-sm">Diagnostic Insight</p>
                     <p className="text-xs text-indigo-800 mt-0.5 leading-relaxed">{trap}</p>
                 </div>
             </div>
@@ -62,7 +62,7 @@ export const ecosyncToast = {
     },
 
     doubtResolved: () => {
-        toast.success('Live faculty answered your doubt!', {
+        toast.success('Tutor answered your question!', {
             icon: '🎙️',
             style: {
                 borderRadius: '10px',
@@ -70,7 +70,58 @@ export const ecosyncToast = {
                 color: '#f8fafc'
             }
         });
+    },
+
+    doubtAnswered: (msg) => {
+        toast.success(msg || 'Question answered by AI Tutor!', {
+            icon: '💬',
+            duration: 4500,
+            style: {
+                borderRadius: '10px',
+                background: '#0f172a',
+                color: '#f8fafc'
+            }
+        });
+    },
+
+    doubtFailed: (msg) => {
+        toast.error(msg || 'Could not reach tutor right now.', {
+            duration: 4500,
+            style: {
+                borderRadius: '10px',
+                background: '#fef2f2',
+                color: '#991b1b',
+                border: '1px solid #fecaca'
+            }
+        });
+    },
+
+    stageUnlocked: (label) => {
+        toast.success(label || 'Next stage ready!', {
+            icon: '✨',
+            duration: 3500,
+            style: {
+                borderRadius: '10px',
+                background: '#f0f9ff',
+                color: '#0c4a6e',
+                border: '1px solid #bae6fd'
+            }
+        });
+    },
+
+    success: (message) => {
+        toast.success(message || 'Saved successfully!', {
+            duration: 3500,
+            style: { borderRadius: '10px' }
+        });
+    },
+
+    error: (message) => {
+        toast.error(message || 'Something went wrong.', {
+            duration: 4500,
+            style: { borderRadius: '10px' }
+        });
     }
 };
 
-export default ecosyncToast;
+export default edusyncToast;

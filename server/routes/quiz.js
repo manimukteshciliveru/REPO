@@ -3,7 +3,7 @@ const router = express.Router();
 const auth = require('../middleware/authMiddleware');
 const quizController = require('../controllers/quizController');
 const { getTask, onTaskEvent, removeTaskListener, cancelTask } = require('../services/taskManager');
-const multer = require('multer');
+const { upload, verifyUploadedFile, verifyUploadedFiles } = require('../middleware/uploadMiddleware');
 const path = require('path');
 const crypto = require('crypto');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
@@ -16,141 +16,6 @@ const teacherOrAdmin = (req, res, next) => {
     }
     next();
 };
-
-// ── MIME Magic Bytes Verification ─────────────────────────────────────────────
-// Validates actual file content signatures (magic bytes) rather than trusting extensions alone.
-// Prevents extension spoofing (e.g., renaming malware.exe to malware.pdf).
-const FILE_SIGNATURES = {
-    '.pdf':  [Buffer.from([0x25, 0x50, 0x44, 0x46])],           // %PDF
-    '.docx': [Buffer.from([0x50, 0x4B, 0x03, 0x04])],           // PK (ZIP-based)
-    '.pptx': [Buffer.from([0x50, 0x4B, 0x03, 0x04])],           // PK (ZIP-based)
-    '.ppt':  [Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]), Buffer.from([0xD0, 0xCF, 0x11, 0xE0])], // OLE2 Compound Document
-    '.jpg':  [Buffer.from([0xFF, 0xD8, 0xFF])],                   // JFIF
-    '.jpeg': [Buffer.from([0xFF, 0xD8, 0xFF])],                   // JFIF
-    '.png':  [Buffer.from([0x89, 0x50, 0x4E, 0x47])],            // PNG
-    '.mp3':  [Buffer.from([0xFF, 0xFB]), Buffer.from([0xFF, 0xF3]), Buffer.from([0xFF, 0xF2]), Buffer.from([0x49, 0x44, 0x33])], // MP3/ID3
-    '.wav':  [Buffer.from([0x52, 0x49, 0x46, 0x46])],            // RIFF
-    '.m4a':  [Buffer.from([0x00, 0x00, 0x00])],                   // ftyp (MPEG-4)
-    '.webm': [Buffer.from([0x1A, 0x45, 0xDF, 0xA3])],            // EBML
-    '.ogg':  [Buffer.from([0x4F, 0x67, 0x67, 0x53])],            // OggS
-    '.flac': [Buffer.from([0x66, 0x4C, 0x61, 0x43])],            // fLaC
-    // .txt files don't have magic bytes — rely on extension only
-};
-
-async function verifyFileMagicBytes(filePath, ext) {
-    const isAudioExt = ['.webm', '.mp3', '.wav', '.m4a', '.ogg', '.aac', '.flac', '.opus', '.mp4'].includes(ext);
-    
-    try {
-        const buffer = Buffer.alloc(256);
-        const handle = await fs.promises.open(filePath, 'r');
-        const { bytesRead } = await handle.read(buffer, 0, 256, 0);
-        await handle.close();
-        
-        const matchSignature = (targetExt) => {
-            const signatures = FILE_SIGNATURES[targetExt];
-            if (!signatures) return false;
-            return signatures.some(sig => buffer.slice(0, sig.length).equals(sig));
-        };
-
-        if (matchSignature(ext)) return true;
-
-        // MP4 / M4A ftyp box detection at byte 4
-        if (ext === '.m4a' || ext === '.mp4') {
-            if (bytesRead >= 8 && buffer.slice(4, 8).toString() === 'ftyp') {
-                return true;
-            }
-        }
-
-        // MP3 frame sync detection (0xFF followed by 3 sync bits)
-        if (ext === '.mp3') {
-            if (bytesRead >= 2 && buffer[0] === 0xFF && (buffer[1] & 0xE0) === 0xE0) {
-                return true;
-            }
-        }
-
-        // AAC ADTS syncword detection (0xFFF)
-        if (ext === '.aac') {
-            if (bytesRead >= 2 && buffer[0] === 0xFF && (buffer[1] & 0xF0) === 0xF0) {
-                return true;
-            }
-        }
-
-        // WebM EBML search across first 64 bytes
-        if (ext === '.webm') {
-            const webmHeader = Buffer.from([0x1A, 0x45, 0xDF, 0xA3]);
-            for (let i = 0; i <= bytesRead - 4; i++) {
-                if (buffer[i] === 0x1A && buffer[i+1] === 0x45 && buffer[i+2] === 0xDF && buffer[i+3] === 0xA3) {
-                    return true;
-                }
-            }
-        }
-
-        if (isAudioExt) {
-            const audioExts = ['.webm', '.mp3', '.wav', '.m4a', '.ogg', '.flac', '.aac'];
-            for (const aExt of audioExts) {
-                if (matchSignature(aExt)) return true;
-            }
-            // Mobile and browser audio recorders output formats with custom container wrappers or metadata.
-            // If the file has valid audio data (bytesRead >= 16), permit it through to Whisper.
-            if (bytesRead >= 16) {
-                return true;
-            }
-        }
-        
-        const signatures = FILE_SIGNATURES[ext];
-        if (!signatures) return true;
-        
-        return false;
-    } catch (err) {
-        console.error('MIME verification error:', err.message);
-        return false;
-    }
-}
-
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        // Ensure uploads directory exists
-        const fs = require('fs');
-        fs.mkdir('uploads/', { recursive: true }, (err) => {
-            if (err) return cb(err);
-            cb(null, 'uploads/');
-        });
-    },
-    filename: function (req, file, cb) {
-        // SECURITY: Use cryptographically random filenames to prevent enumeration & path traversal
-        const randomName = crypto.randomBytes(16).toString('hex');
-        // Sanitize the extension — strip any path traversal characters
-        const safeExt = path.extname(file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, '');
-        cb(null, randomName + safeExt);
-    }
-});
-
-// File upload security: Strict types, size limits, and path traversal protection
-// Infrastructure protection: generous 1 GB technical ceiling (product rules governed by duration)
-const upload = multer({ 
-    storage: storage,
-    limits: {
-        fileSize: 1024 * 1024 * 1024, // 1 GB infrastructure protection ceiling
-        files: 10, // Maximum 10 files per request (for mixed RAG ingestion)
-    },
-    fileFilter: (req, file, cb) => {
-        // SECURITY: Sanitize original filename — strip path traversal sequences
-        file.originalname = path.basename(file.originalname)
-            .replace(/\.\./g, '')
-            .replace(/\0/g, '');
-
-        const allowedTypes = [
-            '.pdf', '.docx', '.pptx', '.ppt', '.jpg', '.jpeg', '.png', 
-            '.mp3', '.wav', '.m4a', '.webm', '.ogg', '.aac', '.flac', '.txt'
-        ];
-        const ext = path.extname(file.originalname).toLowerCase();
-        if (allowedTypes.includes(ext)) {
-            cb(null, true);
-        } else {
-            cb(new Error('Invalid file type. Only documents, images, and audio files are allowed.'), false);
-        }
-    }
-});
 
 const isDevQuizLimitsDisabled = process.env.NODE_ENV !== 'production' && process.env.DISABLE_LIMITS === 'true';
 
@@ -191,56 +56,6 @@ const validate = (req, res, next) => {
         return res.status(400).json({ errors: errors.array() });
     }
     next();
-};
-
-// SECURITY: Post-upload MIME verification middleware
-// Runs AFTER multer writes the file — verifies magic bytes match the claimed extension
-const verifyUploadedFile = (req, res, next) => {
-    if (!req.file) return next();
-    
-    const ext = path.extname(req.file.originalname).toLowerCase();
-    const filePath = path.resolve(req.file.path);
-    const fs = require('fs');
-
-    void (async () => {
-        if (!(await verifyFileMagicBytes(filePath, ext))) {
-            await fs.promises.unlink(filePath);
-            console.warn(`[SECURITY] MIME mismatch blocked: ${req.file.originalname} (claimed ${ext}, failed magic bytes check)`);
-            return res.status(400).json({
-                msg: 'File rejected: file content does not match the declared file type. Possible extension spoofing detected.'
-            });
-        }
-        next();
-    })().catch(next);
-};
-
-const verifyUploadedFiles = (req, res, next) => {
-    let files = [];
-    if (Array.isArray(req.files)) {
-        files = req.files;
-    } else if (req.files && typeof req.files === 'object') {
-        files = Object.values(req.files).flat();
-    } else if (req.file) {
-        files = [req.file];
-    }
-    if (files.length === 0) return next();
-    
-    const fs = require('fs');
-    void (async () => {
-        for (const file of files) {
-            const ext = path.extname(file.originalname).toLowerCase();
-            const filePath = path.resolve(file.path);
-
-            if (!(await verifyFileMagicBytes(filePath, ext))) {
-                await Promise.all(files.map((uploadedFile) => fs.promises.unlink(path.resolve(uploadedFile.path))));
-                console.warn(`[SECURITY] MIME mismatch blocked: ${file.originalname} (claimed ${ext}, failed magic bytes check)`);
-                return res.status(400).json({
-                    msg: 'File rejected: file content does not match the declared file type. Possible extension spoofing detected.'
-                });
-            }
-        }
-        next();
-    })().catch(next);
 };
 
 // Multimodal Voice + Slides upload fields configuration

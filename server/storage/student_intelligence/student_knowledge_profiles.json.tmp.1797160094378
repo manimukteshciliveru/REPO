@@ -1,0 +1,345 @@
+{
+  "student_gdpr_441": {
+    "studentId": "student_gdpr_441",
+    "studentName": "Test GDPR Student",
+    "createdAt": "2026-12-13T10:15:04.641Z",
+    "concepts": {
+      "Binary Search Trees": {
+        "concept": "Binary Search Trees",
+        "unit": "General",
+        "masteryScore": 60,
+        "status": "INTRODUCED",
+        "attempts": 1,
+        "correctCount": 1,
+        "recentWindow": [
+          1
+        ],
+        "historicalAccuracy": 100,
+        "events": [
+          {
+            "isCorrect": true,
+            "difficulty": "medium",
+            "source": "quiz",
+            "cognitiveLevel": "Understand",
+            "score": 100,
+            "timestamp": "2026-12-13T10:15:04.641Z"
+          }
+        ],
+        "difficultyBreakdown": {
+          "easy": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "medium": {
+            "attempts": 1,
+            "correct": 1
+          },
+          "hard": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "cognitiveLevels": {
+          "Remember": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Understand": {
+            "attempts": 1,
+            "correct": 1
+          },
+          "Apply": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Analyze": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Evaluate": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "sources": [
+          "quiz"
+        ],
+        "misconceptions": [],
+        "distractorErrors": {},
+        "lastAttemptedAt": "2026-12-13T10:15:04.641Z",
+        "rawScore": 100,
+        "contributions": [
+          {
+            "factor": "R",
+            "value": 100,
+            "weight": 0.4615,
+            "points": 46.15
+          },
+          {
+            "factor": "H",
+            "value": 100,
+            "weight": 0.3077,
+            "points": 30.77
+          },
+          {
+            "factor": "D",
+            "value": 100,
+            "weight": 0.2308,
+            "points": 23.08
+          }
+        ],
+        "effectiveWeights": {
+          "R": 0.4615384615384615,
+          "H": 0.3076923076923077,
+          "D": 0.23076923076923075
+        },
+        "factors": {
+          "R": 100,
+          "H": 100,
+          "D": 100
+        },
+        "auditText": "Mastery 60% computed from 1 events (1 source): R=100% (wt 46% -> 46.15 pts), H=100% (wt 31% -> 30.77 pts), D=100% (wt 23% -> 23.08 pts). Time decay applied with 21-day half-life. Adaptive Bayesian shrinkage (K=4.00, prior=50%) adjusted raw score 100% to 60%.",
+        "statusReason": "Single learning event recorded. Initial baseline.",
+        "studentPrerequisiteGap": false,
+        "teacherCoverageGap": false
+      }
+    },
+    "timeline": [
+      {
+        "timestamp": "2026-12-13T10:15:04.642Z",
+        "eventType": "QUIZ_ATTEMPT",
+        "concept": "Binary Search Trees",
+        "source": "quiz",
+        "isCorrect": true,
+        "unit": "General"
+      }
+    ],
+    "stats": {
+      "totalEvents": 1,
+      "quizzesAttempted": 1,
+      "assignmentsCompleted": 0,
+      "gamesPlayed": 0
+    },
+    "updatedAt": "2026-12-13T10:15:04.642Z"
+  },
+  "5baa9363-3c0a-468e-a2c0-5e00d0542bac": {
+    "studentId": "5baa9363-3c0a-468e-a2c0-5e00d0542bac",
+    "studentName": "Student Learner",
+    "createdAt": "2026-12-13T11:07:53.991Z",
+    "concepts": {
+      "Himalayas": {
+        "concept": "Himalayas",
+        "unit": "General",
+        "masteryScore": 23,
+        "status": "LEARNING",
+        "attempts": 6,
+        "correctCount": 0,
+        "recentWindow": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "historicalAccuracy": 0,
+        "events": [
+          {
+            "isCorrect": false,
+            "difficulty": "medium",
+            "source": "edusync",
+            "cognitiveLevel": "Understand",
+            "score": null,
+            "timestamp": "2026-12-13T11:07:53.991Z"
+          },
+          {
+            "isCorrect": false,
+            "difficulty": "medium",
+            "source": "edusync_practice",
+            "cognitiveLevel": "Understand",
+            "score": 0,
+            "timestamp": "2026-12-13T11:07:53.995Z"
+          },
+          {
+            "isCorrect": false,
+            "difficulty": "medium",
+            "source": "edusync",
+            "cognitiveLevel": "Understand",
+            "score": null,
+            "timestamp": "2026-12-13T11:08:06.485Z"
+          },
+          {
+            "isCorrect": false,
+            "difficulty": "medium",
+            "source": "edusync_practice",
+            "cognitiveLevel": "Understand",
+            "score": 0,
+            "timestamp": "2026-12-13T11:08:06.486Z"
+          },
+          {
+            "isCorrect": false,
+            "difficulty": "medium",
+            "source": "edusync",
+            "cognitiveLevel": "Understand",
+            "score": null,
+            "timestamp": "2026-12-13T11:08:14.371Z"
+          },
+          {
+            "isCorrect": false,
+            "difficulty": "medium",
+            "source": "edusync_practice",
+            "cognitiveLevel": "Understand",
+            "score": 0,
+            "timestamp": "2026-12-13T11:08:14.378Z"
+          }
+        ],
+        "difficultyBreakdown": {
+          "easy": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "medium": {
+            "attempts": 6,
+            "correct": 0
+          },
+          "hard": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "cognitiveLevels": {
+          "Remember": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Understand": {
+            "attempts": 6,
+            "correct": 0
+          },
+          "Apply": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Analyze": {
+            "attempts": 0,
+            "correct": 0
+          },
+          "Evaluate": {
+            "attempts": 0,
+            "correct": 0
+          }
+        },
+        "sources": [
+          "edusync",
+          "edusync_practice"
+        ],
+        "misconceptions": [],
+        "distractorErrors": {
+          "The student believes K2 is the highest peak in the Himalayas, confusing its location and ranking.": 1,
+          "You think only about 50 Himalayan peaks are higher than 7,200 m, underestimating the true count.": 1,
+          "The student believes the Mississippi River, a North American river, originates in the Himalayas.": 1
+        },
+        "lastAttemptedAt": "2026-12-13T11:08:14.378Z",
+        "rawScore": 18.75,
+        "contributions": [
+          {
+            "factor": "R",
+            "value": 0,
+            "weight": 0.375,
+            "points": 0
+          },
+          {
+            "factor": "H",
+            "value": 0,
+            "weight": 0.25,
+            "points": 0
+          },
+          {
+            "factor": "D",
+            "value": 0,
+            "weight": 0.1875,
+            "points": 0
+          },
+          {
+            "factor": "C",
+            "value": 100,
+            "weight": 0.1875,
+            "points": 18.75
+          }
+        ],
+        "effectiveWeights": {
+          "R": 0.37499999999999994,
+          "H": 0.25,
+          "D": 0.18749999999999997,
+          "C": 0.18749999999999997
+        },
+        "factors": {
+          "R": 0,
+          "H": 0,
+          "D": 0,
+          "C": 100
+        },
+        "auditText": "Mastery 23% computed from 6 events (2 sources): R=0% (wt 38% -> 0 pts), H=0% (wt 25% -> 0 pts), D=0% (wt 19% -> 0 pts), C=100% (wt 19% -> 18.75 pts). Time decay applied with 21-day half-life. Adaptive Bayesian shrinkage (K=1.00, prior=50%) adjusted raw score 19% to 23%.",
+        "statusReason": "Active learning phase: Score 23%, attempts 6.",
+        "studentPrerequisiteGap": false,
+        "teacherCoverageGap": false
+      }
+    },
+    "timeline": [
+      {
+        "timestamp": "2026-12-13T11:08:14.378Z",
+        "eventType": "PRACTICE_ANSWER",
+        "concept": "Himalayas",
+        "source": "edusync_practice",
+        "isCorrect": false,
+        "unit": "General"
+      },
+      {
+        "timestamp": "2026-12-13T11:08:14.377Z",
+        "eventType": "EDUSYNC_MISCONCEPTION",
+        "concept": "Himalayas",
+        "source": "edusync",
+        "isCorrect": false,
+        "unit": "General"
+      },
+      {
+        "timestamp": "2026-12-13T11:08:06.487Z",
+        "eventType": "PRACTICE_ANSWER",
+        "concept": "Himalayas",
+        "source": "edusync_practice",
+        "isCorrect": false,
+        "unit": "General"
+      },
+      {
+        "timestamp": "2026-12-13T11:08:06.485Z",
+        "eventType": "EDUSYNC_MISCONCEPTION",
+        "concept": "Himalayas",
+        "source": "edusync",
+        "isCorrect": false,
+        "unit": "General"
+      },
+      {
+        "timestamp": "2026-12-13T11:07:53.996Z",
+        "eventType": "PRACTICE_ANSWER",
+        "concept": "Himalayas",
+        "source": "edusync_practice",
+        "isCorrect": false,
+        "unit": "General"
+      },
+      {
+        "timestamp": "2026-12-13T11:07:53.994Z",
+        "eventType": "EDUSYNC_MISCONCEPTION",
+        "concept": "Himalayas",
+        "source": "edusync",
+        "isCorrect": false,
+        "unit": "General"
+      }
+    ],
+    "stats": {
+      "totalEvents": 6,
+      "quizzesAttempted": 0,
+      "assignmentsCompleted": 0,
+      "gamesPlayed": 0
+    },
+    "updatedAt": "2026-12-13T11:08:14.378Z"
+  }
+}

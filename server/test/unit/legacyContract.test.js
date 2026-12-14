@@ -15,7 +15,7 @@ const express = require('express');
 const request = require('supertest');
 
 const teacherDepthRoutes = require('../../routes/teacherDepth');
-const ecosyncRoutes = require('../../routes/ecosync');
+const edusyncRoutes = require('../../routes/edusync');
 const studentIntelligenceRoutes = require('../../routes/studentIntelligence');
 const healthRoutes = require('../../routes/health');
 const authMiddleware = require('../../middleware/authMiddleware');
@@ -37,7 +37,7 @@ describe('Legacy REST API Backward Compatibility Contracts', () => {
 
         // Mount core legacy routes
         app.use('/api/teacher-depth', teacherDepthRoutes);
-        app.use('/api/ecosync', ecosyncRoutes);
+        app.use('/api/edusync', edusyncRoutes);
         app.use('/api/student-intelligence', studentIntelligenceRoutes);
         app.use('/', healthRoutes);
     });
@@ -90,9 +90,9 @@ describe('Legacy REST API Backward Compatibility Contracts', () => {
         assert.ok('ledger' in res.body, 'Must include ledger property');
     });
 
-    test('Contract: GET /api/ecosync/profile returns legacy student cognitive profile', async () => {
+    test('Contract: GET /api/edusync/profile returns student cognitive profile & studyPlan', async () => {
         const res = await request(app)
-            .get('/api/ecosync/profile')
+            .get('/api/edusync/profile')
             .set('x-auth-token', token);
 
         assert.strictEqual(res.status, 200);
@@ -100,9 +100,9 @@ describe('Legacy REST API Backward Compatibility Contracts', () => {
         assert.ok('profile' in res.body, 'Must include profile property');
     });
 
-    test('Contract: GET /api/ecosync/recent-sessions returns array of sessions', async () => {
+    test('Contract: GET /api/edusync/recent-sessions returns array of sessions', async () => {
         const res = await request(app)
-            .get('/api/ecosync/recent-sessions')
+            .get('/api/edusync/recent-sessions')
             .set('x-auth-token', token);
 
         assert.strictEqual(res.status, 200);

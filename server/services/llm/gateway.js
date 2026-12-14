@@ -1,7 +1,7 @@
 /**
  * server/services/llm/gateway.js
  *
- * Production-Grade Resilient LLM Gateway for EduSync / EcoSync.
+ * Production-Grade Resilient LLM Gateway for EduSync.
  * Features:
  *  - Explicit Whitelist Model-ID Validation
  *  - Per-Provider Circuit Breakers (CLOSED -> OPEN -> HALF_OPEN -> CLOSED)
@@ -22,11 +22,17 @@ const { isDatabaseAvailable } = require("../../repositories/dbStatus");
 
 // 1. Whitelist of Validated Model IDs & Config-driven Allowed Models
 const KNOWN_CATALOG = new Set([
+    'openai/gpt-oss-120b',
+    'openai/gpt-oss-20b',
+    'qwen/qwen3.8-27b',
+    'allam-2-7b',
     'llama-3.3-70b-versatile',
     'llama-3.1-8b-instant',
     'mixtral-8x7b-32768',
     'qwen-qwq-32b',
     'gemma2-9b-it',
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash',
     'gemini-1.5-flash',
     'gemini-1.5-pro',
     'gemini-2.0-flash',
@@ -55,13 +61,23 @@ const configuredAllowedModels = loadConfiguredAllowedModels();
 
 const MODEL_WHITELISTS = Object.freeze({
   groq: new Set([
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+    "allam-2-7b",
     "llama-3.3-70b-versatile",
     "llama-3.1-8b-instant",
     "mixtral-8x7b-32768",
     "qwen-qwq-32b",
     "gemma2-9b-it",
   ]),
-  gemini: new Set(["gemini-1.5-flash", "gemini-1.5-pro", "gemini-2.0-flash"]),
+  gemini: new Set([
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-1.5-flash",
+    "gemini-1.5-pro",
+    "gemini-2.0-flash"
+  ]),
   ollama: new Set([
     "llama3:latest",
     "llama3.1:latest",
@@ -73,8 +89,12 @@ const MODEL_WHITELISTS = Object.freeze({
 
 // Estimated Costs per 1K Tokens (USD)
 const TOKEN_COSTS = {
+  "openai/gpt-oss-120b": { prompt: 0.00015, completion: 0.0006 },
+  "openai/gpt-oss-20b": { prompt: 0.000075, completion: 0.0003 },
+  "qwen/qwen3.8-27b": { prompt: 0.00012, completion: 0.0004 },
   "llama-3.3-70b-versatile": { prompt: 0.00059, completion: 0.00079 },
   "llama-3.1-8b-instant": { prompt: 0.00005, completion: 0.00008 },
+  "gemini-3.5-flash-lite": { prompt: 0.000075, completion: 0.0003 },
   "gemini-1.5-flash": { prompt: 0.000075, completion: 0.0003 },
   "gemini-1.5-pro": { prompt: 0.00125, completion: 0.005 },
   ollama: { prompt: 0.0, completion: 0.0 },
@@ -198,14 +218,28 @@ function validateModel(provider, model) {
   return true;
 }
 
-// 6. Direct Provider Call Invokers with Timeout
-async function invokeGroq(params, timeoutMs) {
+// 6. Direct Provider Call Invokers with Timeout + External AbortSignal
+function linkAbortSignal(externalSignal, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error(`Call timed out after ${timeoutMs}ms`)), timeoutMs);
+  const onAbort = () => controller.abort(externalSignal?.reason || new Error('Request aborted by client'));
+  if (externalSignal) {
+    if (externalSignal.aborted) onAbort();
+    else externalSignal.addEventListener('abort', onAbort, { once: true });
+  }
+  const cleanup = () => {
+    clearTimeout(timer);
+    if (externalSignal) externalSignal.removeEventListener('abort', onAbort);
+  };
+  return { signal: controller.signal, cleanup };
+}
+
+async function invokeGroq(params, timeoutMs, externalSignal = null) {
   validateModel("groq", params.model);
   if (!process.env.GROQ_API_KEY) throw new Error("GROQ_API_KEY is not set");
 
   const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const { signal, cleanup } = linkAbortSignal(externalSignal, timeoutMs);
 
   try {
     const completion = await groq.chat.completions.create(
@@ -221,7 +255,7 @@ async function invokeGroq(params, timeoutMs) {
         max_tokens: params.maxTokens || 2048,
         response_format: params.jsonMode ? { type: "json_object" } : undefined,
       },
-      { signal: controller.signal },
+      { signal },
     );
 
     const text = completion.choices?.[0]?.message?.content || "";
@@ -232,7 +266,94 @@ async function invokeGroq(params, timeoutMs) {
 
     return { text, promptTokens, completionTokens };
   } finally {
-    clearTimeout(timer);
+    cleanup();
+  }
+}
+
+async function streamGroq(params, timeoutMs, onChunk, externalSignal = null) {
+  validateModel("groq", params.model);
+  if (!process.env.GROQ_API_KEY) throw new Error("GROQ_API_KEY is not set");
+
+  const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+  const { signal, cleanup } = linkAbortSignal(externalSignal, timeoutMs);
+  const startMs = Date.now();
+  let ttftMs = null;
+  let fullText = "";
+
+  try {
+    const stream = await groq.chat.completions.create(
+      {
+        model: params.model,
+        messages: [
+          ...(params.systemPrompt
+            ? [{ role: "system", content: params.systemPrompt }]
+            : []),
+          { role: "user", content: params.prompt },
+        ],
+        temperature: params.temperature ?? 0.4,
+        max_tokens: params.maxTokens || 2500,
+        stream: true,
+      },
+      { signal },
+    );
+
+    for await (const chunk of stream) {
+      if (externalSignal?.aborted) break;
+      const delta = chunk.choices?.[0]?.delta?.content || "";
+      if (delta) {
+        if (ttftMs === null) ttftMs = Date.now() - startMs;
+        fullText += delta;
+        if (onChunk) onChunk(delta);
+      }
+    }
+
+    const promptTokens = Math.ceil((params.prompt.length + (params.systemPrompt?.length || 0)) / 4);
+    const completionTokens = Math.ceil(fullText.length / 4);
+    return {
+      text: fullText,
+      ttftMs: ttftMs ?? Date.now() - startMs,
+      promptTokens,
+      completionTokens,
+    };
+  } finally {
+    cleanup();
+  }
+}
+
+async function streamGemini(params, timeoutMs, onChunk, externalSignal = null) {
+  validateModel("gemini", params.model);
+  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set");
+
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+  const model = genAI.getGenerativeModel({ model: params.model });
+  const fullPrompt = params.systemPrompt
+    ? `${params.systemPrompt}\n\nTask:\n${params.prompt}`
+    : params.prompt;
+
+  const startMs = Date.now();
+  let ttftMs = null;
+  let fullText = "";
+  const { signal, cleanup } = linkAbortSignal(externalSignal, timeoutMs);
+
+  try {
+    const streamResult = await model.generateContentStream(fullPrompt);
+    for await (const chunk of streamResult.stream) {
+      if (signal.aborted) break;
+      const delta = chunk.text();
+      if (delta) {
+        if (ttftMs === null) ttftMs = Date.now() - startMs;
+        fullText += delta;
+        if (onChunk) onChunk(delta);
+      }
+    }
+    return {
+      text: fullText,
+      ttftMs: ttftMs ?? Date.now() - startMs,
+      promptTokens: Math.ceil(fullPrompt.length / 4),
+      completionTokens: Math.ceil(fullText.length / 4),
+    };
+  } finally {
+    cleanup();
   }
 }
 
@@ -300,7 +421,7 @@ async function executePrompt(options = {}) {
     mode = "interactive", // 'interactive' (15s) or 'batch' (45s)
     timeout = mode === "interactive" ? 15000 : 45000,
     preferredProvider = "groq",
-    preferredModel = "llama-3.3-70b-versatile",
+    preferredModel = "openai/gpt-oss-120b",
     temperature = 0.7,
     maxTokens = 2048,
     jsonMode = false,
@@ -334,9 +455,10 @@ async function executePrompt(options = {}) {
 
   // B. Build Resilient Provider Sequence
   const plan = [
-    { provider: "groq", model: "llama-3.3-70b-versatile", fn: invokeGroq },
-    { provider: "groq", model: "llama-3.1-8b-instant", fn: invokeGroq },
-    { provider: "gemini", model: "gemini-1.5-flash", fn: invokeGemini },
+    { provider: "groq", model: "openai/gpt-oss-120b", fn: invokeGroq },
+    { provider: "groq", model: "openai/gpt-oss-20b", fn: invokeGroq },
+    { provider: "groq", model: "qwen/qwen3.8-27b", fn: invokeGroq },
+    { provider: "gemini", model: "gemini-3.5-flash-lite", fn: invokeGemini },
     { provider: "ollama", model: "llama3:latest", fn: invokeOllama },
   ];
 
@@ -350,6 +472,7 @@ async function executePrompt(options = {}) {
   });
 
   let lastError = null;
+  const errorNotes = [];
 
   for (const step of orderedPlan) {
     const breaker = circuitBreakers[step.provider];
@@ -416,6 +539,7 @@ async function executePrompt(options = {}) {
     } catch (err) {
       breaker.recordFailure();
       lastError = err;
+      if (err?.message) errorNotes.push(`${step.provider}:${step.model} -> ${err.message}`);
       const latencyMs = Date.now() - start;
 
       recordLlmUsage({
@@ -433,7 +557,7 @@ async function executePrompt(options = {}) {
 
   // C. All live tiers failed or circuits open -> Return structured 503 error
   const err = new Error(
-    `[LlmGateway] All AI model providers are currently unavailable or circuit-broken: ${lastError?.message || "Upstream offline"}`,
+    `[LlmGateway] All AI model providers are currently unavailable or circuit-broken: ${errorNotes[0] || lastError?.message || "Upstream offline"}`,
   );
   err.status = 503;
   err.retryAfter = 30; // seconds
@@ -445,12 +569,145 @@ function clearCache() {
   semanticCache.clear();
 }
 
+// 8. Real-Time Token Streaming Dispatcher with Fallback & AbortSignal Cancellation
+async function streamPrompt(options = {}, onChunk = null) {
+  const {
+    prompt,
+    systemPrompt = "",
+    mode = "interactive",
+    timeout = mode === "interactive" ? 20000 : 45000,
+    preferredProvider = "groq",
+    preferredModel = "openai/gpt-oss-120b",
+    temperature = 0.4,
+    maxTokens = 3000,
+    skipCache = false,
+    requestId = null,
+    signal = null,
+  } = options;
+
+  if (!prompt || typeof prompt !== "string") {
+    throw new Error("[LlmGateway] prompt is required and must be a string.");
+  }
+  if (signal?.aborted) {
+    throw new Error("Request aborted before stream start");
+  }
+
+  const cacheKey = computeCacheKey({
+    provider: preferredProvider,
+    model: preferredModel,
+    temperature,
+    systemPrompt,
+    prompt,
+  });
+
+  if (!skipCache) {
+    const cached = semanticCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < DEFAULT_CACHE_TTL) {
+      if (onChunk) onChunk(cached.text);
+      return {
+        text: cached.text,
+        tier: "Semantic Cache (0ms)",
+        cached: true,
+        ttftMs: 1,
+        latencyMs: 1,
+      };
+    }
+  }
+
+  const streamPlan = [
+    { provider: "groq", model: "openai/gpt-oss-120b", fn: streamGroq },
+    { provider: "groq", model: "openai/gpt-oss-20b", fn: streamGroq },
+    { provider: "groq", model: "qwen/qwen3.8-27b", fn: streamGroq },
+    { provider: "gemini", model: "gemini-3.5-flash-lite", fn: streamGemini },
+    { provider: "ollama", model: "llama3:latest", fn: async (p, t) => {
+      const res = await invokeOllama(p, t);
+      if (onChunk && res.text) onChunk(res.text);
+      return { ...res, ttftMs: 50 };
+    }},
+  ];
+
+  const orderedPlan = streamPlan.slice().sort((a, b) => {
+    if (a.provider === preferredProvider && a.model === preferredModel) return -1;
+    if (b.provider === preferredProvider && b.model === preferredModel) return 1;
+    return 0;
+  });
+
+  let lastError = null;
+  const errorNotes = [];
+  for (const step of orderedPlan) {
+    if (signal?.aborted) break;
+    const breaker = circuitBreakers[step.provider];
+    if (!breaker.canAttempt()) continue;
+
+    const start = Date.now();
+    try {
+      const res = await step.fn(
+        { prompt, systemPrompt, model: step.model, temperature, maxTokens },
+        timeout,
+        onChunk,
+        signal
+      );
+
+      if (signal?.aborted) {
+        const abortErr = new Error("Request cancelled by client");
+        abortErr.name = "AbortError";
+        throw abortErr;
+      }
+
+      const latencyMs = Date.now() - start;
+      breaker.recordSuccess();
+
+      const rates = TOKEN_COSTS[step.model] || { prompt: 0.0001, completion: 0.0001 };
+      const costUsd = (res.promptTokens * rates.prompt + res.completionTokens * rates.completion) / 1000;
+      recordLlmUsage({
+        requestId,
+        provider: step.provider,
+        model: step.model,
+        promptTokens: res.promptTokens,
+        completionTokens: res.completionTokens,
+        costUsd,
+        latencyMs,
+        success: true,
+      }).catch(() => {});
+
+      if (!skipCache && res.text) {
+        semanticCache.set(cacheKey, { text: res.text, timestamp: Date.now() });
+      }
+
+      return {
+        text: res.text,
+        tier: `${step.provider}:${step.model}`,
+        cached: false,
+        ttftMs: res.ttftMs ?? latencyMs,
+        latencyMs,
+        usage: {
+          promptTokens: res.promptTokens,
+          completionTokens: res.completionTokens,
+          costUsd,
+        },
+      };
+    } catch (err) {
+      if (err.name === "AbortError" || signal?.aborted) throw err;
+      breaker.recordFailure();
+      lastError = err;
+      if (err?.message) errorNotes.push(`${step.provider}:${step.model} -> ${err.message}`);
+    }
+  }
+
+  const err = new Error(
+    `[LlmGateway] Streaming unavailable across providers: ${errorNotes[0] || lastError?.message || "Upstream offline"}`,
+  );
+  err.status = 503;
+  throw err;
+}
+
 module.exports = {
   MODEL_WHITELISTS,
   CircuitBreaker,
   circuitBreakers,
   validateModel,
   executePrompt,
+  streamPrompt,
   clearCache,
   computeCacheKey,
 };

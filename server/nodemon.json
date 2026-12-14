@@ -1,0 +1,12 @@
+{
+  "ignore": [
+    "logs/**",
+    "storage/**",
+    "data/**",
+    "uploads/**",
+    "test/**",
+    "coverage/**",
+    "*.log",
+    "*.tmp.*"
+  ]
+}

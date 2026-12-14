@@ -1,21 +1,19 @@
 import { useState } from 'react';
-import { Copy, Check, ChevronDown } from 'lucide-react';
+import { Copy, Check } from 'lucide-react';
 
 const LANG_META = {
     cpp:        { label: 'C++',      icon: 'C++', ext: 'cpp' },
     java:       { label: 'Java',     icon: 'Java', ext: 'java' },
     python:     { label: 'Python',   icon: 'Python', ext: 'py' },
     javascript: { label: 'JS',       icon: 'JS', ext: 'js' },
+    go:         { label: 'Go',       icon: 'Go', ext: 'go' },
     matlab:     { label: 'MATLAB',   icon: 'MATLAB', ext: 'm' },
 };
 
 /**
  * CodeSnippetViewer — Multi-language code viewer with syntax-highlighted tabs and copy.
- * Accepts `languages` as { cpp: "...", java: "...", python: "...", javascript: "...", matlab: "..." }
- * OR a single `code` string for single-language display.
  */
 function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title = '', className = '' }) {
-    // Determine available tabs
     const tabs = Object.keys(languages).filter(k => languages[k] && LANG_META[k]);
     const singleMode = tabs.length === 0 && code;
 
@@ -32,27 +30,24 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
         } catch (_) {}
     };
 
-    // Robust single-pass tokenizer for syntax colorization (prevents nested regex attribute mangling)
-    function colorize(src, lang) {
+    function colorize(src) {
         if (!src) return '';
 
         const escapeHtml = (str) =>
             str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-        // Single master regex matching: Comments, Strings, Keywords, Types/Classes, Numbers
-        const tokenRegex = /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(int|float|double|char|bool|void|return|if|else|while|for|class|struct|public|private|protected|static|const|auto|new|delete|nullptr|null|true|false|this|import|from|def|print|self|function|let|var|async|await|extends|implements|interface|abstract|override|virtual)\b|\b([A-Z][a-zA-Z0-9_]*)\b|\b(\d+\.?\d*)\b/g;
+        const tokenRegex = /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(int|float|double|char|bool|void|return|if|else|while|for|class|struct|public|private|protected|static|const|auto|new|delete|nullptr|null|true|false|this|import|from|def|print|self|function|let|var|async|await|extends|implements|interface|abstract|override|virtual|package|func|type|range|SELECT|FROM|WHERE|ORDER|BY|LIMIT)\b|\b([A-Z][a-zA-Z0-9_]*)\b|\b(\d+\.?\d*)\b/g;
 
         let result = '';
         let lastIndex = 0;
         let match;
 
         while ((match = tokenRegex.exec(src)) !== null) {
-            // Unmatched text between tokens
             if (match.index > lastIndex) {
                 result += escapeHtml(src.slice(lastIndex, match.index));
             }
 
-            const [full, comment, str, keyword, typeName, num] = match;
+            const [, comment, str, keyword, typeName, num] = match;
 
             if (comment) {
                 result += `<span class="text-slate-500 italic">${escapeHtml(comment)}</span>`;
@@ -78,10 +73,8 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
 
     return (
         <div className={`rounded-2xl border-2 border-slate-700/80 bg-slate-950 overflow-hidden font-mono shadow-md ${className}`}>
-            {/* Header */}
             <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
                 <div className="flex items-center gap-3">
-                    {/* Traffic lights */}
                     <div className="flex gap-1.5">
                         <div className="w-2.5 h-2.5 rounded-full bg-red-500 opacity-80" />
                         <div className="w-2.5 h-2.5 rounded-full bg-yellow-500 opacity-80" />
@@ -98,7 +91,6 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
                 </button>
             </div>
 
-            {/* Language Tabs */}
             {!singleMode && tabs.length > 1 && (
                 <div className="flex border-b border-slate-800 bg-slate-900/80 overflow-x-auto">
                     {tabs.map(lang => {
@@ -122,7 +114,6 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
                 </div>
             )}
 
-            {/* Code Content */}
             <div className="overflow-auto bg-slate-950" style={{ maxHeight: '480px' }}>
                 <table className="w-full text-xs leading-relaxed">
                     <tbody>
@@ -134,7 +125,7 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
                                 <td className="pl-4 pr-4 py-0.5 whitespace-pre text-slate-300 font-medium">
                                     <span
                                         dangerouslySetInnerHTML={{
-                                            __html: colorize(line, singleMode ? language : activeTab)
+                                            __html: colorize(line)
                                         }}
                                     />
                                 </td>
@@ -144,7 +135,6 @@ function CodeSnippetViewer({ languages = {}, code = '', language = 'cpp', title 
                 </table>
             </div>
 
-            {/* Footer */}
             {!singleMode && (
                 <div className="px-4 py-2 border-t border-slate-800 bg-slate-900 flex items-center justify-between text-[11px] text-slate-400 font-semibold">
                     <span>{currentCode.split('\n').length} lines</span>

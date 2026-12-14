@@ -1,0 +1,355 @@
+{
+  "timestamp": "2026-12-13T10:29:23.295Z",
+  "summary": {
+    "domainsTested": 10,
+    "modeIsolationPassRate": "100%",
+    "avgChatGptTtftMs": 3798,
+    "avgChatGptTotalLatencyMs": 11676,
+    "contextContinuityPassed": true
+  },
+  "beforeAfterComparisons": [
+    {
+      "query": "Types of cyber attacks",
+      "before": {
+        "architecture": "Monolithic 9-Stage Bundled",
+        "executedPipelines": 3,
+        "stagesGenerated": 9,
+        "ttftMs": 7589,
+        "totalLatencyMs": 7589,
+        "error": null
+      },
+      "after": {
+        "architecture": "Mode-Isolated Streaming v4",
+        "executedMode": "chatgpt",
+        "skippedModes": [
+          "live_teacher",
+          "practice"
+        ],
+        "executedPipelines": 1,
+        "llmCalls": 2,
+        "ttftMs": 889,
+        "totalLatencyMs": 8105,
+        "tokens": null,
+        "identifiedDomain": "Cybersecurity",
+        "visualType": "mermaid"
+      }
+    },
+    {
+      "query": "Explain recursion",
+      "before": {
+        "architecture": "Monolithic 9-Stage Bundled",
+        "executedPipelines": 3,
+        "stagesGenerated": 9,
+        "ttftMs": 19145,
+        "totalLatencyMs": 19145,
+        "error": null
+      },
+      "after": {
+        "architecture": "Mode-Isolated Streaming v4",
+        "executedMode": "chatgpt",
+        "skippedModes": [
+          "live_teacher",
+          "practice"
+        ],
+        "executedPipelines": 1,
+        "llmCalls": 2,
+        "ttftMs": 997,
+        "totalLatencyMs": 4541,
+        "tokens": null,
+        "identifiedDomain": "Computer Science",
+        "visualType": "mermaid"
+      }
+    }
+  ],
+  "domainResults": [
+    {
+      "query": "Explain recursion clearly",
+      "expectedDomainGroup": "Computer Science",
+      "identifiedDomain": "Computer Science",
+      "identifiedSubject": "Algorithms",
+      "visualSelected": "mermaid",
+      "includeCode": true,
+      "includeMath": false,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 3450,
+      "totalLatencyMs": 6830,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 0,
+      "portalsCount": 3,
+      "answerLength": 4326,
+      "renderedFeatures": {
+        "hasLatex": false,
+        "hasChart": false,
+        "hasAlgoTrace": false,
+        "hasMermaid": true,
+        "hasCodeBlock": true
+      }
+    },
+    {
+      "query": "Explain Newton's second law",
+      "expectedDomainGroup": "Physics",
+      "identifiedDomain": "Physics",
+      "identifiedSubject": "Mechanics",
+      "visualSelected": "none",
+      "includeCode": false,
+      "includeMath": true,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 8837,
+      "totalLatencyMs": 13169,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 0,
+      "portalsCount": 3,
+      "answerLength": 4995,
+      "renderedFeatures": {
+        "hasLatex": false,
+        "hasChart": false,
+        "hasAlgoTrace": false,
+        "hasMermaid": false,
+        "hasCodeBlock": false
+      }
+    },
+    {
+      "query": "Explain photosynthesis",
+      "expectedDomainGroup": "Biology",
+      "identifiedDomain": "Biology",
+      "identifiedSubject": "Photosynthesis",
+      "visualSelected": "mermaid",
+      "includeCode": false,
+      "includeMath": true,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 11737,
+      "totalLatencyMs": 16940,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 1,
+      "portalsCount": 3,
+      "answerLength": 5373,
+      "renderedFeatures": {
+        "hasLatex": true,
+        "hasChart": false,
+        "hasAlgoTrace": false,
+        "hasMermaid": true,
+        "hasCodeBlock": false
+      }
+    },
+    {
+      "query": "Explain linear regression",
+      "expectedDomainGroup": "Mathematics / AI",
+      "identifiedDomain": "Statistics",
+      "identifiedSubject": "Linear Regression",
+      "visualSelected": "chart",
+      "includeCode": false,
+      "includeMath": true,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 675,
+      "totalLatencyMs": 5474,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 0,
+      "portalsCount": 3,
+      "answerLength": 5629,
+      "renderedFeatures": {
+        "hasLatex": false,
+        "hasChart": true,
+        "hasAlgoTrace": false,
+        "hasMermaid": false,
+        "hasCodeBlock": false
+      }
+    },
+    {
+      "query": "Explain ionic vs covalent chemical bonding",
+      "expectedDomainGroup": "Chemistry",
+      "identifiedDomain": "Chemistry",
+      "identifiedSubject": "Chemical Bonding",
+      "visualSelected": "mermaid",
+      "includeCode": false,
+      "includeMath": false,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 554,
+      "totalLatencyMs": 29933,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 1,
+      "portalsCount": 3,
+      "answerLength": 3822,
+      "renderedFeatures": {
+        "hasLatex": false,
+        "hasChart": false,
+        "hasAlgoTrace": false,
+        "hasMermaid": true,
+        "hasCodeBlock": false
+      }
+    },
+    {
+      "query": "Types of cyber attacks",
+      "expectedDomainGroup": "Cybersecurity",
+      "identifiedDomain": "Cybersecurity",
+      "identifiedSubject": "Information Security",
+      "visualSelected": "mermaid",
+      "includeCode": false,
+      "includeMath": false,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 1,
+      "totalLatencyMs": 10,
+      "llmCalls": 1,
+      "totalTokens": null,
+      "citationsCount": 1,
+      "portalsCount": 1,
+      "answerLength": 9864,
+      "renderedFeatures": {
+        "hasLatex": true,
+        "hasChart": false,
+        "hasAlgoTrace": false,
+        "hasMermaid": true,
+        "hasCodeBlock": false
+      }
+    },
+    {
+      "query": "Explain supply and demand equilibrium",
+      "expectedDomainGroup": "Economics",
+      "identifiedDomain": "Economics",
+      "identifiedSubject": "Microeconomics",
+      "visualSelected": "chart",
+      "includeCode": false,
+      "includeMath": true,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 533,
+      "totalLatencyMs": 3613,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 0,
+      "portalsCount": 2,
+      "answerLength": 4127,
+      "renderedFeatures": {
+        "hasLatex": true,
+        "hasChart": true,
+        "hasAlgoTrace": false,
+        "hasMermaid": false,
+        "hasCodeBlock": false
+      }
+    },
+    {
+      "query": "Explain integration by parts in calculus",
+      "expectedDomainGroup": "Mathematics",
+      "identifiedDomain": "Mathematics",
+      "identifiedSubject": "Calculus",
+      "visualSelected": "none",
+      "includeCode": false,
+      "includeMath": true,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 7914,
+      "totalLatencyMs": 12145,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 0,
+      "portalsCount": 3,
+      "answerLength": 4644,
+      "renderedFeatures": {
+        "hasLatex": false,
+        "hasChart": false,
+        "hasAlgoTrace": false,
+        "hasMermaid": false,
+        "hasCodeBlock": false
+      }
+    },
+    {
+      "query": "Compare TCP vs UDP protocols",
+      "expectedDomainGroup": "Computer Networks",
+      "identifiedDomain": "Computer Science",
+      "identifiedSubject": "Network Protocols",
+      "visualSelected": "none",
+      "includeCode": false,
+      "includeMath": false,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 3828,
+      "totalLatencyMs": 8657,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 1,
+      "portalsCount": 3,
+      "answerLength": 5937,
+      "renderedFeatures": {
+        "hasLatex": false,
+        "hasChart": false,
+        "hasAlgoTrace": false,
+        "hasMermaid": false,
+        "hasCodeBlock": false
+      }
+    },
+    {
+      "query": "Explain third normal form (3NF) in databases",
+      "expectedDomainGroup": "Database Systems",
+      "identifiedDomain": "Computer Science",
+      "identifiedSubject": "Database Design",
+      "visualSelected": "mermaid",
+      "includeCode": false,
+      "includeMath": false,
+      "executedMode": "chatgpt",
+      "skippedModes": [
+        "live_teacher",
+        "practice"
+      ],
+      "ttftMs": 450,
+      "totalLatencyMs": 19985,
+      "llmCalls": 2,
+      "totalTokens": null,
+      "citationsCount": 0,
+      "portalsCount": 3,
+      "answerLength": 4517,
+      "renderedFeatures": {
+        "hasLatex": false,
+        "hasChart": false,
+        "hasAlgoTrace": false,
+        "hasMermaid": true,
+        "hasCodeBlock": false
+      }
+    }
+  ],
+  "contextCoherence": {
+    "turn1Topic": "Breadth-First Search",
+    "turn2SkippedClassifier": true,
+    "turn2ReferencesBFS": true,
+    "turn2TtftMs": 7199,
+    "turn3SkippedClassifier": true,
+    "turn3ReferencesQueueOps": true,
+    "turn3TtftMs": 14000
+  }
+}

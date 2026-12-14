@@ -11,55 +11,7 @@ const express = require('express');
 const router = express.Router();
 const StudentIntelligenceEngine = require('../services/studentIntelligenceEngine');
 
-// Auth helper
-function optionalAuth(req, res, next) {
-    try {
-        const jwt = require('jsonwebtoken');
-        const token = req.cookies?.token || 
-                      req.header('x-auth-token') || 
-                      req.header('authorization')?.replace(/^Bearer\s+/i, '');
-
-        if (token && process.env.JWT_SECRET) {
-            try {
-                const decoded = jwt.verify(token, process.env.JWT_SECRET);
-                req.user = decoded.user || decoded;
-                req.userId = String(req.user.id || req.user._id || 'guest');
-                return next();
-            } catch (_) {}
-        }
-    } catch (_) {}
-
-    // Fallback: Cryptographically signed random anonymous guest identity
-    const crypto = require('crypto');
-    let guestId = null;
-    const guestSecret = process.env.JWT_SECRET || 'ecosync_guest_signature_secret';
-    const existingGuestToken = req.cookies?.guest_token;
-
-    if (existingGuestToken) {
-        try {
-            const decodedGuest = jwt.verify(existingGuestToken, guestSecret);
-            if (decodedGuest?.guestId) {
-                guestId = decodedGuest.guestId;
-            }
-        } catch (_) {}
-    }
-
-    if (!guestId) {
-        guestId = `guest_${crypto.randomUUID()}`;
-        try {
-            const signedGuest = jwt.sign({ guestId, role: 'guest' }, guestSecret, { expiresIn: '90d' });
-            res.cookie('guest_token', signedGuest, {
-                httpOnly: true,
-                sameSite: 'lax',
-                maxAge: 90 * 24 * 60 * 60 * 1000
-            });
-        } catch (_) {}
-    }
-
-    req.user = { id: guestId, role: 'guest', name: 'Student Learner' };
-    req.userId = guestId;
-    next();
-}
+const { optionalAuth } = require('../middleware/optionalAuth');
 
 router.use(optionalAuth);
 

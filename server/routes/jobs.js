@@ -15,8 +15,8 @@ const router = express.Router();
 const { defaultQueue, jobEvents, JOB_STATES } = require('../services/queue/jobQueue');
 
 // 1. Poll Job Status
-router.get('/:id', (req, res) => {
-    const job = defaultQueue.getJob(req.params.id);
+router.get('/:id', async (req, res) => {
+    const job = await defaultQueue.getJob(req.params.id);
     if (!job) {
         return res.status(404).json({
             success: false,
@@ -41,9 +41,9 @@ router.get('/:id', (req, res) => {
 });
 
 // 2. Real-Time SSE Stream with Heartbeat
-router.get('/:id/stream', (req, res) => {
+router.get('/:id/stream', async (req, res) => {
     const jobId = req.params.id;
-    const job = defaultQueue.getJob(jobId);
+    const job = await defaultQueue.getJob(jobId);
 
     if (!job) {
         return res.status(404).json({

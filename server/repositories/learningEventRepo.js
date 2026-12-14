@@ -4,7 +4,10 @@ const { v4: uuidv4 } = require('crypto');
 const prisma = require('../lib/prisma');
 const { isDatabaseAvailable } = require('./dbStatus');
 
-const FALLBACK_FILE = path.join(__dirname, '..', 'data', 'ecosync_learning_events.json');
+const { migrateRepoFileSync } = require('./legacyMigration');
+
+const LEGACY_FALLBACK_FILE = path.join(__dirname, '..', 'data', 'ecosync_learning_events.json');
+const FALLBACK_FILE = path.join(__dirname, '..', 'data', 'edusync_learning_events.json');
 
 // In-memory cache / fallback buffer
 let memoryEvents = [];
@@ -12,6 +15,7 @@ let initializedFromFile = false;
 
 function ensureFallbackLoaded() {
     if (initializedFromFile) return;
+    migrateRepoFileSync(LEGACY_FALLBACK_FILE, FALLBACK_FILE);
     try {
         if (fs.existsSync(FALLBACK_FILE)) {
             const data = fs.readFileSync(FALLBACK_FILE, 'utf8');
