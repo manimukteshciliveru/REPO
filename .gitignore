@@ -79,4 +79,7 @@ server/storage/ecosync_datasets/
 server/storage/edusync/
 server/storage/edusync_datasets/
 server/storage/teacher_depth/
+# Temporary files
+server/storage/edusync/*.tmp*
+server/storage/edusync_datasets/*.tmp*
 

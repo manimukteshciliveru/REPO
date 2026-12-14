@@ -1,0 +1,874 @@
+{
+  "teacher_legacy_01": {
+    "userId": "teacher_legacy_01",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T07:06:29.110Z",
+    "updatedAt": "2026-12-13T07:06:29.110Z"
+  },
+  "student_gdpr_441": {
+    "userId": "student_gdpr_441",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:46:23.803Z",
+    "consent_for_training": false,
+    "updatedAt": "2026-12-13T10:15:04.714Z",
+    "purgedAt": "2026-12-13T10:15:04.714Z"
+  },
+  "guest_7e2a2d0b-2838-4fd2-bf0b-242092596d2d": {
+    "userId": "guest_7e2a2d0b-2838-4fd2-bf0b-242092596d2d",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "examples",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:46:27.381Z",
+    "updatedAt": "2026-12-13T08:46:27.381Z"
+  },
+  "guest_5c963766-4333-4667-961e-050b8258b04a": {
+    "userId": "guest_5c963766-4333-4667-961e-050b8258b04a",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:46:27.431Z",
+    "updatedAt": "2026-12-13T08:46:27.431Z"
+  },
+  "guest_f946328f-7050-42ff-aafd-05b398d083b6": {
+    "userId": "guest_f946328f-7050-42ff-aafd-05b398d083b6",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "examples",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:51:51.688Z",
+    "updatedAt": "2026-12-13T08:51:51.688Z"
+  },
+  "guest_d416f04e-e87d-40ec-8aed-b75a653a1c8d": {
+    "userId": "guest_d416f04e-e87d-40ec-8aed-b75a653a1c8d",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:51:51.712Z",
+    "updatedAt": "2026-12-13T08:51:51.712Z"
+  },
+  "guest_154a0fd4-40e3-407a-b69a-53faf9cdb950": {
+    "userId": "guest_154a0fd4-40e3-407a-b69a-53faf9cdb950",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:51:51.731Z",
+    "updatedAt": "2026-12-13T08:51:51.731Z"
+  },
+  "guest_2d24db09-08fc-42ff-97f9-547127342469": {
+    "userId": "guest_2d24db09-08fc-42ff-97f9-547127342469",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:51:53.173Z",
+    "updatedAt": "2026-12-13T08:51:53.173Z"
+  },
+  "guest_f70b0aff-b434-4444-a450-2fca187fb118": {
+    "userId": "guest_f70b0aff-b434-4444-a450-2fca187fb118",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "examples",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:53:30.074Z",
+    "updatedAt": "2026-12-13T08:53:30.074Z"
+  },
+  "guest_0e4a3810-b29c-4c97-858d-0d1028ef1bf0": {
+    "userId": "guest_0e4a3810-b29c-4c97-858d-0d1028ef1bf0",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:53:30.102Z",
+    "updatedAt": "2026-12-13T08:53:30.102Z"
+  },
+  "guest_31876e95-9cd7-494f-b01d-0361b60d968a": {
+    "userId": "guest_31876e95-9cd7-494f-b01d-0361b60d968a",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:53:30.127Z",
+    "updatedAt": "2026-12-13T08:53:30.127Z"
+  },
+  "guest_31922e29-44cc-4990-ab8f-3e81c4512de7": {
+    "userId": "guest_31922e29-44cc-4990-ab8f-3e81c4512de7",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:53:30.155Z",
+    "updatedAt": "2026-12-13T08:53:30.155Z"
+  },
+  "guest_0dce4664-645e-404c-a8aa-e824be1e385b": {
+    "userId": "guest_0dce4664-645e-404c-a8aa-e824be1e385b",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "examples",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:54:14.505Z",
+    "updatedAt": "2026-12-13T08:54:14.505Z"
+  },
+  "guest_58ba9517-3ffe-49e0-b2bf-9626f113a7c6": {
+    "userId": "guest_58ba9517-3ffe-49e0-b2bf-9626f113a7c6",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:54:14.527Z",
+    "updatedAt": "2026-12-13T08:54:14.527Z"
+  },
+  "guest_b332c03d-0fa4-46a7-84ff-2284cd2f94dc": {
+    "userId": "guest_b332c03d-0fa4-46a7-84ff-2284cd2f94dc",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:54:14.550Z",
+    "updatedAt": "2026-12-13T08:54:14.550Z"
+  },
+  "guest_cf3b8bdb-50a5-48ca-ba61-4c5a8cc5b99c": {
+    "userId": "guest_cf3b8bdb-50a5-48ca-ba61-4c5a8cc5b99c",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:54:16.057Z",
+    "updatedAt": "2026-12-13T08:54:16.057Z"
+  },
+  "guest_ed19a4aa-3ecb-4fe2-adca-bb974def86eb": {
+    "userId": "guest_ed19a4aa-3ecb-4fe2-adca-bb974def86eb",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "examples",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:55:32.262Z",
+    "updatedAt": "2026-12-13T08:55:32.262Z"
+  },
+  "guest_96bbc059-e2e1-4c14-bddc-5ece9ef831c4": {
+    "userId": "guest_96bbc059-e2e1-4c14-bddc-5ece9ef831c4",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:55:32.317Z",
+    "updatedAt": "2026-12-13T08:55:32.317Z"
+  },
+  "guest_bef0d523-bfa0-4888-8183-e919df0d29ff": {
+    "userId": "guest_bef0d523-bfa0-4888-8183-e919df0d29ff",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:55:32.362Z",
+    "updatedAt": "2026-12-13T08:55:32.362Z"
+  },
+  "guest_fab4858b-2970-4481-bdde-30d41b2f8923": {
+    "userId": "guest_fab4858b-2970-4481-bdde-30d41b2f8923",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T08:55:32.390Z",
+    "updatedAt": "2026-12-13T08:55:32.390Z"
+  },
+  "5baa9363-3c0a-468e-a2c0-5e00d0542bac": {
+    "userId": "5baa9363-3c0a-468e-a2c0-5e00d0542bac",
+    "weaknesses": [
+      "Himalayas"
+    ],
+    "repeatedMistakes": {
+      "Himalayas": 4
+    },
+    "misconceptions": [
+      {
+        "topic": "Himalayas",
+        "trap": "The student believes K2 is the highest peak in the Himalayas, confusing its location and ranking.",
+        "count": 1,
+        "lastEncountered": "2026-12-13T11:07:53.990Z",
+        "context": "What is the highest peak in the Himalayas?"
+      },
+      {
+        "topic": "Himalayas",
+        "trap": "You think only about 50 Himalayan peaks are higher than 7,200 m, underestimating the true count.",
+        "count": 1,
+        "lastEncountered": "2026-12-13T11:08:06.484Z",
+        "context": "Approximately how many peaks in the Himalayas exceed 7,200 m in elevation?"
+      },
+      {
+        "topic": "Himalayas",
+        "trap": "The student believes the Mississippi River, a North American river, originates in the Himalayas.",
+        "count": 1,
+        "lastEncountered": "2026-12-13T11:08:14.370Z",
+        "context": "Which major river originates from the Himalayas?"
+      },
+      {
+        "topic": "Himalayas",
+        "trap": "You associated the Himalayas with the Arabian Plateau instead of the correct neighboring plateau.",
+        "count": 1,
+        "lastEncountered": "2026-12-13T11:08:17.643Z",
+        "context": "The Himalayas separate the Indian subcontinent from which plateau?"
+      }
+    ],
+    "preferredMethod": "analogy",
+    "totalSessionsCompleted": 5,
+    "topicsMastered": [
+      "Himalayas",
+      "Heart"
+    ],
+    "createdAt": "2026-12-13T09:11:46.575Z",
+    "updatedAt": "2026-12-13T12:18:37.777Z",
+    "studyPlan": {
+      "title": "Study Plan: G Scanned with OKEN Scanner",
+      "totalUnits": 6,
+      "primaryTopic": "G Scanned with OKEN Scanner",
+      "detectedTopics": [
+        "G Scanned with OKEN Scanner",
+        "Code No: 235AL",
+        "Kmit Approved by AICTE, Affiliated to JNTUH, Hyderabad-500 029",
+        "Note: This question paper contains two parts A and B,",
+        "a) Differentiate overfitting and underfitting in machine learning models. [SM]L3",
+        "Illustrate the architecture and working of CNN. ; . [10M]L3"
+      ],
+      "steps": [
+        {
+          "stepNumber": 1,
+          "topic": "G Scanned with OKEN Scanner",
+          "goal": "Build clear intuition and core structure of G Scanned with OKEN Scanner",
+          "estimatedMinutes": 5,
+          "status": "current"
+        },
+        {
+          "stepNumber": 2,
+          "topic": "Code No: 235AL",
+          "goal": "Step-by-step guided explanation and recall check on Code No: 235AL",
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        },
+        {
+          "stepNumber": 3,
+          "topic": "Kmit Approved by AICTE, Affiliated to JNTUH, Hyderabad-500 029",
+          "goal": "Step-by-step guided explanation and recall check on Kmit Approved by AICTE, Affiliated to JNTUH, Hyderabad-500 029",
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        },
+        {
+          "stepNumber": 4,
+          "topic": "Note: This question paper contains two parts A and B,",
+          "goal": "Step-by-step guided explanation and recall check on Note: This question paper contains two parts A and B,",
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        },
+        {
+          "stepNumber": 5,
+          "topic": "a) Differentiate overfitting and underfitting in machine learning models. [SM]L3",
+          "goal": "Step-by-step guided explanation and recall check on a) Differentiate overfitting and underfitting in machine learning models. [SM]L3",
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        },
+        {
+          "stepNumber": 6,
+          "topic": "Illustrate the architecture and working of CNN. ; . [10M]L3",
+          "goal": "Master edge cases, integration & checkup questions for Illustrate the architecture and working of CNN. ; . [10M]L3",
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        }
+      ],
+      "units": [
+        {
+          "unitNumber": 1,
+          "title": "G Scanned with OKEN Scanner",
+          "summary": "Build clear intuition and core structure of G Scanned with OKEN Scanner",
+          "stepNumber": 1,
+          "estimatedMinutes": 5,
+          "status": "current"
+        },
+        {
+          "unitNumber": 2,
+          "title": "Code No: 235AL",
+          "summary": "Step-by-step guided explanation and recall check on Code No: 235AL",
+          "stepNumber": 2,
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        },
+        {
+          "unitNumber": 3,
+          "title": "Kmit Approved by AICTE, Affiliated to JNTUH, Hyderabad-500 029",
+          "summary": "Step-by-step guided explanation and recall check on Kmit Approved by AICTE, Affiliated to JNTUH, Hyderabad-500 029",
+          "stepNumber": 3,
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        },
+        {
+          "unitNumber": 4,
+          "title": "Note: This question paper contains two parts A and B,",
+          "summary": "Step-by-step guided explanation and recall check on Note: This question paper contains two parts A and B,",
+          "stepNumber": 4,
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        },
+        {
+          "unitNumber": 5,
+          "title": "a) Differentiate overfitting and underfitting in machine learning models. [SM]L3",
+          "summary": "Step-by-step guided explanation and recall check on a) Differentiate overfitting and underfitting in machine learning models. [SM]L3",
+          "stepNumber": 5,
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        },
+        {
+          "unitNumber": 6,
+          "title": "Illustrate the architecture and working of CNN. ; . [10M]L3",
+          "summary": "Master edge cases, integration & checkup questions for Illustrate the architecture and working of CNN. ; . [10M]L3",
+          "stepNumber": 6,
+          "estimatedMinutes": 5,
+          "status": "upcoming"
+        }
+      ]
+    },
+    "recentUploadTopic": "G Scanned with OKEN Scanner",
+    "overallMastery": 59,
+    "prerequisiteGaps": [
+      "Himalayas"
+    ],
+    "conceptAudits": [
+      {
+        "concept": "Himalayas",
+        "masteryScore": 24,
+        "status": "LEARNING",
+        "statusReason": "Active learning phase: Score 24%, attempts 10.",
+        "contributions": [
+          {
+            "factor": "R",
+            "value": 20,
+            "weight": 0.375,
+            "points": 7.5
+          },
+          {
+            "factor": "H",
+            "value": 10,
+            "weight": 0.25,
+            "points": 2.5
+          },
+          {
+            "factor": "D",
+            "value": 10,
+            "weight": 0.1875,
+            "points": 1.88
+          },
+          {
+            "factor": "C",
+            "value": 50,
+            "weight": 0.1875,
+            "points": 9.37
+          }
+        ],
+        "auditText": "Mastery 24% computed from 10 events (3 sources): R=20% (wt 38% -> 7.5 pts), H=10% (wt 25% -> 2.5 pts), D=10% (wt 19% -> 1.88 pts), C=50% (wt 19% -> 9.37 pts). Time decay applied with 21-day half-life. Adaptive Bayesian shrinkage (K=1.00, prior=50%) adjusted raw score 21% to 24%.",
+        "explanation": "Mastery 24% computed from 10 events (3 sources): R=20% (wt 38% -> 7.5 pts), H=10% (wt 25% -> 2.5 pts), D=10% (wt 19% -> 1.88 pts), C=50% (wt 19% -> 9.37 pts). Time decay applied with 21-day half-life. Adaptive Bayesian shrinkage (K=1.00, prior=50%) adjusted raw score 21% to 24%.",
+        "cognitiveSummary": "Remember: 0% | Understand: 0% | Apply: 100% | Analyze: 0%",
+        "misconceptions": []
+      },
+      {
+        "concept": "Heart",
+        "masteryScore": 93,
+        "status": "MASTERED",
+        "statusReason": "High cross-modality mastery: Score 93% >= 85% validated across 2 distinct learning sources.",
+        "contributions": [
+          {
+            "factor": "R",
+            "value": 100,
+            "weight": 0.375,
+            "points": 37.5
+          },
+          {
+            "factor": "H",
+            "value": 100,
+            "weight": 0.25,
+            "points": 25
+          },
+          {
+            "factor": "D",
+            "value": 100,
+            "weight": 0.1875,
+            "points": 18.75
+          },
+          {
+            "factor": "C",
+            "value": 100,
+            "weight": 0.1875,
+            "points": 18.75
+          }
+        ],
+        "auditText": "Mastery 93% computed from 6 events (2 sources): R=100% (wt 38% -> 37.5 pts), H=100% (wt 25% -> 25 pts), D=100% (wt 19% -> 18.75 pts), C=100% (wt 19% -> 18.75 pts). Time decay applied with 21-day half-life. Adaptive Bayesian shrinkage (K=1.00, prior=50%) adjusted raw score 100% to 93%.",
+        "explanation": "Mastery 93% computed from 6 events (2 sources): R=100% (wt 38% -> 37.5 pts), H=100% (wt 25% -> 25 pts), D=100% (wt 19% -> 18.75 pts), C=100% (wt 19% -> 18.75 pts). Time decay applied with 21-day half-life. Adaptive Bayesian shrinkage (K=1.00, prior=50%) adjusted raw score 100% to 93%.",
+        "cognitiveSummary": "Remember: 0% | Understand: 100% | Apply: 100% | Analyze: 0%",
+        "misconceptions": []
+      }
+    ],
+    "knowledgeStates": {
+      "Himalayas": {
+        "score": 24,
+        "status": "LEARNING"
+      },
+      "Heart": {
+        "score": 93,
+        "status": "MASTERED"
+      }
+    }
+  },
+  "guest_2972014f-3280-4367-83b6-9a3492d31752": {
+    "userId": "guest_2972014f-3280-4367-83b6-9a3492d31752",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:01.043Z",
+    "updatedAt": "2026-12-13T10:16:01.043Z"
+  },
+  "guest_8d5a4519-df06-40c2-bc9a-0cf07e8b7535": {
+    "userId": "guest_8d5a4519-df06-40c2-bc9a-0cf07e8b7535",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:01.282Z",
+    "updatedAt": "2026-12-13T10:16:01.282Z"
+  },
+  "guest_499a5af5-a11d-405a-95bc-c72fbfc2003b": {
+    "userId": "guest_499a5af5-a11d-405a-95bc-c72fbfc2003b",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:01.468Z",
+    "updatedAt": "2026-12-13T10:16:01.468Z"
+  },
+  "guest_7b07d475-47f0-44e5-b9fb-b8d57b239adb": {
+    "userId": "guest_7b07d475-47f0-44e5-b9fb-b8d57b239adb",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:01.544Z",
+    "updatedAt": "2026-12-13T10:16:01.544Z"
+  },
+  "guest_aaaa13e5-a1d1-4c76-b8b6-eff91bd861ea": {
+    "userId": "guest_aaaa13e5-a1d1-4c76-b8b6-eff91bd861ea",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:01.642Z",
+    "updatedAt": "2026-12-13T10:16:01.642Z"
+  },
+  "student_alpha": {
+    "userId": "student_alpha",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:01.739Z",
+    "updatedAt": "2026-12-13T10:16:01.739Z"
+  },
+  "guest_aea574fa-51e2-4e09-9099-26f6486cc80b": {
+    "userId": "guest_aea574fa-51e2-4e09-9099-26f6486cc80b",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:56.335Z",
+    "updatedAt": "2026-12-13T10:16:56.335Z"
+  },
+  "guest_18116aa3-0f51-4701-95ba-29f9b2792a74": {
+    "userId": "guest_18116aa3-0f51-4701-95ba-29f9b2792a74",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:56.841Z",
+    "updatedAt": "2026-12-13T10:16:56.841Z"
+  },
+  "guest_87ae5348-0b49-4e3a-9a89-fec639726d79": {
+    "userId": "guest_87ae5348-0b49-4e3a-9a89-fec639726d79",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:57.292Z",
+    "updatedAt": "2026-12-13T10:16:57.292Z"
+  },
+  "guest_6f3b498c-1e3b-48e4-b056-157643cdb1a1": {
+    "userId": "guest_6f3b498c-1e3b-48e4-b056-157643cdb1a1",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:57.408Z",
+    "updatedAt": "2026-12-13T10:16:57.408Z"
+  },
+  "guest_1eec03ab-ba0f-4d3a-957f-a43479f66697": {
+    "userId": "guest_1eec03ab-ba0f-4d3a-957f-a43479f66697",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:57.606Z",
+    "updatedAt": "2026-12-13T10:16:57.606Z"
+  },
+  "guest_828fab6d-714d-4946-a8d0-1ca634d8d7da": {
+    "userId": "guest_828fab6d-714d-4946-a8d0-1ca634d8d7da",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:57.713Z",
+    "updatedAt": "2026-12-13T10:16:57.713Z"
+  },
+  "guest_090c5751-faa7-4cff-8173-b943f54d90dc": {
+    "userId": "guest_090c5751-faa7-4cff-8173-b943f54d90dc",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:16:58.005Z",
+    "updatedAt": "2026-12-13T10:16:58.005Z"
+  },
+  "guest_037ed0ed-b25b-4932-8792-6fe354cd2441": {
+    "userId": "guest_037ed0ed-b25b-4932-8792-6fe354cd2441",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:17:44.975Z",
+    "updatedAt": "2026-12-13T10:17:44.975Z"
+  },
+  "guest_78fd1439-f871-4a62-9c4d-d9ca1b2418f1": {
+    "userId": "guest_78fd1439-f871-4a62-9c4d-d9ca1b2418f1",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:17:45.188Z",
+    "updatedAt": "2026-12-13T10:17:45.188Z"
+  },
+  "guest_767888c2-1cc9-4fbe-a3c6-e1b8e278019f": {
+    "userId": "guest_767888c2-1cc9-4fbe-a3c6-e1b8e278019f",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:17:45.430Z",
+    "updatedAt": "2026-12-13T10:17:45.430Z"
+  },
+  "guest_8ce9aa7a-fa30-4d18-980a-d164f5fdd88c": {
+    "userId": "guest_8ce9aa7a-fa30-4d18-980a-d164f5fdd88c",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:17:45.496Z",
+    "updatedAt": "2026-12-13T10:17:45.496Z"
+  },
+  "guest_3b0c9c54-3768-4eaf-99e2-f04cc1e3851c": {
+    "userId": "guest_3b0c9c54-3768-4eaf-99e2-f04cc1e3851c",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:17:45.585Z",
+    "updatedAt": "2026-12-13T10:17:45.585Z"
+  },
+  "guest_bb61a0a2-47f2-45ec-a8ff-7d98676ecfd4": {
+    "userId": "guest_bb61a0a2-47f2-45ec-a8ff-7d98676ecfd4",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:17:45.620Z",
+    "updatedAt": "2026-12-13T10:17:45.620Z"
+  },
+  "guest_4493ef35-de27-4deb-96f5-c58bc077185b": {
+    "userId": "guest_4493ef35-de27-4deb-96f5-c58bc077185b",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:17:45.643Z",
+    "updatedAt": "2026-12-13T10:17:45.643Z"
+  },
+  "guest_194ff4d4-0849-4c11-b9b2-b77a83ca3f71": {
+    "userId": "guest_194ff4d4-0849-4c11-b9b2-b77a83ca3f71",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:17:45.713Z",
+    "updatedAt": "2026-12-13T10:17:45.713Z"
+  },
+  "guest_1600190a-cd4d-45f2-b05e-cc7e69737749": {
+    "userId": "guest_1600190a-cd4d-45f2-b05e-cc7e69737749",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:24:37.486Z",
+    "updatedAt": "2026-12-13T10:24:37.486Z"
+  },
+  "guest_daa59db4-0723-42b1-bc7f-9aaf4457b451": {
+    "userId": "guest_daa59db4-0723-42b1-bc7f-9aaf4457b451",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:24:37.651Z",
+    "updatedAt": "2026-12-13T10:24:37.651Z"
+  },
+  "guest_d6d7d12b-c434-4cba-ad8e-0ee9466f16bf": {
+    "userId": "guest_d6d7d12b-c434-4cba-ad8e-0ee9466f16bf",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:24:37.783Z",
+    "updatedAt": "2026-12-13T10:24:37.783Z"
+  },
+  "guest_9827634f-0188-48a2-808a-5305bb6530a3": {
+    "userId": "guest_9827634f-0188-48a2-808a-5305bb6530a3",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:24:37.820Z",
+    "updatedAt": "2026-12-13T10:24:37.820Z"
+  },
+  "guest_9a88062f-381e-41ad-a045-44fac1ccd90f": {
+    "userId": "guest_9a88062f-381e-41ad-a045-44fac1ccd90f",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:24:37.883Z",
+    "updatedAt": "2026-12-13T10:24:37.883Z"
+  },
+  "guest_d05d2b2a-0623-4a85-b381-a788f6a217a1": {
+    "userId": "guest_d05d2b2a-0623-4a85-b381-a788f6a217a1",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:24:37.899Z",
+    "updatedAt": "2026-12-13T10:24:37.899Z"
+  },
+  "guest_01221081-0082-4af7-833d-03b469dc237d": {
+    "userId": "guest_01221081-0082-4af7-833d-03b469dc237d",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:24:37.929Z",
+    "updatedAt": "2026-12-13T10:24:37.929Z"
+  },
+  "guest_4f57259a-2cea-489b-8881-f2adeff1a3ec": {
+    "userId": "guest_4f57259a-2cea-489b-8881-f2adeff1a3ec",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:24:38.003Z",
+    "updatedAt": "2026-12-13T10:24:38.003Z"
+  },
+  "guest_9e5247df-361e-47cb-85c2-94be1d18fe17": {
+    "userId": "guest_9e5247df-361e-47cb-85c2-94be1d18fe17",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:30:00.571Z",
+    "updatedAt": "2026-12-13T10:30:00.571Z"
+  },
+  "guest_31cb8508-8912-4598-bba4-3babf6a52d39": {
+    "userId": "guest_31cb8508-8912-4598-bba4-3babf6a52d39",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:30:00.688Z",
+    "updatedAt": "2026-12-13T10:30:00.688Z"
+  },
+  "guest_79ba22dd-2002-4824-9d05-36e9e8b86701": {
+    "userId": "guest_79ba22dd-2002-4824-9d05-36e9e8b86701",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:30:00.763Z",
+    "updatedAt": "2026-12-13T10:30:00.763Z"
+  },
+  "guest_d2ca4dc9-c667-453a-b18b-96fc2114c944": {
+    "userId": "guest_d2ca4dc9-c667-453a-b18b-96fc2114c944",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:30:00.788Z",
+    "updatedAt": "2026-12-13T10:30:00.788Z"
+  },
+  "guest_cac374c0-d642-40b4-9e53-a95053d6c32b": {
+    "userId": "guest_cac374c0-d642-40b4-9e53-a95053d6c32b",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:30:00.831Z",
+    "updatedAt": "2026-12-13T10:30:00.831Z"
+  },
+  "guest_52347bd1-1eca-4253-932d-945a9b34219b": {
+    "userId": "guest_52347bd1-1eca-4253-932d-945a9b34219b",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:30:00.842Z",
+    "updatedAt": "2026-12-13T10:30:00.842Z"
+  },
+  "guest_9337dc9b-674a-468d-b5d0-66823099bbd3": {
+    "userId": "guest_9337dc9b-674a-468d-b5d0-66823099bbd3",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:30:00.862Z",
+    "updatedAt": "2026-12-13T10:30:00.862Z"
+  },
+  "guest_e43423b2-24fc-477e-a930-ab6907c0dbf3": {
+    "userId": "guest_e43423b2-24fc-477e-a930-ab6907c0dbf3",
+    "weaknesses": [],
+    "repeatedMistakes": {},
+    "misconceptions": [],
+    "preferredMethod": "visual",
+    "totalSessionsCompleted": 0,
+    "topicsMastered": [],
+    "createdAt": "2026-12-13T10:30:00.939Z",
+    "updatedAt": "2026-12-13T10:30:00.939Z"
+  }
+}
